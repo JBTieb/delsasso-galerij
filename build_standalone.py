@@ -71,6 +71,10 @@ def main():
               'window.GALLERY_TITLES = ' + json.dumps(titles, ensure_ascii=False) + ';</script>\n')
     out = html.replace(MARKER, script + MARKER)
     out = embed_vendor(out)
+    # the visitor counter is only for the online version
+    counter = '<script data-goatcounter="https://jbtieb.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
+    assert out.count(counter) == 1, 'visitor counter line in index.html changed'
+    out = out.replace(counter, '')
     with io.open(os.path.join(HERE, TARGET), 'w', encoding='utf-8', newline='\n') as f:
         f.write(out)
     print('%s: %d photos and %d own titles embedded, %.1f MB' % (TARGET, len(images), len(titles), len(out.encode('utf-8')) / 1e6))

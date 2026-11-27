@@ -6,3 +6,5 @@ tapijt-*.jpg
 # photos of the Kop van WaZ (no longer in the gallery)
 afbeeldingen/kopvanwaz-*
 __pycache__/
+# local test scripts (headless Edge)
+tools/
