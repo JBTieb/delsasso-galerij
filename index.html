@@ -32,7 +32,7 @@
   #area small:empty { display: none; }
   #counter { left: 50%; top: 16px; transform: translateX(-50%); padding: 9px 20px; font-weight: 600; font-size: 17px; }
 
-  #minimapWrap { right: 16px; top: 16px; padding: 8px 8px 4px; background: rgba(255,246,230,.93); border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.2); text-align: center; }
+  #minimapWrap { right: 16px; top: 16px; padding: 8px 8px 4px; background: rgba(255,246,230,.93); border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.2); text-align: center; pointer-events: auto; cursor: pointer; }   /* click the map to walk there */
   #minimap { display: block; width: 198px; height: 176px; border-radius: 8px; }
   #minimapWrap small { font-size: 11px; opacity: .75; }
 
@@ -175,7 +175,7 @@
 <!-- ============ HUD ============ -->
 <div id="area" class="hud pill"><span id="areaName">Entreehal</span><small id="areaSub"></small></div>
 <div id="counter" class="hud pill hidden"></div>
-<div id="minimapWrap" class="hud"><canvas id="minimap"></canvas><small>★ = om in te stappen of te spelen</small></div>
+<div id="minimapWrap" class="hud"><canvas id="minimap"></canvas><small>Klik op de kaart om erheen te lopen · ★ = stap erin of speel mee</small></div>
 <div id="crosshair" class="hud"></div>
 <div id="prompt" class="hud"><kbd>E</kbd><span id="promptText"></span></div>
 <div id="hint" class="hud keys"></div>
@@ -4202,6 +4202,10 @@ function drawMinimap() {
   };
   for (const r of ROOMS) label(r.short, X((r.x0 + r.x1) / 2), Z(r.id === 'entree' ? 0.5 : (r.z0 + r.z1) / 2), (r.x1 - r.x0) * s - 8, 9.5);
   label('Workshops', X(3.3), Z(7.4), 5.4 * s - 4, 8);
+  if (auto && auto.pts.length) {   // where the visitor is walking to
+    const [gx, gz] = auto.pts[auto.pts.length - 1];
+    c.strokeStyle = '#ff3d2e'; c.lineWidth = 2; c.beginPath(); c.arc(X(gx), Z(gz), 4.5, 0, TAU); c.stroke();
+  }
   // the visitor: an arrow pointing in the viewing direction
   c.save(); c.translate(X(player.pos.x), Z(player.pos.z)); c.rotate(-player.yaw);
   c.fillStyle = '#ff3d2e'; c.strokeStyle = '#ffffff'; c.lineWidth = 1.5;
@@ -4292,6 +4296,22 @@ function restoreVisit() {
   if (night.on) { setNight(true, true); night.k = 1; }
 }
 
+// Clicking (or tapping) the map: walk to that spot, through the doors; on a star, walk up to that work.
+$('#minimapWrap').addEventListener('click', e => {
+  if (mode !== 'play' || transitioning || world.id !== 'gallery') return;
+  e.stopPropagation();
+  const r = mm.cv.getBoundingClientRect(), x = mm.x0 + (e.clientX - r.left) / r.width * 198 / mm.s, z = mm.z0 + (e.clientY - r.top) / r.height * 176 / mm.s;
+  const star = worlds.gallery.stars.find(st => Math.hypot(st.x - x, st.z - z) * mm.s < 7);
+  if (star) {
+    let best = null, bestD = 1.6;
+    for (const it of world.interactables) { if (!(it.enter || it.action) || it.pos.y < -50) continue; const d = Math.hypot(it.pos.x - star.x, it.pos.z - star.z); if (d < bestD) { bestD = d; best = it; } }
+    if (best) { audio.note(880, 0.025, 0.25); return goToItem(best); }
+  }
+  const room = roomAt(x, z); if (!room) return;
+  audio.note(660, 0.02, 0.2);
+  walkTo(clamp(x, room.x0 + 0.7, room.x1 - 0.7), clamp(z, room.z0 + 0.7, room.z1 - 0.7));
+});
+
 /* ---- Small helpers: toast, hint bar, buttons ---- */
 let toastTimer = 0;
 function toast(msg, ms = 3200) {
@@ -4303,7 +4323,7 @@ function renderHint() {
   $('#hint').innerHTML = '<button id="hintClose" title="Tips sluiten" aria-label="Tips sluiten">×</button>' + (scheme === 'touch'
     ? '<b>Rondje linksonder</b> = lopen · <b>veeg</b> = rondkijken<br><b>Tik</b> op de vloer of een kunstwerk om erheen te gaan · <b>knijp</b> met twee vingers om uit te zoomen'
     : scheme === 'drag'
-      ? `<b>Klik</b> op de vloer om erheen te lopen · <b>klik</b> op een kunstwerk om het te bekijken<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
+      ? `<b>Klik</b> op de vloer of op de kaart om erheen te lopen · <b>klik</b> op een kunstwerk om het te bekijken<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
       : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / pijltjes lopen · <b>muis</b> rondkijken · <kbd>E</kbd> bekijken · <kbd>Spatie</kbd> springen<br><kbd>H</kbd> ${home} · <kbd>F</kbd> foto · <kbd>L</kbd> avondlicht · <kbd>M</kbd> kaart · <kbd>G</kbd> geluid · <kbd>Esc</kbd> pauze`);
 }
 const CONTROLS = {
