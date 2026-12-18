@@ -8,3 +8,5 @@ afbeeldingen/kopvanwaz-*
 __pycache__/
 # local test scripts (headless Edge)
 tools/
+# photos from before the big rebuild of December 2026 (tools/build_photos.py still uses two of them)
+oude-fotos/

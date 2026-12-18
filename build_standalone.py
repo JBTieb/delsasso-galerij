@@ -38,7 +38,7 @@ def embed_vendor(html):
                '    "three/addons/": "./vendor/three/addons/"')
     assert html.count(old_map) == 1, 'import map in index.html changed'
     modules = {'three': 'three/three.module.min.js'}
-    for addon in ('environments/RoomEnvironment.js', 'objects/Reflector.js', 'geometries/RoundedBoxGeometry.js'):
+    for addon in ('environments/RoomEnvironment.js', 'geometries/RoundedBoxGeometry.js'):
         modules['three/addons/' + addon] = 'three/addons/' + addon
     new_map = ',\n'.join('    %s: %s' % (json.dumps(k), json.dumps(data_url(os.path.join(vendor, v), 'text/javascript'))) for k, v in modules.items())
     html = html.replace(old_map, new_map)
@@ -53,13 +53,19 @@ def embed_vendor(html):
 def main():
     html = io.open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
     assert html.count(MARKER) == 1, 'index.html should contain exactly one module script'
+    # the sizes of the works and their places on the overview sheets (made by tools/build_photos.py)
+    sheets = io.open(os.path.join(HERE, 'zalen.js'), encoding='utf-8').read()
+    link = '<script src="zalen.js"></script>'
+    assert html.count(link) == 1, 'the line that loads zalen.js in index.html changed'
+    used = set(re.findall(r"'([\w-]+)'", html)) | set(re.findall(r'"([\w-]+)"', sheets))   # every work is named in one of the two
     images = {}
     folder = os.path.join(HERE, 'afbeeldingen')
     for name in sorted(os.listdir(folder)):
         ext = os.path.splitext(name)[1].lower()
         if ext not in MIME:
             continue
-        if 'afbeeldingen/' + name not in html and name.rsplit('.', 1)[0].rstrip('0123456789-') not in html:
+        stem = name.rsplit('.', 1)[0]
+        if stem not in used and name not in html and name not in sheets and not stem.startswith('fietsbel-'):
             continue  # a photo the gallery does not use
         with open(os.path.join(folder, name), 'rb') as f:
             images['afbeeldingen/' + name] = 'data:%s;base64,%s' % (MIME[ext], base64.b64encode(f.read()).decode('ascii'))
@@ -69,7 +75,7 @@ def main():
         titles = json.load(io.open(titles_file, encoding='utf-8-sig')) or {}
     script = ('<script>window.GALLERY_IMAGES = ' + json.dumps(images) + ';\n'
               'window.GALLERY_TITLES = ' + json.dumps(titles, ensure_ascii=False) + ';</script>\n')
-    out = html.replace(MARKER, script + MARKER)
+    out = html.replace(link, '<script>\n' + sheets + '</script>').replace(MARKER, script + MARKER)
     out = embed_vendor(out)
     # the visitor counter is only for the online version
     counter = '<script data-goatcounter="https://jbtieb.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
