@@ -101,7 +101,11 @@
   .menu { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 14px; }
   .menu button { min-width: 270px; }
   .menu a { color: var(--turq); font-weight: 600; margin-top: 6px; }
-  .tip { font-size: 14px !important; opacity: .8; }
+  .tip { font-size: 14px !important; opacity: .8; } #panelTitle:empty { display: none; }
+  #lookChoice { display: flex; justify-content: center; gap: 10px; margin: 14px 0 0; } body.scheme-touch #lookChoice { display: none; }
+  #lookChoice button { flex: 1; max-width: 250px; border-radius: 16px; padding: 9px 12px; font-size: 14px; line-height: 1.3; border: 3px solid transparent; } #lookChoice b { display: block; font-size: 17px; }
+  .vrBtn { background: #cf1a80; color: #fff; font-size: 18px; font-weight: 600; padding: 13px 26px; box-shadow: 0 5px 0 #96105a; }
+  #lookChoice button.chosen { border-color: #cf1a80; background: #fdeaf4; }
   #loadMsg { font-size: 14px; opacity: .7; min-height: 20px; }
   #loadBar { width: min(360px, 80%); height: 12px; margin: 12px auto 6px; border-radius: 999px; background: rgba(58,33,64,.12); overflow: hidden; transition: opacity .6s .5s; }
   #loadBar.done { opacity: 0; }
@@ -219,6 +223,13 @@
     <h1>delsasso art &amp; design</h1>
     <div class="slogan" id="slogan">Vrolijk en kleurrijk</div>
     <p id="introText">Welkom in de 3D-galerij van Angela Delsasso.<br>Loop rustig rond en bekijk de kunst van dichtbij.</p>
+    <div id="lookChoice" role="group" aria-label="Hoe wil je rondkijken?">
+      <button data-look="drag"><b>Makkelijk</b>klik om te lopen, sleep om te kijken</button>
+      <button data-look="lock"><b>Als een spel</b>de muis kijkt vanzelf mee</button>
+    </div>
+    <p><button id="startBtn" class="primary" disabled>Even geduld…</button> <button class="vrBtn hidden">Bekijk met de VR-bril</button></p>
+    <div id="loadBar"><div id="loadFill"></div></div>
+    <div id="loadMsg">De galerij wordt geladen… Blijft dit staan? Open het bestand dan op een laptop of pc: sla het op en dubbelklik erop. Op een telefoon of tablet werkt het losse bestand niet, daar is straks de online versie voor.</div>
     <ul class="controls" id="controlsList">
       <li><span class="what">Lopen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li>
       <li><span class="what">Rondkijken</span>beweeg de muis</li>
@@ -230,9 +241,6 @@
       <li><span class="what">Pauze / muis terug</span><kbd>Esc</kbd></li>
     </ul>
     <p class="tip">Tip: bij werken met een ★ kun je in het schilderij stappen of zelf meespelen.</p>
-    <p><button id="startBtn" class="primary" disabled>Even geduld…</button></p>
-    <div id="loadBar"><div id="loadFill"></div></div>
-    <div id="loadMsg">De galerij wordt geladen… Blijft dit staan? Open het bestand dan op een laptop of pc: sla het op en dubbelklik erop. Op een telefoon of tablet werkt het losse bestand niet, daar is straks de online versie voor.</div>
   </div>
 </div>
 
@@ -243,6 +251,7 @@
     <p id="pauseMsg">Klik op “Verder kijken” om weer rond te lopen.</p>
     <div class="menu">
       <button id="resumeBtn" class="primary">Verder kijken</button>
+      <button class="vrBtn hidden">Bekijk met de VR-bril</button>
       <button id="homeBtn">Terug naar de hal</button>
       <button id="photoBtn">Maak een foto</button>
       <button id="nightBtn">Avondlicht: uit</button>
@@ -676,7 +685,7 @@ const TEXTS = {
   const HEADS = [1, 5, 12, 15, 16, 17, 18, 25, 30, 31, 33, 35, 50], two = n => String(n).padStart(2, '0');
   for (let i = 1; i <= 53; i++) TEXTS['studie-' + two(i)] ??= HEADS.includes(i) ? ['Portret', 'Een portret uit de reeks model- en portrettekeningen.'] : ['Modelstudie', 'Een studie naar levend model.'];
   for (let i = 1; i <= 17; i++) TEXTS['naakt-' + two(i)] ??= ['Naaktstudie', 'Een studie naar levend model.'];
-  for (let i = 1; i <= 20; i++) TEXTS['rond-' + two(i)] = ['Rond ' + i, 'Neuro-art in een cirkel: de lijnen lopen van rand tot rand, zonder begin en zonder einde.'];
+  for (let i = 1; i <= 20; i++) TEXTS['rond-' + two(i)] = ['', 'Neuro-art in een cirkel: de lijnen lopen van rand tot rand, zonder begin en zonder einde.'];
 }
 
 const S = (pre, list) => list.map(n => `${pre}-${String(n).padStart(2, '0')}`), K = list => list.map(n => 'kind-' + String(n).padStart(3, '0'));
@@ -776,7 +785,7 @@ const OBJECTS = [
   { id: 'lamp-dushi', file: 'lamp-dushi.webp', kind: 'lamp', x: -5.0, z: 1.35, base: 0.75, height: 1.35, on: false, turn: 0.35,
     title: 'Lamp Dushi', desc: 'Een paspop werd een lamp! Beschilderd in groen, blauw en roze, met een felgroene kap als hoedje. Dushi betekent ‘lieverd’.' },
   { id: 'lamp-roodkapje', file: 'lamp-roodkapje.webp', kind: 'lamp', x: -3.75, z: 0.95, base: 0.9, height: 1.35, on: true, turn: 0.2,
-    title: 'Lamp Roodkapje', desc: 'Deze dame draagt haar rode kap met stippen zoals het hoort: een beetje scheef. Daaronder een lijf vol zonnige kleuren.' },
+    title: 'Lamp Roodkapje', desc: 'Deze dame draagt haar rode kap met stippen vol trots. Daaronder een lijf vol zonnige kleuren.' },
   { id: 'lamp-snake', file: 'lamp-snake.webp', kind: 'lamp', x: -5.2, z: 2.75, base: 0.75, height: 1.35, on: false, turn: 0.6,
     title: 'Lamp Snake', desc: 'Stoer zwart, met een slang van kleur die om het lijf kronkelt. De kap met stippen maakt het af.' },
   { id: 'oliebrander-blauw', file: 'oliebrander-blauw.webp', kind: 'burner', x: 7.75, z: -0.5, turn: Math.PI, base: 0.9, height: 0.46, on: false,
@@ -1546,10 +1555,11 @@ const ENV = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 window.addEventListener('resize', () => {
   fitCamera();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  if (!renderer.xr.isPresenting) renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
 const player = { pos: new THREE.Vector3(0, 0, 8.3), vel: new THREE.Vector3(), yaw: 0, pitch: 0, bob: 0, stepDist: 0, ground: 0, jump: 0, vy: 0 };
+const vr = { on: false };   // the headset, see section 10b
 const keys = {};
 const touch = { move: { x: 0, y: 0 }, moveId: null, looks: new Map(), pinch: null };   // looks: the fingers that look around (or pinch to zoom)
 
@@ -1657,6 +1667,7 @@ function look(dx, dy, sens) {
 
 /* ---- Mode switching and pointer lock ---- */
 function setMode(m) {
+  if (vr.on && m !== 'play') return vr.say('Dit doe je op een computer, tablet of telefoon. In de VR-bril kun je overal rondkijken en in de schilderijen stappen.', 5000);   // the games are menus of the page: not visible in a headset
   mode = m;
   document.body.classList.toggle('playing', m === 'play');
   $('#intro').classList.toggle('hidden', m !== 'intro');
@@ -1673,7 +1684,7 @@ function requestLock() {
 }
 function onLockFailed() {
   if (document.pointerLockElement === canvas) return;
-  if (!lockEverWorked) { setScheme('drag'); setMode('play'); }    // browser without pointer lock: drag to look
+  if (!lockEverWorked) { setScheme('drag'); setMode('play'); toast('De browser kon de muis niet vastzetten. Sleep nu met de muisknop ingedrukt om rond te kijken, of probeer het opnieuw via het menu.', 7000); }    // the choice itself stays saved
   else { $('#pauseMsg').textContent = 'Klik nog een keer op “Verder kijken”.'; setMode('pause'); }
 }
 function setScheme(s) {
@@ -1745,13 +1756,15 @@ function showMarker(x, z, opacity = 0.85) { const m = getMarker(); m.position.se
 function hideMarker() { if (marker) marker.visible = false; }
 function solidHit(o) {   // pools of light, glows, the sky and hidden things are not something you click on
   if (o === marker) return false;
-  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  for (let p = o; p; p = p.parent) if (!p.visible || p === vr.gear) return false;
   const m = Array.isArray(o.material) ? o.material[0] : o.material;
   return !(m && (m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide || (m.transparent && !m.depthWrite)));
 }
 function pickAt(cx, cy) {
   const r = canvas.getBoundingClientRect();
-  _ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); raycaster.setFromCamera(_ndc, camera); raycaster.far = 80;
+  _ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); raycaster.setFromCamera(_ndc, camera); raycaster.far = 80; return pickRay();
+}
+function pickRay() {   // what the raycaster touches first, and which work or object that belongs to
   const hit = raycaster.intersectObjects(world.scene.children.filter(c => c.visible), true).find(h => h.object.isMesh && solidHit(h.object));
   if (!hit) return null;
   let item = null, best = Infinity;
@@ -1804,6 +1817,7 @@ function walkAround(from, pts) {
   const out = []; let a = from; for (const b of pts) { out.push(...bend(a, b, 0), b); a = b; } return out;
 }
 function walkTo(x, z, opt = {}) {
+  if (vr.on) return vr.jump(x, z, opt.then ? opt.face ?? null : null, opt.then);   // with a headset: straight there
   turnTo = null;
   const pts = walkAround([player.pos.x, player.pos.z], world.id === 'gallery' ? galleryRoute(player.pos.x, player.pos.z, x, z) : [[x, z]]);
   auto = { pts, face: opt.face ?? null, pitch: opt.pitch ?? 0, then: opt.then || null, turn: opt.turn !== false, lookAt: opt.lookAt || null, best: Infinity, since: performance.now() };
@@ -1827,12 +1841,15 @@ function goToItem(it) {
   }
   const face = Math.atan2(x - it.pos.x, z - it.pos.z), pitch = clamp(Math.atan2(it.pos.y - CONFIG.eyeHeight - player.ground, back), -0.75, 0.8);
   const then = () => { if (it.action) it.action(); else openPanel(it); };
+  if (vr.on && Math.hypot(it.pos.x - player.pos.x, it.pos.z - player.pos.z) < Math.max(2.6, viewDistance(it) * 1.35)) return then();   // already close enough
   if (Math.hypot(x - player.pos.x, z - player.pos.z) < 0.35) { turnTo = { yaw: face, pitch, then }; return; }
   walkTo(x, z, { face, pitch, then, marker: false, lookAt: it.pos });
 }
 function clickAt(cx, cy) {
   if (mode !== 'play' || transitioning) return;
-  const hit = pickAt(cx, cy); if (!hit) return;
+  const hit = pickAt(cx, cy); if (hit) clickHit(hit);
+}
+function clickHit(hit) {
   if (hit.item) { audio.note(880, 0.025, 0.25); return goToItem(hit.item); }
   if (panelItem) closePanel();
   let { x, z } = hit.point;
@@ -2140,17 +2157,6 @@ function inflatePhoto(cv, { height, depth = 1, from = 0, to = 1, rows = 64, seg 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx); geo.computeVertexNormals(); return geo;
 }
-// The narrowest row in the upper half of a lamp photo: where the shade ends and the body begins.
-function findNeck(cv) {
-  const w = cv.width, h = cv.height, data = cv.getContext('2d').getImageData(0, 0, w, h).data; let best = 1e9, at = 0.4;
-  for (let py = Math.round(h * 0.24); py < h * 0.56; py++) {
-    let n = 0; for (let x = 0; x < w; x++) if (data[(py * w + x) * 4 + 3] > 110) n++;
-    if (n > 0 && n < best) { best = n; at = py / h; }
-  }
-  return at;
-}
-
-
 const EMBEDDED = window.GALLERY_IMAGES || null;   // filled in by build_standalone.py: every photo as text inside the page
 if (EMBEDDED) THREE.DefaultLoadingManager.setURLModifier(url => EMBEDDED[url] || url);
 THREE.DefaultLoadingManager.onProgress = (url, done, total) => { loading.tmLoaded = done; loading.tmTotal = total; updateImgLoad(); };
@@ -2180,6 +2186,7 @@ function loadCanvas(src, px = 640) {
 const LABEL = 0.16;                                                        // room for the title under a work
 const frameWidth = h => (h < 0.6 ? 0.026 : h < 1.25 ? 0.038 : 0.05);       // width of the white frame
 function layoutWorks() {
+  for (const r of ROOMS) r.h = r.h || CONFIG.wallHeight;
   const aspect = id => { const p = (SHEETS.works[id] || {}).px; return p ? p[0] / p[1] : 1; };
   for (const H of HANGINGS) {
     const room = roomById(H.room), alongX = H.wall === 'N' || H.wall === 'S', plus = H.wall === 'N' || H.wall === 'E', len = H.to - H.from;
@@ -2347,82 +2354,130 @@ function drawLiveWork(work) {
 // Copies a cut-out photo and smears its edge colours outwards, so a 3D shape never shows the empty background at its rim.
 function bleedEdges(cv) {
   const [out, ctx] = makeCanvas(cv.width, cv.height); ctx.drawImage(cv, 0, 0); ctx.globalCompositeOperation = 'destination-over';
-  for (const r of [2, 5, 10, 18, 30]) for (let a = 0; a < 8; a++) ctx.drawImage(cv, Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r);
+  for (const r of [2, 5, 10, 18, 30, 50]) for (let a = 0; a < 8; a++) ctx.drawImage(cv, Math.cos(a * Math.PI / 4) * r, Math.sin(a * Math.PI / 4) * r);
   return out;
 }
 
-// A soft, rounded body from a cut-out photo – used for the mannequin torsos of the lamps.
-// The outline is blown up like a balloon: the further a point lies from the edge, the further it comes forward.
-// Narrow parts (the arm stumps) become round, broad parts (chest, hips) become full, and the waist stays slim.
-// A small bosom is added on the front. `from` = where the body starts in the picture (0 = top, 1 = bottom).
-function torsoPhoto(cv, { height, from = 0 }) {
-  const w = cv.width, h = cv.height, data = cv.getContext('2d').getImageData(0, 0, w, h).data, s = height / h;
-  const cell = w / 78, GW = 81, y0 = from * h, GH = Math.ceil((h - y0) / cell) + 1, at = (i, j) => j * GW + i;
-  const px = i => (i - 1) * cell, py = j => Math.min(h - 1, y0 + j * cell);          // one empty column on each side
-  const solid = new Uint8Array(GW * GH), dist = new Float32Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    const x = Math.round(px(i)); solid[at(i, j)] = x >= 0 && x < w && data[(Math.round(py(j)) * w + x) * 4 + 3] > 110 ? 1 : 0;
-    dist[at(i, j)] = solid[at(i, j)] ? 1e6 : 0;
+// The three torso lamps, measured on the photos. All sizes are parts of the height of the picture (0 = top, 1 = bottom for rows).
+//   cx      the middle of the neck          clean   below this row the photo shows only the body; above it the old shade is in the way
+//   shade   rows of the top and bottom edge, with the radius there
+//   hem     (Dushi) the body has a fringe from this row down
+const LAMP_LOOKS = {
+  'lamp-dushi': { cx: 0.23, clean: 0.398, shade: { style: 'lime', top: 0.006, rTop: 0.124, bottom: 0.345, rBottom: 0.118 }, hem: 0.918 },
+  'lamp-roodkapje': { cx: 0.245, clean: 0.418, shade: { style: 'red', top: 0.035, rTop: 0.115, bottom: 0.398, rBottom: 0.146 } },
+  'lamp-snake': { cx: 0.272, clean: 0.408, shade: { style: 'pleats', top: 0.03, rTop: 0.118, bottom: 0.392, rBottom: 0.147 } },
+};
+const along = (keys, v) => { let i = 1; while (i < keys.length - 1 && v > keys[i][0]) i++; const [a, b] = [keys[i - 1], keys[i]], t = clamp((v - a[0]) / (b[0] - a[0]), 0, 1); return lerp(a[1], b[1], t * t * (3 - 2 * t)); };
+
+// The painted body: the outline comes from the photo, the depth is that of a real mannequin (full chest, slim waist). Closed and round on all sides.
+// Returns { geo, tex, edge(row, angle) } – edge gives a point on the skin, used to hang the fringe.
+function lampBody(cv, look, height, small) {
+  const W = cv.width, H = cv.height, data = cv.getContext('2d').getImageData(0, 0, W, H).data, ROWS = small ? 90 : 130, SEG = small ? 48 : 72, NECK = 0.33, END = 0.985;
+  const run = f => { const o = Math.round(clamp(f, 0, 0.962) * (H - 1)) * W; let l = Math.round(look.cx * H), r = l; while (l > 0 && data[(o + l - 1) * 4 + 3] > 110) l--; while (r < W - 1 && data[(o + r + 1) * 4 + 3] > 110) r++; return [(l + r) / 2 / H, (r - l) / 2 / H]; };
+  const [cJoin, aJoin] = run(look.clean), rowAt = i => lerp(NECK, END, i / ROWS), soft = (arr, n) => arr.map((_, i) => { let s = 0, k = 0; for (let d = -n; d <= n; d++) { const w = Math.exp(-d * d / (n * n / 3)), v = arr[clamp(i + d, 0, arr.length - 1)]; s += v * w; k += w; } return s / k; });
+  let mid = [], half = [];
+  for (let i = 0; i <= ROWS; i++) {
+    const f = rowAt(i); let c, a;
+    if (f < look.clean) { const t = (f - NECK) / (look.clean - NECK); c = lerp(look.cx, cJoin, t); a = lerp(0.05, aJoin, t ** 1.4); }   // the neck, hidden by the shade in the photo
+    else [c, a] = run(f);
+    mid.push(c); half.push(a);
   }
-  // distance to the outline (two sweeps). The top and bottom of the picture do not count as an edge: the body is cut off straight there.
-  const relax = (i, j, di, dj, cost) => { const a = i + di, b = j + dj; if (a >= 0 && a < GW && b >= 0 && b < GH) dist[at(i, j)] = Math.min(dist[at(i, j)], dist[at(a, b)] + cost); };
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { relax(i, j, -1, 0, 1); relax(i, j, 0, -1, 1); relax(i, j, -1, -1, 1.414); relax(i, j, 1, -1, 1.414); }
-  for (let j = GH - 1; j >= 0; j--) for (let i = GW - 1; i >= 0; i--) { relax(i, j, 1, 0, 1); relax(i, j, 0, 1, 1); relax(i, j, 1, 1, 1.414); relax(i, j, -1, 1, 1.414); }
-  // where is the bosom? A little below the widest row of the shoulders, left and right of the middle.
-  let wide = 0, shoulder = 0;
-  for (let j = 0; j < GH * 0.4; j++) { let n = 0; for (let i = 0; i < GW; i++) n += solid[at(i, j)]; if (n > wide) { wide = n; shoulder = j; } }
-  const bj = shoulder + 0.13 * h / cell; let l = GW, r = 0; for (let i = 0; i < GW; i++) if (solid[at(i, Math.round(bj))]) { l = Math.min(l, i); r = Math.max(r, i); }
-  const bc = (l + r) / 2, off = 0.075 * h / cell, sig = 0.043 * h / cell;
-  const base = new Float32Array(GW * GH), front = new Float32Array(GW * GH);
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    if (!solid[at(i, j)]) continue;
-    const b = 0.235 * Math.sqrt(dist[at(i, j)] * cell * h);                           // the balloon
-    const g = dx => Math.exp(-(((i - bc - dx) ** 2 + (j - bj) ** 2) / (2 * sig * sig)));
-    base[at(i, j)] = b; front[at(i, j)] = b + 0.036 * h * (g(-off) + g(off)) * Math.min(1, b / (0.05 * h));
-  }
-  const smooth = src => { const out = new Float32Array(GW * GH); for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { if (!solid[at(i, j)]) continue; let sum = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && ii < GW && jj >= 0 && jj < GH) { sum += src[at(ii, jj)]; n++; } } out[at(i, j)] = sum / n; } return out; };
-  const zf = smooth(front), zb = smooth(base);
-  // vertices: every solid grid point and its direct neighbours (those sit on the outline, at depth 0), once for the front and once for the back
-  const used = new Int32Array(GW * GH).fill(-1), pos = [], uv = [], idx = []; let n = 0;
-  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
-    let near = false; for (let b = -1; b <= 1 && !near; b++) for (let a = -1; a <= 1; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && ii < GW && jj >= 0 && jj < GH && solid[at(ii, jj)]) { near = true; break; } }
-    if (!near) continue;
-    used[at(i, j)] = n; n += 2;
-    const X = (px(i) - w / 2) * s, Y = (h - py(j)) * s, u = clamp(px(i) / w, 0.003, 0.997), v = 1 - py(j) / h;
-    pos.push(X, Y, zf[at(i, j)] * s, X, Y, -0.8 * zb[at(i, j)] * s); uv.push(u, v, u, v);
-  }
-  for (let j = 0; j < GH - 1; j++) for (let i = 0; i < GW - 1; i++) {
-    const a = used[at(i, j)], b = used[at(i + 1, j)], c = used[at(i, j + 1)], d = used[at(i + 1, j + 1)];
-    if (a < 0 || b < 0 || c < 0 || d < 0) continue;
-    idx.push(a, c, b, b, c, d, a + 1, b + 1, c + 1, b + 1, d + 1, c + 1);            // front faces forward, back faces backward
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+  mid = soft(mid, 6); half = soft(half, 4);
+  const DEPTH = [[0.33, 0.046], [0.385, 0.05], [0.42, 0.062], [0.47, 0.084], [0.56, 0.098], [0.64, 0.094], [0.79, 0.08], [0.9, 0.1], [1, 0.106]], TRUNK = [[0.33, 0.05], [0.41, 0.09], [0.47, 0.135], [0.6, 0.165], [1, 0.3]];
+  const point = (f, angle) => {   // angle 0 = front, PI/2 = her left side in the picture (right)
+    const p = clamp((f - NECK) / (END - NECK), 0, 1) * ROWS, i = Math.min(ROWS - 1, Math.floor(p)), c = lerp(mid[i], mid[i + 1], p - i), a = lerp(half[i], half[i + 1], p - i), sn = Math.sin(angle), cs = Math.cos(angle), x = a * sn, trunk = along(TRUNK, f);
+    const arm = clamp((Math.abs(x) - trunk * 0.75) / (trunk * 0.55), 0, 1), d = lerp(along(DEPTH, f), 0.056, arm * arm * (3 - 2 * arm)), dy = f - 0.6;
+    const bust = s => { const dx = c + x - look.cx - s * 0.08; return Math.exp(-(dx * dx) / 0.0036 - dy * dy / (dy < 0 ? 0.0066 : 0.0026)); };
+    const z = cs > 0 ? cs * d + 0.05 * (bust(-1) + bust(1)) * Math.min(1, cs * 2.2) : cs * d * 0.86, flat = 0.6 * sn + 0.4 * Math.asin(clamp(sn, -1, 1)) / (Math.PI / 2);   // spread the paint a little around the sides: no streaks
+    return { x: (c + x - look.cx) * height, y: (1 - f) * height, z: z * height, u: (c + a * 0.965 * flat) * H / W };
+  };
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= ROWS; i++) for (let j = 0; j <= SEG; j++) { const f = rowAt(i), q = point(f, (j / SEG * 2 - 1) * Math.PI); pos.push(q.x, q.y, q.z); uv.push(q.u, 1 - f); }
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + SEG + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const n = geo.attributes.normal; for (let i = 0; i <= ROWS; i++) { const a = i * (SEG + 1), b = a + SEG; const v = new THREE.Vector3(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize(); n.setXYZ(a, v.x, v.y, v.z); n.setXYZ(b, v.x, v.y, v.z); }   // no seam at the back
+  // the paint: where the old shade (or the flat fringe) was in the photo, the painting simply continues as a mirror image
+  const [pc, px] = makeCanvas(W, H); px.drawImage(cv, 0, 0);
+  const mirror = (from, y0, y1) => { px.save(); px.beginPath(); px.rect(0, y0 * H, W, (y1 - y0) * H); px.clip(); px.clearRect(0, 0, W, H); px.translate(0, 2 * from * H); px.scale(1, -1); px.drawImage(cv, 0, 0); px.restore(); };
+  mirror(look.clean, 0, look.clean); if (look.hem) mirror(look.hem, look.hem, 1);
+  return { geo, tex: canvasTexture(bleedEdges(pc)), edge: point };
 }
 
-// The lampshade of a torso lamp: a clean, hollow cone with flat rims, standing straight. Returns { group, outer, inner } – the two materials glow when the lamp is on.
-//   to  where the shade ends in the picture (0 = top, 1 = bottom)
-function shadeFromPhoto(cv, tex, height, to) {
-  const w = cv.width, h = cv.height, data = cv.getContext('2d').getImageData(0, 0, w, h).data, s = height / h;
-  const span = y => { const o = clamp(Math.round(y), 0, h - 1) * w * 4; let l = -1, r = -1; for (let x = 0; x < w; x++) if (data[o + x * 4 + 3] > 110) { if (l < 0) l = x; r = x + 1; } return l < 0 ? [w * 0.3, w * 0.7] : [l, r]; };
-  const y1 = 0.16 * to * h, y2 = 0.84 * to * h, s1 = span(y1), s2 = span(y2);
-  const line = y => { const t = (y - y1) / (y2 - y1); return [lerp((s1[0] + s1[1]) / 2, (s2[0] + s2[1]) / 2, t), lerp((s1[1] - s1[0]) / 2, (s2[1] - s2[0]) / 2, t)]; };   // [centre, half width] on a row
-  const top = 0.07 * to * h, bottom = 0.985 * to * h, [cT, aT] = line(top), [cB, aB] = line(bottom);
-  const tilt = 0, len = (bottom - top) * s;   // shades always stand straight (the owner prefers that, also for the one that leans in the photo)
-  const geo = new THREE.CylinderGeometry(aT * s, aB * s, len, 44, 1, true), p = geo.attributes.position, uv = geo.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    // the pattern comes from the rows below the open top, so none of the white inside ends up on the outside
-    const y = lerp(0.26 * to * h, 0.965 * to * h, 0.5 - p.getY(i) / len), [c, a] = line(y), around = Math.abs(Math.atan2(p.getZ(i), p.getX(i)));
-    uv.setXY(i, (c + a * 0.96 * (1 - 2 * around / Math.PI)) / w, 1 - y / h);
+// The cloth of a shade, drawn all around so there is no seam and nothing is stretched. u = 0.5 is the front.
+function shadeCloth(style, w, h) {
+  const [cv, ctx] = makeCanvas(w, h), rnd = mulberry32({ lime: 11, red: 23, pleats: 37 }[style]), k = w / 2048;
+  const wrap = (x, r, draw) => { draw(x); if (x < r) draw(x + w); if (x > w - r) draw(x - w); };
+  const blob = (x, y, r, color, alpha) => wrap(x, r, X => { const g = ctx.createRadialGradient(X, y, 0, X, y, r); g.addColorStop(0, color); g.addColorStop(1, color + '00'); ctx.globalAlpha = alpha; ctx.fillStyle = g; ctx.fillRect(X - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; });
+  const disc = (x, y, r, color) => wrap(x, r + 2, X => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(X, y, r, 0, TAU); ctx.fill(); });
+  const weave = (alpha, light, dark) => { for (let i = 0; i < w * h / 260; i++) { const flat = rnd() < 0.5, l = (14 + rnd() * 46) * k; ctx.globalAlpha = alpha * rnd(); ctx.fillStyle = rnd() < 0.5 ? light : dark; ctx.fillRect(rnd() * w, rnd() * h, flat ? l : 1.4 * k, flat ? 1.4 * k : l); } ctx.globalAlpha = 1; };
+  const placed = [], free = (x, y, r) => placed.every(p => { let dx = Math.abs(p[0] - x); dx = Math.min(dx, w - dx); return Math.hypot(dx, p[1] - y) > p[2] + r; });
+  if (style === 'lime') { ctx.fillStyle = '#b3d62c'; ctx.fillRect(0, 0, w, h); weave(0.16, '#e2f57a', '#86a816'); }
+  if (style === 'red') {
+    ctx.fillStyle = '#c71f2d'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) { const y = rnd() * h; blob(rnd() * w, y, (60 + rnd() * 190) * k, pick3(rnd, y > h * 0.7 ? ['#b3124f', '#c9163f', '#d8371f'] : ['#e04a1c', '#c4143a', '#a80f3c', '#d93a1f']), 0.32); }
+    weave(0.13, '#ff8a3c', '#7d0a2c');
+    const yellow = (x, y, r) => { placed.push([x, y, r * 1.6]); disc(x, y, r * 1.22, '#7a5a63'); disc(x, y, r * 1.1, '#a98a55'); disc(x, y, r, '#f0c23e'); disc(x - r * 0.12, y - r * 0.14, r * 0.66, '#f8d964'); };
+    // the dots you see in the photo, then more of them around the back
+    for (const [u, v, r] of [[0.553, 0.4, 26], [0.452, 0.5, 17], [0.447, 0.41, 10], [0.375, 0.56, 25], [0.655, 0.28, 20], [0.655, 0.62, 21], [0.52, 0.86, 18], [0.485, 0.93, 11], [0.36, 0.2, 22], [0.6, 0.78, 12], [0.5, 0.17, 12]]) yellow(u * w, v * h, r * k);
+    for (let t = 0, n = 0; t < 900 && n < 22; t++) { const r = (9 + rnd() * 18) * k, x = ((0.7 + rnd() * 0.62) % 1) * w, y = lerp(0.08, 0.93, rnd()) * h; if (free(x, y, r + 70 * k)) { yellow(x, y, r); n++; } }
   }
-  const outer = M.std('#ffffff', { map: tex, roughness: 0.75, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
-  const inner = M.std('#f6efe2', { roughness: 0.9, side: THREE.BackSide, emissive: '#ffe9c0', emissiveIntensity: 0 });
-  const group = new THREE.Group(), shell = new THREE.Mesh(geo, outer); shell.castShadow = true; group.add(shell, new THREE.Mesh(geo, inner));
-  group.position.set(((cT + cB) / 2 - w / 2) * s, (h - (top + bottom) / 2) * s, 0); group.rotation.z = -tilt;
-  return { group, outer, inner };
+  if (style === 'pleats') {
+    ctx.fillStyle = '#17151b'; ctx.fillRect(0, 0, w, h);
+    const N = 84; for (let i = 0; i < N; i++) { const x = i * w / N, g = ctx.createLinearGradient(x, 0, x + w / N, 0); g.addColorStop(0, '#08070a'); g.addColorStop(0.25, '#2b2832'); g.addColorStop(0.7, '#1c1a21'); g.addColorStop(1, '#08070a'); ctx.fillStyle = g; ctx.fillRect(x, 0, w / N + 1, h); }
+    const PAINT = ['#f0561d', '#f7dc1c', '#2fb7c9', '#b45fb5', '#e0468f', '#3f9a3a', '#4b4fb0', '#d42f3c', '#7cc243'], INNER = ['#ffd34d', '#ffffff', '#f7a1cf', '#8fe0ea'];
+    for (let t = 0, n = 0; t < 5000 && n < 210; t++) {   // few and small at the top, many and large near the bottom, like in the photo
+      const v = 0.3 + 0.64 * Math.sqrt(rnd()), big = rnd() < 0.42, r = (big ? lerp(11, 29, (v - 0.3) / 0.64) * lerp(0.8, 1.1, rnd()) : lerp(4, 8.5, rnd())) * k, x = rnd() * w, y = v * h; if (!free(x, y, r + 11 * k)) continue;
+      const c = pick3(rnd, PAINT), c2 = pick3(rnd, PAINT); placed.push([x, y, r]); n++; disc(x, y, r, c);
+      if (r > 11 * k) { disc(x, y, r * 0.62, c2 === c ? '#ffffff' : c2); disc(x, y, r * 0.3, pick3(rnd, INNER)); } disc(x - r * 0.3, y - r * 0.34, r * 0.16, '#ffffff');
+    }
+  }
+  return cv;
+}
+const pick3 = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
+
+// Thin loose threads along a curve: a fringe. at(t) gives { x, y, z, nx, nz } for t = 0..1 around.
+function fringe(at, count, length, colors, seed) {
+  const rnd = mulberry32(seed), mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0021, 0.0012, 1, 5, 1).translate(0, -0.5, 0), M.std('#ffffff', { roughness: 0.8 }), count), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
+  for (let i = 0; i < count; i++) {
+    const p = at((i + rnd() * 0.8) / count), out = rnd() * 0.004, lean = 0.05 + rnd() * 0.12;
+    q.setFromEuler(e.set(-p.nz * lean + (rnd() - 0.5) * 0.16, 0, p.nx * lean + (rnd() - 0.5) * 0.16)); m.compose(new THREE.Vector3(p.x + p.nx * out, p.y, p.z + p.nz * out), q, new THREE.Vector3(1, length * (0.84 + rnd() * 0.2), 1));
+    mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.set(pick3(rnd, colors)));
+  }
+  mesh.castShadow = true; return mesh;
+}
+function braid(at, count, color) {   // a plaited band: two rows of small slanted knots
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 4), M.std(color, { roughness: 0.7 }), count * 2), m = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), tilt = new THREE.Quaternion(), FRONT = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < count; i++) for (const s of [0, 1]) { const p = at((i + s * 0.5) / count); q.setFromAxisAngle(UP, Math.atan2(p.nx, p.nz)).multiply(tilt.setFromAxisAngle(FRONT, s ? 0.7 : -0.7)); m.compose(new THREE.Vector3(p.x + p.nx * 0.001, p.y + (s ? 0.0032 : -0.0032), p.z + p.nz * 0.001), q, new THREE.Vector3(0.0062, 0.003, 0.0032)); mesh.setMatrixAt(i * 2 + s, m); }
+  return mesh;
 }
 
+// A real lampshade: cloth with thickness, bound edges, a light lining, and inside it the wire frame with the bulb. Returns { group, glow: [[material, strength]] }.
+function lampShade(look, height, small) {
+  const S = look.shade, g = new THREE.Group(), y0 = (1 - S.bottom) * height, y1 = (1 - S.top) * height, len = y1 - y0, rT = S.rTop * height, rB = S.rBottom * height, rAt = y => lerp(rB, rT, (y - y0) / len), w = small ? 1024 : 2048, h = Math.round(w * len / (TAU * (rT + rB) / 2));
+  const cloth = shadeCloth(S.style, w, h), map = canvasTexture(cloth); map.wrapS = THREE.RepeatWrapping;
+  // the light inside shows through the cloth: brightest around the bulb, darker at the edges
+  const [lit, lx] = makeCanvas(w >> 2, h >> 2); lx.drawImage(cloth, 0, 0, lit.width, lit.height); lx.globalCompositeOperation = 'multiply'; const lg = lx.createLinearGradient(0, 0, 0, lit.height); lg.addColorStop(0, '#8a7a70'); lg.addColorStop(0.5, '#ffffff'); lg.addColorStop(1, '#9a8a80'); lx.fillStyle = lg; lx.fillRect(0, 0, lit.width, lit.height);
+  const PLEATS = 84, SEG = S.style === 'pleats' ? PLEATS * 4 : 96, geo = new THREE.CylinderGeometry(rT, rB, len, SEG, 1, true, Math.PI, TAU), p = geo.attributes.position, n = geo.attributes.normal;
+  if (S.style === 'pleats') {   // every pleat is a small rounded fold
+    for (let i = 0; i < p.count; i++) { const j = (i % (SEG + 1)) % 4, k = 1 + [-0.012, 0.004, 0.009, 0.004][j]; p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k); const a = Math.atan2(n.getX(i), n.getZ(i)) + [0, -0.5, 0, 0.5][j], f = Math.hypot(n.getX(i), n.getZ(i)); n.setXYZ(i, Math.sin(a) * f, n.getY(i), Math.cos(a) * f); }
+  }
+  const outer = M.std('#ffffff', { map, roughness: S.style === 'pleats' ? 0.62 : 0.8, emissive: '#ffffff', emissiveMap: canvasTexture(lit), emissiveIntensity: 0 }), shell = new THREE.Mesh(geo, outer); shell.position.y = (y0 + y1) / 2; shell.castShadow = true; shell.receiveShadow = true; g.add(shell);
+  const lining = M.std(S.style === 'pleats' ? '#e9e6e6' : '#fbf7ee', { roughness: 0.9, side: THREE.BackSide, emissive: '#ffe6b8', emissiveIntensity: 0 });
+  const inside = new THREE.Mesh(new THREE.CylinderGeometry(rT * 0.975, rB * 0.975, len, 64, 1, true), lining); inside.position.y = shell.position.y; g.add(inside);
+  const trim = M.std({ lime: '#a5c926', red: '#c01248', pleats: '#121015' }[S.style], { roughness: 0.6 }), band = (y, tall) => {   // the bound edge: a flat ribbon with a rounded fold
+    const r = rAt(y) * 0.993, rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0032, 10, 96), trim); rim.rotation.x = Math.PI / 2; rim.position.y = y; g.add(rim);
+    if (tall) { const s = Math.sign(tall), yy = y - tall / 2, rib = new THREE.Mesh(new THREE.CylinderGeometry(rAt(Math.max(y, y - tall)) + 0.0022, rAt(Math.min(y, y - tall)) + 0.0022, Math.abs(tall), 96, 1, true), trim); rib.position.y = yy; g.add(rib); const fold = new THREE.Mesh(new THREE.TorusGeometry(rAt(y - tall) + 0.0008, 0.0016, 6, 96), trim); fold.rotation.x = Math.PI / 2; fold.position.y = y - tall; g.add(fold); }
+  };
+  const tall = { lime: 0.006, red: 0.011, pleats: 0.016 }[S.style]; band(y1, tall); band(y0, S.style === 'lime' ? 0 : -tall);
+  const ring = y => t => { const a = t * TAU, r = rAt(y) + 0.003; return { x: Math.sin(a) * r, y, z: Math.cos(a) * r, nx: Math.sin(a), nz: Math.cos(a) }; };
+  if (S.style === 'lime') { g.add(braid(ring(y0 + 0.004), 150, '#93b823'), fringe(ring(y0), small ? 300 : 620, 0.062, ['#a9cf3a', '#b9dc4e', '#94b92c', '#c6e468', '#86aa2a'], 5)); }
+  // the wire frame, the rod on the neck and the bulb
+  const brass = M.std('#c9a46a', { metalness: 0.8, roughness: 0.35 }), yF = y1 - 0.02, hub = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.002, 6, 24), brass); hub.rotation.x = Math.PI / 2; hub.position.y = yF; g.add(hub);
+  for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.5, r = rAt(yF) * 0.97 - 0.016, arm = cyl(0.0016, 0.0016, r, brass, Math.sin(a) * (0.016 + r / 2), yF, Math.cos(a) * (0.016 + r / 2), false, 6); arm.rotation.set(Math.PI / 2, 0, 0); arm.rotation.order = 'YXZ'; arm.rotation.y = a; g.add(arm); }
+  const yN = (1 - 0.335) * height, yB = lerp(y0, y1, 0.5); g.add(cyl(0.006, 0.006, yB - yN, brass, 0, (yB + yN) / 2, 0, false, 10), cyl(0.014, 0.014, 0.04, M.std('#f4f1ea', { roughness: 0.5 }), 0, yB, 0, false, 16));
+  const bulb = M.std('#fffaf0', { roughness: 0.3, emissive: '#ffe2a8', emissiveIntensity: 0 }), b = ball(0.03, bulb, 0, yB + 0.05, 0); b.scale.y = 1.15; g.add(b);
+  fuse(g); g.userData.lampshade = true; return { group: g, glow: [[outer, { lime: 0.5, red: 0.45, pleats: 0.9 }[S.style]], [lining, 1.6], [bulb, 4]] };
+}
 
 // A real bicycle bell: painted dome, chrome base, clamp and thumb lever.
 //   tex     picture of the bell seen from above        circle  where the dome is in that picture: { u, v, ru, rv }
@@ -2581,6 +2636,37 @@ function makeTower(which, scale) {
   return g;
 }
 
+// Makes one mesh of everything below `root` that stands still and looks alike: a phone or a headset then has far less to draw.
+// Things that move or come and go by themselves get `userData.live = true` and are left alone.
+function fuse(root) {
+  root.updateMatrixWorld(true); const back = root.matrixWorld.clone().invert(), bags = new Map(), m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3(), plain = THREE.Mesh.prototype.raycast;
+  const walk = o => {
+    if (o !== root && (o.userData.live || !o.visible)) return;
+    const m = o.material;
+    if (o.isMesh && !o.isInstancedMesh && !o.children.length && !Array.isArray(m) && !m.transparent && !m.vertexColors && o.renderOrder === 0 && o.raycast === plain) {
+      // the same material, or a quiet one that only differs in colour: that colour then goes into the corners
+      const quiet = m.isMeshStandardMaterial && m.emissive.getHex() === 0 && !m.normalMap && !m.alphaTest, key = (quiet ? [m.map?.uuid, m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, m.flatShading].join() : m.uuid) + o.castShadow + o.receiveShadow;
+      if (!bags.has(key)) bags.set(key, []); bags.get(key).push(o);
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(root);
+  for (const bag of bags.values()) {
+    if (bag.length < 2) continue;
+    const first = bag[0], mat = first.material, same = bag.every(o => o.material === mat), pos = [], nor = [], uv = [], col = [], idx = [], textured = !!(mat.map || mat.emissiveMap);
+    for (const o of bag) {
+      const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, k = pos.length / 3, c = o.material.color; m4.multiplyMatrices(back, o.matrixWorld); n3.getNormalMatrix(m4);
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); if (textured) uv.push(U.getX(i), U.getY(i)); if (!same) col.push(c.r, c.g, c.b); }
+      if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) idx.push(k + i);
+      o.removeFromParent();
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (textured) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    let material = mat; if (!same) { geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); material = mat.clone(); material.vertexColors = true; material.color.set('#ffffff'); }
+    const one = new THREE.Mesh(geo, material); one.castShadow = first.castShadow; one.receiveShadow = first.receiveShadow; root.add(one);
+  }
+  return root;
+}
+
 // One set of colours for everything that is not art: pink walls, white trim, light oak and the fuchsia of Angela's logo.
 const FUCHSIA = '#cf1a80', FUCHSIA_DARK = '#b0126b';
 function buildGallery() {
@@ -2593,7 +2679,7 @@ function buildGallery() {
     constrain: p => resolveCollisions(p, W.colliders, CONFIG.playerRadius),
     update: (dt, t) => { for (const f of W.animated) f(dt, t); },
   };
-  const T = CONFIG.wallThickness, DH = CONFIG.doorHeight, PHONE = scheme === 'touch';
+  const T = CONFIG.wallThickness, DH = CONFIG.doorHeight, PHONE = scheme === 'touch' || /OculusBrowser|Quest/.test(navigator.userAgent);   // a headset is a phone on the inside
   // Everything that belongs to a room goes in the group of that room, so rooms far away cost nothing.
   const groups = {}; for (const r of ROOMS) { groups[r.id] = new THREE.Group(); scene.add(groups[r.id]); }
   let cur = groups.entree;
@@ -2646,6 +2732,11 @@ function buildGallery() {
     });
     showRooms(h.room); renderer.shadowMap.needsUpdate = true;
   };
+  // A headset draws every picture twice and very fast: there only the three room lamps nearby stay on (always three, so nothing has to be rebuilt on the way).
+  const roomLamps = []; let lampsNear = null;
+  const pickLamps = () => { const at = l => Math.hypot(l.position.x - player.pos.x, l.position.z - player.pos.z); [...roomLamps].sort((a, b) => at(a) - at(b)).forEach((l, i) => { l.visible = i < 3; }); };
+  W.fewLamps = on => { lampsNear = on ? spotHall : null; if (on) pickLamps(); else for (const l of roomLamps) l.visible = true; };
+  W.noSpots = () => { for (const sp of spots) sp.visible = false; scene.environmentIntensity += 0.35; };   // the last step when a headset still cannot keep up
   W.lowQuality = () => { for (const sp of spots) sp.castShadow = false; renderer.shadowMap.needsUpdate = true; };
   let spotHall = hallAt(W.spawn.x, W.spawn.z), spotNext = null, spotFade = 0;
   aimSpots(spotHall);
@@ -2653,7 +2744,7 @@ function buildGallery() {
     const h = hallAt(player.pos.x, player.pos.z);
     if (h && h.room !== W.here) showRooms(h.room);
     if (h && h !== spotHall && !spotNext) spotNext = h;
-    if (spotNext) { spotFade -= dt * 4.5; if (spotFade <= 0) { spotFade = 0; spotHall = hallAt(player.pos.x, player.pos.z) || spotNext; spotNext = null; aimSpots(spotHall); } }
+    if (spotNext) { spotFade -= dt * 4.5; if (spotFade <= 0) { spotFade = 0; spotHall = hallAt(player.pos.x, player.pos.z) || spotNext; spotNext = null; aimSpots(spotHall); if (lampsNear) pickLamps(); } }
     else if (spotFade < 1) spotFade = Math.min(1, spotFade + dt * 2.6);
     for (const sp of spots) sp.intensity = spotPower * spotFade;
   });
@@ -2685,7 +2776,7 @@ function buildGallery() {
         add(box(lw, 0.08, 0.08, trimMat, lx, H - 0.04, lz)); add(box(0.08, 0.08, ld, trimMat, lx, H - 0.04, lz));
       }
       for (const h of halls.filter(h => h.room === room)) {
-        const glow = new THREE.PointLight('#fff0e4', 9, 0, 2); glow.position.set(cx, H - 0.9, (h.z0 + h.z1) / 2); scene.add(glow);
+        const glow = new THREE.PointLight('#fff0e4', 9, 0, 2); glow.position.set(cx, H - 0.9, (h.z0 + h.z1) / 2); scene.add(glow); roomLamps.push(glow);
         nightParts.push(k => { glow.intensity = lerp(9, hall ? 9 : 5, k); });
       }
     }
@@ -2733,12 +2824,11 @@ function buildGallery() {
       const target = s > 0 ? roomA : roomB, sign = textPlane(target.name, 2.1, { font: '700 $px Arial, Helvetica, sans-serif', color: '#1b1b1b', bg: '#ffffff', ratio: 0.17, px: 768 });
       sign.position.set(0, DH + 0.42, s * (T + 0.02)); sign.rotation.y = s > 0 ? 0 : Math.PI; g.add(sign);
     }
-    add(g); const twin = g.clone(); groups[roomB.id].add(twin);
+    fuse(g); g.userData.live = true; add(g); const twin = g.clone(); groups[roomB.id].add(twin);
     W.animated.push(() => { twin.visible = !groups[roomA.id].visible; });   // one door for two rooms, drawn once
   }
 
   /* ---- The works ---- */
-  layoutWorks();
   const shadeTex = shadowTexture(), roundTex = (() => { const [cv, ctx] = makeCanvas(128, 128), g = ctx.createRadialGradient(64, 64, 36, 64, 64, 64); g.addColorStop(0, 'rgba(40,12,34,0.5)'); g.addColorStop(1, 'rgba(40,12,34,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); return canvasTexture(cv); })();
   const shadowMat = M.basic('#ffffff', { map: shadeTex, transparent: true, depthWrite: false }), roundMat = M.basic('#ffffff', { map: roundTex, transparent: true, depthWrite: false });
   const frameMat = M.std('#ffffff', { roughness: 0.45, emissive: '#ffffff', emissiveIntensity: 0.06 }), loader = new THREE.TextureLoader();
@@ -2749,7 +2839,7 @@ function buildGallery() {
   W.works = {};
   const register = (work, A, room) => {
     const item = {
-      work, pos: A.pos.clone().addScaledVector(A.normal, 0.05), normal: A.normal, label: work.label || `Bekijk “${work.title}”`,
+      work, pos: A.pos.clone().addScaledVector(A.normal, 0.05), normal: A.normal, label: work.label || lookLabel(work.title),
       info: { category: work.category || room.name, title: work.title, desc: work.desc, price: work.price || '', extra: work.extra || '' },
     };
     W.interactables.push(item); return (W.works[work.id] = { work, item }).item;
@@ -2896,12 +2986,15 @@ function buildGallery() {
       if (o.kind === 'burner') part(new THREE.SphereGeometry(o.height * 0.42, 24, 16).translate(0, o.height * 0.42, 0), m(), 0.2);
       else { part(new THREE.CapsuleGeometry(o.height * 0.16, o.height * 0.3, 8, 16).translate(0, o.height * 0.31, 0), m(), 0.15); part(new THREE.CylinderGeometry(o.height * 0.12, o.height * 0.15, o.height * 0.3, 20).translate(0, o.height * 0.82, 0), m(), 1); }
     };
-    loadCanvas(IMG + o.file, o.kind === 'lamp' ? 640 : 512).then(cv => {
+    loadCanvas(IMG + o.file, o.kind === 'lamp' ? (PHONE ? 900 : 1400) : 512).then(cv => {
       if (!cv) return fallback();
       if (o.kind === 'lamp') {
-        const neck = findNeck(cv), body = canvasTexture(bleedEdges(cv));
-        part(torsoPhoto(cv, { height: o.height, from: neck }), M.std('#ffffff', { map: body, roughness: 0.42, emissive: '#ffffff', emissiveMap: body, emissiveIntensity: 0 }), 0.16);   // the painted torso
-        const shade = shadeFromPhoto(cv, body, o.height, neck + 0.03); holder.add(shade.group); mats.push([shade.outer, 1], [shade.inner, 1.6]);                                // the lampshade
+        const look = LAMP_LOOKS[o.id], body = lampBody(cv, look, o.height, PHONE), shade = lampShade(look, o.height, PHONE); holder.add(shade.group); mats.push(...shade.glow);
+        part(body.geo, M.std('#ffffff', { map: body.tex, roughness: 0.42, emissive: '#ffffff', emissiveMap: body.tex, emissiveIntensity: 0 }), 0.16);   // the painted torso
+        if (look.hem) {   // the fringe around the hips
+          const hem = t => { const a = t * TAU, p = body.edge(look.hem + 0.012, a), q = body.edge(look.hem + 0.012, a + 0.03), l = Math.hypot(q.x - p.x, q.z - p.z) || 1, nx = -(q.z - p.z) / l, nz = (q.x - p.x) / l; return { x: p.x + nx * 0.004, y: p.y, z: p.z + nz * 0.004, nx, nz }; };
+          holder.add(braid(t => ({ ...hem(t), y: hem(t).y + 0.003 }), 190, '#93b823'), fringe(hem, PHONE ? 420 : 900, 0.072, ['#a9cf3a', '#b9dc4e', '#94b92c', '#c6e468', '#86aa2a'], 9));
+        }
       } else { const tex = canvasTexture(cv); part(inflatePhoto(cv, { height: o.height, symmetric: true, wrap: true }), M.std('#ffffff', { map: tex, roughness: 0.22, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 }), 0.2); }
     }).then(() => { piece.apply(); renderer.shadowMap.needsUpdate = true; });
     const burner = o.kind === 'burner', gs = burner ? 0.6 : 1.2, gy = burner ? o.base + o.height + 0.08 : o.base + o.height * 0.82;   // the soft halo that appears when the piece is switched on
@@ -2961,7 +3054,7 @@ function buildGallery() {
       title: 'De deur naar buiten', desc: 'Buiten wachten het strand en de duinen van Wijk aan Zee. Je komt uit in de Voorstraat. Heb je een Art Stone beschilderd? Dan kun je hem daar neerleggen.', extra: '★ Druk nog een keer op E om naar buiten te gaan.',
     }, { label: 'Bekijk de voordeur', category: 'Uitgang', enter: () => enterWorld('buiten', { title: 'Buiten' }), enterLabel: 'Ga naar buiten' });
     { const L = wallAnchor(entree, 'S', 1.55, 1.35), sg = new THREE.Group(); sg.position.copy(L.pos); sg.rotation.y = L.rotY; add(sg);
-      sg.add(box(0.16, 0.24, 0.02, steelMat, 0, 0, 0.012)); const knob = box(0.045, 0.1, 0.03, trimMat, 0, 0, 0.035); sg.add(knob);
+      sg.add(box(0.16, 0.24, 0.02, steelMat, 0, 0, 0.012)); const knob = box(0.045, 0.1, 0.03, trimMat, 0, 0, 0.035); knob.userData.live = true; sg.add(knob);
       const tag = textPlane('Avondlicht', 0.62, { bg: FUCHSIA, color: '#ffffff', ratio: 0.26, px: 512 }); tag.position.set(0, 0.3, 0.012); sg.add(tag);
       const item = { pos: L.pos.clone().addScaledVector(L.normal, 0.05), normal: L.normal, range: 3.0, action: () => setNight(!night.on) };
       Object.defineProperty(item, 'label', { get: () => (night.on ? 'Doe het daglicht weer aan' : 'Doe het licht uit: avond in de galerij') });
@@ -2981,12 +3074,12 @@ function buildGallery() {
     // the sky, with the sun and a few clouds
     const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#2f8fe0'], [0.3, '#63b6f0'], [0.5, '#d5effc'], [1, '#d5effc']]), side: THREE.BackSide, toneMapped: false })); dome.position.set(cx, 0, cz); add(dome);
     const cloudMat = M.basic('#ffffff', { toneMapped: false }), clouds = [];
-    for (let i = 0; i < 9; i++) { const g = new THREE.Group(); g.position.set(-50 + rnd() * 100, 34 + rnd() * 18, -50 + rnd() * 100); for (let k = 0; k < 5; k++) { const b = ball(1, cloudMat, (k - 2) * 2.8, rnd() * 1.2, rnd() * 2); b.scale.set(3 + rnd() * 1.6, 1.3 + rnd() * 0.8, 2.2); g.add(b); } add(g); clouds.push(g); }
+    for (let i = 0; i < 9; i++) { const g = new THREE.Group(); g.position.set(-50 + rnd() * 100, 34 + rnd() * 18, -50 + rnd() * 100); for (let k = 0; k < 5; k++) { const b = ball(1, cloudMat, (k - 2) * 2.8, rnd() * 1.2, rnd() * 2); b.scale.set(3 + rnd() * 1.6, 1.3 + rnd() * 0.8, 2.2); g.add(b); } fuse(g); g.userData.live = true; add(g); clouds.push(g); }
     nightParts.push(k => { dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloudMat.color.lerpColors(DAYLIGHT, DUSK, k); });
     // the dots
     const COLORS = ['#f48fbf', '#ff6fb0', '#e0218a', '#ffe14d', '#ffc928', '#fff08a', '#ff8a1f', '#22c1bd', '#8ccf2f', '#8fd3f7', '#8a4fd0', '#ffffff'], N = PHONE ? 260 : 460, dots = [];
     const ballMat = M.basic('#ffffff', { map: gradientTexture([[0, '#ffffff'], [0.4, '#fbfbfd'], [0.75, '#d3cfdc'], [1, '#aaa4ba']]), toneMapped: false });   // light from above, in the full colour
-    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 14), ballMat, N), col = new THREE.Color(), m4 = im.instanceMatrix.array;
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), ballMat, N), col = new THREE.Color(), m4 = im.instanceMatrix.array;
     im.raycast = () => {}; im.frustumCulled = false;
     for (let i = 0; i < N; i++) {
       const s = 0.025 + Math.pow(rnd(), 2.6) * 0.36, ax = 0.2 + rnd() * 0.5, az = 0.2 + rnd() * 0.5, m = s + 0.35;
@@ -3061,18 +3154,18 @@ function buildGallery() {
       const at0 = { pos: new THREE.Vector3(), rotY: 0, normal: new THREE.Vector3(0, 0, 1) }, fr = new Batch().wall(at0); fr.frame(w, h, 0.06, 0.08); g.add(fr.mesh(frameMat));
       const sh = new Batch().wall(at0); sh.shadow(w + 0.12, h + 0.12); g.add(sh.mesh(shadowMat));
       const rows = Math.ceil(n / cols);
-      for (let i = 0; i < n; i++) bellPicture(from + i).then(({ cv, circle, lever }) => {
+      Promise.all([...Array(n)].map((_, i) => bellPicture(from + i))).then(all => { all.forEach(({ cv, circle, lever }, i) => {
         const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), bell = makeBell(canvasTexture(cv), circle, r, lever);
         bell.rotation.x = Math.PI / 2; bell.position.set((i % cols - (inRow - 1) / 2) * w / cols * 0.96 - r * 0.15, ((rows - 1) / 2 - row) * h / rows * 0.96, 0.06); g.add(bell);
-      });
+      }); fuse(g); });
       addObjectInfo(A.pos.clone().addScaledVector(A.normal, 0.05), A.normal, { title: 'Fietsbellen', desc: 'Kleurrijke fietsbellen, stuk voor stuk met de hand beschilderd of voorzien van een eigen tekst. Geen twee zijn hetzelfde – en ze klinken net zo vrolijk als ze eruitzien.', extra: '★ Druk nog een keer op E en luister: tring tring!' },
         { category: 'Fietsbellen', label: 'Bekijk de fietsbellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     };
     bells(wallAnchor(room, 'N', -4.15, 1.85), 4.4, 2.2, 1, 8, 4, 0.36); bells(wallAnchor(room, 'N', 4.15, 1.85), 4.4, 2.2, 9, 7, 4, 0.36);
     // a table with bells you can ring
     const tx = 16.4, tz = -5.2; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
-    const here = cur; [[0, 0, 4], [-0.5, 0.2, 2], [-0.1, 0.55, 5], [0.45, 0.35, 8], [0.52, -0.2, 10], [0.08, -0.52, 12], [-0.45, -0.35, 14]].forEach(([dx, dz, n], i) => bellPicture(n).then(({ cv, circle, lever }) => {
-      const bell = makeBell(canvasTexture(cv), circle, 0.1, lever); bell.position.set(tx + dx, 0.855, tz + dz); bell.rotation.y = i * 1.3; here.add(bell); renderer.shadowMap.needsUpdate = true;
+    const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [[0, 0, 4], [-0.5, 0.2, 2], [-0.1, 0.55, 5], [0.45, 0.35, 8], [0.52, -0.2, 10], [0.08, -0.52, 12], [-0.45, -0.35, 14]].forEach(([dx, dz, n], i) => bellPicture(n).then(({ cv, circle, lever }) => {
+      const bell = makeBell(canvasTexture(cv), circle, 0.1, lever); bell.position.set(tx + dx, 0.855, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === 7) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
     addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan op de ezel in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
@@ -3139,7 +3232,7 @@ function buildGallery() {
       };
       for (let i = 0; i < N; i++) {
         const mesh = makeStone(100 + i), tray = makeStone(100 + i), a = i / N * TAU, glint = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-        tray.position.set(tx + Math.cos(a) * 0.62, 0.85, tz + Math.sin(a) * 0.62); add(tray); scene.add(mesh, glint);
+        tray.position.set(tx + Math.cos(a) * 0.62, 0.85, tz + Math.sin(a) * 0.62); mesh.userData.live = tray.userData.live = glint.userData.live = true; add(tray); scene.add(mesh, glint);
         const s = { i, mesh, glint, tray, found: false, room: null, item: { pos: new THREE.Vector3(), normal: null, range: 2.4, label: 'Raap de Art Stone op' } }; s.item.action = () => take(s); W.interactables.push(s.item); stones.push(s);
       }
       const hide = () => {   // send the stones on their way: every round they lie somewhere else
@@ -3168,6 +3261,7 @@ function buildGallery() {
     }
   });
 
+  for (const id in groups) fuse(groups[id]);
   W.applyNight = k => { for (const part of nightParts) part(k); };
   return W;
 }
@@ -3211,7 +3305,8 @@ function loadPainting(file, placeholder, onReady) {   // first a stand-in drawin
 }
 
 //   cfg.relief(r, g, b, lum) -> [up, down]: how strongly a colour rises as a hill or sinks into water (0..1 each)
-//   cfg.quest (optional): { total, grey, label(n), first, done, onDone() } – things to find instead of singing beads
+//   cfg.quest (optional): { total, colours, label(n), done, onDone() } – colours to find instead of singing beads.
+//   colours: [{ ball, lab, text }] – the colour of the bead, the same colour in the painting (CIELAB) and what we say when it is found
 function buildReliefWorld(cfg) {
   const scene = new THREE.Scene(), SIZE = 60, N = 240, G = N + 1, HALF = SIZE / 2, LIMIT = 1.0, Q = cfg.quest;   // LIMIT: hills higher than this cannot be climbed
   scene.environment = ENV; scene.environmentIntensity = 0.6;
@@ -3249,30 +3344,66 @@ function buildReliefWorld(cfg) {
   const studio = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), M.std('#eadfca', { roughness: 1 })); studio.rotation.x = -Math.PI / 2; studio.position.y = -0.4; scene.add(studio);
 
   // beads: a coloured ball in a ring. Without a quest they sing and come back; with a quest each one is found once.
-  const beads = [], burst = new Burst(scene), revealed = []; let popped = 0, source = null, greySrc = null, tints = null;
+  const beads = [], burst = new Burst(scene), found = new Set(), HUES = Q && Q.colours; let spread = null, popped = 0, source = null, tints = null;
   for (let i = 0; i < (Q ? Q.total : 15); i++) {
-    const a = i * (Q ? 1.9 : 1.15) + 0.6, r = Q ? 6.5 + i * 2.5 : 5.5 + i * 1.45, c = BRIGHTS[i % BRIGHTS.length], g = new THREE.Group(); g.position.set(Math.cos(a) * r, 1.5, Math.sin(a) * r); scene.add(g);
-    const mat = M.std(c, { roughness: 0.15, emissive: c, emissiveIntensity: 0.35 });
+    const a = i * (Q ? 1.9 : 1.15) + 0.6, r = Q ? 6.5 + i * 2.5 : 5.5 + i * 1.45, c = HUES ? HUES[i].ball : BRIGHTS[i % BRIGHTS.length], g = new THREE.Group(); g.position.set(Math.cos(a) * r, 1.5, Math.sin(a) * r); scene.add(g);
+    const mat = M.std(c, { roughness: 0.15, emissive: c, emissiveIntensity: HUES ? 0.15 : 0.35 });
     g.add(ball(0.36, mat, 0, 0, 0)); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 10, 36), M.std(cfg.ring || '#1c1420', { roughness: 0.3 })); g.add(ring);
     beads.push({ g, ring, mat, base: 1.5, ph: i * 1.7, wait: 0, grow: 1, note: PENTA[i % PENTA.length], color: c });
   }
-  const repaint = () => {
-    if (!Q || !Q.grey || W.found >= Q.total) vctx.drawImage(source, 0, 0, 1000, 1000);
-    else {   // grey at first; the colour comes back in a soft circle around everything that was found
-      vctx.drawImage(greySrc, 0, 0, 1000, 1000);
-      for (const [x, z] of revealed) {
-        const [tc, tctx] = makeCanvas(1000, 1000), px = (x + HALF) / SIZE * 1000, py = (z + HALF) / SIZE * 1000, gr = tctx.createRadialGradient(px, py, 130, px, py, 300);
-        gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)'); tctx.fillStyle = gr; tctx.fillRect(0, 0, 1000, 1000);
-        tctx.globalCompositeOperation = 'source-in'; tctx.drawImage(source, 0, 0, 1000, 1000); vctx.drawImage(tc, 0, 0);
+  // With Q.colours every bead carries one real colour of the painting, and finding it brings back exactly that colour on the whole canvas.
+  // For every pixel we know how much it belongs to each of those colours (all shares together are 1).
+  const P = 1000, key = HUES && new Uint16Array(P * P), look = new Map(), shares = []; let srcPx = null, shown = null;
+  const sortColours = () => {
+    const [c, x] = makeCanvas(P, P), lin = [...Array(256)].map((_, v) => (v / 255 > 0.04045 ? ((v / 255 + 0.055) / 1.055) ** 2.4 : v / 255 / 12.92)), bend = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    x.drawImage(source, 0, 0, P, P); srcPx = x.getImageData(0, 0, P, P).data; look.clear(); shares.length = 0; shown = null;
+    for (let i = 0; i < P * P; i++) {
+      const r = srcPx[i * 4] & 248, g = srcPx[i * 4 + 1] & 248, b = srcPx[i * 4 + 2] & 248, code = r << 16 | g << 8 | b; let k = look.get(code);
+      if (k === undefined) {   // the distance to each colour, as the eye sees it (CIELAB)
+        const R = lin[r + 4], S = lin[g + 4], B = lin[b + 4], fx = bend((0.4124 * R + 0.3576 * S + 0.1805 * B) / 0.9505), fy = bend(0.2126 * R + 0.7152 * S + 0.0722 * B), fz = bend((0.0193 * R + 0.1192 * S + 0.9505 * B) / 1.089), L = 116 * fy - 16, A = 500 * (fx - fy), Z = 200 * (fy - fz);
+        const d = HUES.map(({ lab }) => 0.3 * (L - lab[0]) ** 2 + (A - lab[1]) ** 2 + (Z - lab[2]) ** 2), min = Math.min(...d), w = d.map(v => Math.exp((min - v) / 45)), sum = w.reduce((p, q) => p + q, 0);
+        k = shares.length; shares.push(w.map(v => v / sum)); look.set(code, k);
       }
+      key[i] = k;
+    }
+  };
+  const withColours = () => {   // the canvas with only the colours that were found; the rest stays grey
+    const part = shares.map(w => { let t = 0; for (const c of found) t += w[c]; return Math.min(1, t); }), [c, x] = makeCanvas(P, P), img = x.createImageData(P, P), o = img.data;
+    for (let i = 0; i < P * P; i++) { const q = i * 4, r = srcPx[q], g = srcPx[q + 1], b = srcPx[q + 2], l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.8 + 45, k = part[key[i]]; o[q] = l + (r - l) * k; o[q + 1] = l + (g - l) * k; o[q + 2] = l + (b - l) * k; o[q + 3] = 255; }
+    x.putImageData(img, 0, 0); return c;
+  };
+  const repaint = from => {   // from = the bead that was found: its colour runs over the canvas from there
+    if (!HUES || W.found >= Q.total && !from) { vctx.drawImage(source, 0, 0, P, P); viewTex.needsUpdate = true; return; }
+    const before = shown || withColours(); if (spread) vctx.drawImage(before, 0, 0);
+    shown = withColours(); if (from) { const [mask, mctx] = makeCanvas(P, P); spread = { before, mask, mctx, x: (from.x + HALF) / SIZE * P, y: (from.z + HALF) / SIZE * P, t: 0, drawn: 0 }; } else { vctx.drawImage(shown, 0, 0); viewTex.needsUpdate = true; }
+  };
+  const runSpread = dt => {
+    const s = spread; s.t += dt / 2.4; if (s.t < 1 && s.t - s.drawn < 0.02) return; s.drawn = s.t;
+    if (s.t >= 1) { vctx.drawImage(shown, 0, 0); spread = null; }
+    else {
+      const R = 60 + s.t * s.t * 1500, gr = s.mctx.createRadialGradient(s.x, s.y, R * 0.75, s.x, s.y, R); gr.addColorStop(0, '#000'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      s.mctx.globalCompositeOperation = 'copy'; s.mctx.fillStyle = gr; s.mctx.fillRect(0, 0, P, P); s.mctx.globalCompositeOperation = 'source-in'; s.mctx.drawImage(shown, 0, 0); vctx.drawImage(s.before, 0, 0); vctx.drawImage(s.mask, 0, 0);
     }
     viewTex.needsUpdate = true;
   };
-  const setSky = grey => {   // a calm gradient in the two main colours of the painting (or in greys)
+  const hangBeads = () => {   // every bead hangs above a spot with much of its own colour, where the visitor can walk
+    const C = 60, at = c => c - HALF + 0.5, free = new Uint8Array(C * C), sums = HUES.map(() => new Float32Array(C * C)), q = [HALF * C + HALF], used = []; free[q[0]] = 1;
+    for (let n = 0; n < q.length; n++) { const cx = q[n] % C, cz = (q[n] - cx) / C; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = cx + dx, Z = cz + dz; if (X > 2 && Z > 2 && X < C - 3 && Z < C - 3 && !free[Z * C + X] && W.heightAt(at(X), at(Z)) < LIMIT * 0.75) { free[Z * C + X] = 1; q.push(Z * C + X); } } }
+    const step = 4; for (let y = 0; y < P; y += step) for (let x = 0; x < P; x += step) { const w = shares[key[y * P + x]], cell = Math.floor(y / P * C) * C + Math.floor(x / P * C); for (let h = 0; h < HUES.length; h++) sums[h][cell] += w[h]; }
+    for (const [h, b] of beads.entries()) {
+      let best = -1, spot = null;
+      for (const i of q) {
+        const cx = i % C, cz = (i - cx) / C, x = at(cx), z = at(cz); if (Math.hypot(x, z) < 5 || Math.hypot(x, z - 3.8) < 5 || used.some(u => Math.hypot(u[0] - x, u[1] - z) < 6)) continue;
+        let score = 0; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) score += sums[h][(cz + dz) * C + cx + dx] || 0; score *= 1 - Math.hypot(x, z) * 0.01; if (score > best) { best = score; spot = [x, z]; }
+      }
+      if (spot) { used.push(spot); b.g.position.x = spot[0]; b.g.position.z = spot[1]; }
+    }
+  };
+  const setSky = grey => {   // a calm gradient in the two main colours of the painting (or in greys: grey goes from 0 to 1)
     if (cfg.sky) { sky.material.map = gradientTexture(cfg.sky); sky.material.needsUpdate = true; scene.fog.color.set(cfg.haze); return; }
-    const tint = ([r, g, b, n], white) => { if (!n) return '#fff0c8'; let c = [r, g, b].map(v => lerp(v / n, 255, white)); if (grey) { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; c = [l, l, l]; } return `rgb(${c.map(Math.round).join(',')})`; };
+    const tint = ([r, g, b, n], white) => { if (!n) return '#fff0c8'; let c = [r, g, b].map(v => lerp(v / n, 255, white)); if (grey) { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; c = c.map(v => lerp(v, l, grey)); } return `rgb(${c.map(Math.round).join(',')})`; };
     const horizon = tint(tints.land, 0.6);
-    sky.material.map = gradientTexture([[0, tint(tints.top, 0.15)], [0.4, tint(tints.top, 0.65)], [0.5, horizon], [1, horizon]]); sky.material.needsUpdate = true; scene.fog.color.set(horizon);
+    sky.material.map?.dispose(); sky.material.map = gradientTexture([[0, tint(tints.top, 0.15)], [0.4, tint(tints.top, 0.65)], [0.5, horizon], [1, horizon]]); sky.material.needsUpdate = true; scene.fog.color.set(horizon);
   };
   const boxBlur = (src, rad, passes) => {
     let a = src, b = new Float32Array(G * G);
@@ -3288,7 +3419,7 @@ function buildReliefWorld(cfg) {
     return a;
   };
   loadPainting(cfg.image, cfg.placeholder, painting => {
-    source = painting; if (Q && Q.grey) greySrc = greyCopy(painting);
+    source = painting; if (HUES) sortColours();
     const [hc, hx] = makeCanvas(G, G); hx.drawImage(painting, 0, 0, G, G);
     const d = hx.getImageData(0, 0, G, G).data, up = new Float32Array(G * G), down = new Float32Array(G * G);
     tints = { top: [0, 0, 0, 0], land: [0, 0, 0, 0] };
@@ -3307,36 +3438,37 @@ function buildReliefWorld(cfg) {
       pos.setY(i, heights[i]);
     }
     pos.needsUpdate = true; geo.computeVertexNormals(); geo.computeBoundingSphere();
-    repaint(); setSky(Q && Q.grey && W.found < Q.total);
+    spread = null; repaint(); setSky(Q ? 1 - W.found / Q.total : 0); if (HUES) hangBeads(); W.paintings = (W.paintings || 0) + 1;
     for (const b of beads) { let tries = 0; while (W.heightAt(b.g.position.x, b.g.position.z) > 0.7 && tries++ < 12) { b.g.position.x *= 0.93; b.g.position.z *= 0.93; } b.base = Math.max(0, W.heightAt(b.g.position.x, b.g.position.z)) + 1.45; }
     cfg.decorate?.(scene, W, painting, SIZE);
   });
 
   W.complete = () => {   // everything was already found on an earlier visit
     if (!Q) return; for (const b of beads) { b.taken = true; b.g.visible = false; }
-    W.found = Q.total; if (source) { repaint(); setSky(false); }
+    W.found = Q.total; if (source) { repaint(); setSky(0); }
   };
   createReturnPortal(W, 0, 3.8);
   const counter = () => { if (Q) $('#counter').textContent = Q.label(W.found); };
   W.onEnter = () => { counter(); toast(Q && W.found >= Q.total ? Q.done : cfg.welcome, 6500); };
   W.update = (dt, t) => {
+    if (spread) runSpread(dt);
     sky.rotation.y = t * 0.004; water.material.opacity = 0.5 + Math.sin(t * 0.8) * 0.06;
     for (const b of beads) {
       if (b.taken) continue;
       if (b.wait > 0) { b.wait -= dt; if (b.wait <= 0) { b.color = pick(BRIGHTS); b.mat.color.set(b.color); b.mat.emissive.set(b.color); b.g.visible = true; b.grow = 0; } continue; }
       b.grow = Math.min(1, b.grow + dt * 2);
       b.g.position.y = b.base + Math.sin(t * 1.3 + b.ph) * 0.16; b.g.scale.setScalar(easeOut(b.grow)); b.ring.rotation.set(t * 0.7 + b.ph, t * 0.5, 0);
-      if (mode !== 'play' || transitioning || Math.hypot(player.pos.x - b.g.position.x, player.pos.z - b.g.position.z) > 0.95) continue;
+      if (mode !== 'play' || transitioning || Math.hypot(player.pos.x - b.g.position.x, player.pos.z - b.g.position.z) > 0.95 && !vr.touches(b.g.position)) continue;
       b.g.visible = false; burst.fire(b.g.position, [b.color, '#ffffff']);
       if (!Q) { b.wait = 5; audio.note(b.note, 0.13, 1.8); audio.note(b.note * 2, 0.04, 1.2); if (++popped === 1) toast('Mooi! Elke kraal heeft een eigen klank.', 3000); continue; }
-      b.taken = true; W.found++; revealed.push([b.g.position.x, b.g.position.z]); repaint(); counter();
+      b.taken = true; W.found++; const hue = beads.indexOf(b); found.add(hue); repaint(b.g.position); setSky(1 - W.found / Q.total); counter();
       audio.chord([b.note, b.note * 1.25, b.note * 1.5], 0.09, 110);
-      if (W.found === Q.total) { setSky(false); audio.chord(FANFARE, 0.09, 140); toast(Q.done, 7000); Q.onDone?.(); }
-      else if (W.found === 1) toast(Q.first, 3600);
+      if (W.found === Q.total) { audio.chord(FANFARE, 0.09, 140); toast(Q.done, 7000); Q.onDone?.(); }
+      else toast(HUES[hue].text, 4200);
     }
     burst.update(dt); W.portal.beam.material.opacity = 0.17 + Math.sin(t * 2) * 0.05; checkPortalWalkIn(W);
   };
-  return W;
+  W.beads = beads; W.spreading = () => !!spread; return W;
 }
 
 //   cfg.split       how much of the picture (from the top) becomes the panorama around the visitor (0..1)
@@ -3454,10 +3586,21 @@ function buildGardenWorld() {  // "Kleurentuin": the painted tree in relief, gre
     id: 'garden', image: 'doekje-09.webp', ring: '#ffffff',
     placeholder: ctx => ART.tulips(ctx, 1000, 1000, mulberry32(201), {}),
     relief: (r, g, b, lum) => [Math.max(clamp((lum - 0.6) / 0.22, 0, 1) * clamp(1.3 - (Math.max(r, g, b) - Math.min(r, g, b)) / 110, 0, 1), b > g + 12 && b > r + 30 ? 0.8 : 0), 0],
-    welcome: 'Je staat op het schilderij, maar de kleuren zijn weggelopen! Loop door de acht kleurdruppels en kijk wat er met de grond gebeurt.',
+    welcome: 'Je staat op het schilderij, maar de kleuren zijn weggelopen! Er hangen acht bolletjes. Pak er een en precies die kleur komt terug op het doek.',
     quest: {
-      total: 8, grey: true, label: n => (n < 8 ? `Kleuren gevonden: ${n} van 8` : 'Alle kleuren gevonden!'),
-      first: 'Ja! Om je heen komt de kleur terug. Zoek ook de andere druppels.',
+      total: 8,
+      // the eight colours of this painting, measured with tools/garden_colours.py
+      colours: [
+        { ball: '#4c9b11', lab: [57.1, -45.0, 55.6], text: 'Grasgroen! Al het gras op het doek kleurt weer groen.' },
+        { ball: '#0f8fb5', lab: [58.3, -26.5, -14.0], text: 'Blauw! Alle blauwe stippen in de boom zijn terug.' },
+        { ball: '#cdbb00', lab: [70.0, -27.6, 65.2], text: 'Geel! De gele gloed naast de boom is terug.' },
+        { ball: '#3fb487', lab: [64.9, -34.0, 12.7], text: 'Zeegroen! Dat hoort achter de takken.' },
+        { ball: '#96c715', lab: [70.8, -38.9, 68.3], text: 'Limoengroen! De frisse rand van het schilderij is terug.' },
+        { ball: '#16a556', lab: [59.8, -44.7, 36.9], text: 'Smaragdgroen! Kijk eens rechts van de stam.' },
+        { ball: '#b5e8d8', lab: [79.7, -19.2, 4.0], text: 'Mintgroen! De lucht en de lichte takken zijn terug.' },
+        { ball: '#34601a', lab: [44.0, -28.0, 32.1], text: 'Donkergroen! De plooien en de schaduwen zijn terug.' },
+      ],
+      label: n => (n < 8 ? `Kleuren gevonden: ${n} van 8` : 'Alle kleuren gevonden!'),
       done: 'Alle kleuren zijn terug! Zo heeft Angela het geschilderd – en het werk in de galerij is ook weer in kleur.',
       onDone: () => worlds.gallery.finishWork('in-kleurentuin'),
     },
@@ -3879,13 +4022,14 @@ function buildMarketWorld() {
 let returnPoint = null, activeWork = null;
 function fade(midway) {
   if (transitioning) return;
-  transitioning = true; $('#fade').style.opacity = 1; closePanel();
-  setTimeout(() => { midway(); $('#fade').style.opacity = 0; setTimeout(() => { transitioning = false; }, 460); }, 480);
+  transitioning = true; $('#fade').style.opacity = 1; if (vr.on) vr.dark(true); closePanel();
+  setTimeout(() => { midway(); $('#fade').style.opacity = 0; if (vr.on) vr.dark(false); setTimeout(() => { transitioning = false; }, 460); }, 480);
 }
 function placePlayer(x, z, yaw) {
   auto = turnTo = null; hideMarker();   // a jump to another place ends any walk that was still going
   player.pos.set(x, 0, z); player.vel.set(0, 0, 0); player.yaw = yaw; player.pitch = 0;
   player.ground = world && world.heightAt ? world.heightAt(x, z) : 0; player.jump = player.vy = 0;
+  if (vr.on) vr.place(x, z, yaw);
 }
 function switchWorld(W) {
   world = W; auto = turnTo = null; hideMarker();
@@ -4325,11 +4469,12 @@ function openPanel(it) {
   panelItem = it;
   $('#panelCat').textContent = it.info.category; $('#panelTitle').textContent = it.info.title; $('#panelDesc').textContent = it.info.desc;
   $('#panelPrice').textContent = it.info.price; $('#panelExtra').textContent = scheme === 'lock' ? it.info.extra : it.info.extra.replace(/Druk nog een keer op E/g, scheme === 'touch' ? 'Tik nog een keer op het werk' : 'Klik nog een keer op het werk');
-  $('#panelClose').textContent = (scheme === 'lock' ? (it.enter ? 'Loop verder om te sluiten' : 'Loop verder of druk op E om te sluiten') : (scheme === 'touch' ? 'Tik ergens anders om te sluiten' : 'Klik ergens anders om te sluiten')) + (it.work && editable(it.work) && scheme !== 'touch' ? ' · T = titel aanpassen' : '');
+  $('#panelClose').textContent = (scheme === 'lock' ? (it.enter ? 'Loop verder om te sluiten' : 'Loop verder of druk op E om te sluiten') : (scheme === 'touch' ? 'Tik ergens anders om te sluiten' : 'Klik ergens anders om te sluiten')) + (it.work && editable(it.work) && scheme !== 'touch' ? (it.work.title ? ' · T = titel aanpassen' : ' · T = zelf een titel geven') : '');
   it.onOpen?.();
+  if (vr.on) vr.show(it);
   $('#panel').classList.add('open'); audio.note(880, 0.04, 0.35);
 }
-function closePanel() { if (!panelItem) return; panelItem = null; $('#panel').classList.remove('open'); }
+function closePanel() { if (!panelItem) return; panelItem = null; vr.show?.(null); $('#panel').classList.remove('open'); }
 
 let lastPrompt = '';
 function updateInteractionUI() {
@@ -4428,6 +4573,7 @@ function takePhoto() {   // called right after a frame was drawn, while the pict
 /* ---- Titles and stories: one list in which Angela types her own words ----
    Three layers: the texts in this file, then the list that comes with the gallery (titels.json, see
    build_standalone.py), then what was typed on this computer. */
+const lookLabel = title => (title ? `Bekijk “${title}”` : 'Bekijk dit werk');   // some works have no title (yet)
 const editable = w => !!w.image && w.credit === undefined && !w.board;
 function useTitles(map) {
   for (const w of WORKS) { const t = map && map[w.id]; if (!t || !editable(w)) continue; if (t.title) w.title = String(t.title); if (t.desc) w.desc = String(t.desc); }
@@ -4438,7 +4584,7 @@ function retitle(w, title, desc) {
   if (w.title === w._orig.title && w.desc === w._orig.desc) delete all[w.id]; else all[w.id] = { title: w.title, desc: w.desc };
   store.set('titles', all);
   w.drawPlate?.();
-  const it = worlds.gallery.works[w.id].item; it.info.title = w.title; if (!(w.done && w.doneDesc)) it.info.desc = w.desc; if (!w.label) it.label = `Bekijk “${w.title}”`;
+  const it = worlds.gallery.works[w.id].item; it.info.title = w.title; if (!(w.done && w.doneDesc)) it.info.desc = w.desc; if (!w.label) it.label = lookLabel(w.title);
 }
 function openTitles(focus = null) {
   closePanel(); overlayId = 'titles'; setMode('minigame');
@@ -4451,7 +4597,7 @@ function openTitles(focus = null) {
     for (const w of mine) {
       const row = el('div', 'title-row', list), img = el('img', '', row), fields = el('div', 'fields', row), ti = el('input', '', fields), de = el('textarea', '', fields), foot = el('div', 'foot', fields), note = el('span', '', foot), back = el('button', '', foot);
       img.loading = 'lazy'; img.alt = ''; img.src = (EMBEDDED && EMBEDDED[w.image]) || w.image;
-      ti.value = w.title; ti.maxLength = 60; ti.placeholder = 'Titel'; de.value = w.desc; de.maxLength = 600; de.placeholder = 'Het verhaal bij dit werk'; back.textContent = 'Zet terug';
+      ti.value = w.title; ti.maxLength = 60; ti.placeholder = w._orig.title ? 'Titel' : 'Nog zonder titel – typ hier je eigen titel'; de.value = w.desc; de.maxLength = 600; de.placeholder = 'Het verhaal bij dit werk'; back.textContent = 'Zet terug';
       const sync = () => { const changed = w.title !== w._orig.title || w.desc !== w._orig.desc; note.textContent = changed ? 'Aangepast en bewaard' : ''; back.style.visibility = changed ? 'visible' : 'hidden'; };
       ti.oninput = de.oninput = () => { retitle(w, ti.value, de.value); sync(); };
       ti.onblur = () => { if (!ti.value.trim()) ti.value = w.title; }; de.onblur = () => { if (!de.value.trim()) de.value = w.desc; };
@@ -4513,6 +4659,7 @@ $('#minimapWrap').addEventListener('click', e => {
 /* ---- Small helpers: toast, hint bar, buttons ---- */
 let toastTimer = 0;
 function toast(msg, ms = 3200) {
+  if (vr.on) vr.say(msg, ms);
   const el = $('#toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
@@ -4529,7 +4676,7 @@ const CONTROLS = {
   lock: '<li><span class="what">Lopen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li><li><span class="what">Rondkijken</span>beweeg de muis</li><li><span class="what">Kunstwerk bekijken</span><kbd>E</kbd> of klik met de muis</li><li><span class="what">Sneller lopen</span><kbd>Shift</kbd> ingedrukt houden</li><li><span class="what">Springen</span><kbd>Spatie</kbd></li><li><span class="what">Foto maken</span><kbd>F</kbd></li><li><span class="what">Avondlicht</span><kbd>L</kbd></li><li><span class="what">Pauze / muis terug</span><kbd>Esc</kbd></li>',
   touch: '<li><span class="what">Lopen</span>duim op het rondje linksonder, of tik op de vloer</li><li><span class="what">Rondkijken</span>veeg met je andere vinger</li><li><span class="what">Kunstwerk bekijken</span>tik erop</li><li><span class="what">Uitzoomen</span>knijp met twee vingers</li><li><span class="what">Menu</span>de knop rechtsonder</li>',
 };
-function syncControlsBtn() { $('#controlsBtn').textContent = scheme === 'lock' ? 'Besturing: als een spel (muis vast)' : 'Besturing: makkelijk (klikken)'; $('#controlsBtn').classList.toggle('hidden', scheme === 'touch'); $('#controlsList').innerHTML = CONTROLS[scheme]; }
+function syncControlsBtn() { $('#controlsBtn').textContent = scheme === 'lock' ? 'Besturing: als een spel (muis vast)' : 'Besturing: makkelijk (klikken)'; $('#controlsBtn').classList.toggle('hidden', scheme === 'touch'); $('#controlsList').innerHTML = CONTROLS[scheme]; for (const b of document.querySelectorAll('#lookChoice button')) { b.classList.toggle('chosen', b.dataset.look === scheme); b.setAttribute('aria-pressed', b.dataset.look === scheme); } }
 function syncSoundButton() { $('#soundBtn').textContent = 'Geluid: ' + (audio.on ? 'aan' : 'uit'); $('#musicBtn').textContent = 'Muziek: ' + (audio.musicOn ? 'aan' : 'uit'); }
 audio.musicOn = store.get('music', true); syncSoundButton();
 
@@ -4543,6 +4690,7 @@ $('#helpBtn').onclick = () => { $('#startBtn').textContent = 'Begrepen – verde
 $('#menuBtn').onclick = () => setMode('pause');
 $('#hint').addEventListener('click', e => { e.stopPropagation(); $('#hint').classList.add('gone'); store.set('hintClosed', true); });   // tips away with one tap or click
 $('#helpBtn').addEventListener('click', () => { store.set('hintClosed', false); $('#hint').classList.remove('gone'); });                 // 'Uitleg besturing' brings them back
+for (const b of document.querySelectorAll('#lookChoice button')) b.onclick = () => { store.set('controls', b.dataset.look); setScheme(b.dataset.look); };   // remembered on this computer
 $('#controlsBtn').onclick = () => {
   const next = scheme === 'lock' ? 'drag' : 'lock'; store.set('controls', next);
   if (document.pointerLockElement) document.exitPointerLock();
@@ -4552,6 +4700,134 @@ $('#controlsBtn').onclick = () => {
 $('#photoBtn').onclick = () => { startPlaying(); setTimeout(() => { wantPhoto = true; }, 350); };
 $('#nightBtn').onclick = () => { audio.init(); setNight(!night.on); };
 $('#titlesBtn').onclick = () => openTitles();
+
+/* =========================================================================================
+   10b. VR – the same gallery through a headset such as the Quest 3 (its own browser, nothing to install)
+   The head moves freely; "rig" says where in the gallery the visitor's real floor lies. Point and pull the trigger (or pinch
+   with bare hands) to go somewhere or to read about a work; the left stick walks, the right stick turns in steps.
+   The menus of the page cannot be seen in a headset, so messages and the information panel become boards in the room.
+   ========================================================================================= */
+Object.assign(vr, (() => {
+  const gear = new THREE.Group(), rig = { x: 0, y: 0, z: 0, yaw: 0 }, hands = [], UP = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _d = new THREE.Vector3();
+  let session = null, base = null, pending = null, seat = null, frames = 0, main = 1, snapped = false, dark = 1, darkGoal = 0, after = null, pressed = false, slow = 0, plainLight = false, hoverAtTime = 0, boardItem = null, sayLeft = 0;
+  const headYaw = () => _e.setFromQuaternion(camera.quaternion, 'YXZ').y;
+  const settle = () => {   // tells the headset where its floor lies in the gallery
+    _q.setFromAxisAngle(UP, -rig.yaw); _p.set(-rig.x, -rig.y, -rig.z).applyQuaternion(_q);
+    renderer.xr.setReferenceSpace(base.getOffsetReferenceSpace(new XRRigidTransform({ x: _p.x, y: _p.y, z: _p.z }, { x: _q.x, y: _q.y, z: _q.z, w: _q.w })));
+  };
+  const turn = a => {   // turn around the visitor's own head
+    const dx = rig.x - camera.position.x, dz = rig.z - camera.position.z, c = Math.cos(a), s = Math.sin(a);
+    rig.yaw += a; rig.x = camera.position.x + dx * c + dz * s; rig.z = camera.position.z - dx * s + dz * c;
+  };
+
+  /* boards: text on a small panel in the room */
+  const board = (w, h, px) => {
+    const [cv, ctx] = makeCanvas(px, Math.round(px * h / w)), tex = canvasTexture(cv), mat = M.basic('#ffffff', { map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }), mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.renderOrder = 900; mesh.visible = false; gear.add(mesh); return { mesh, mat, cv, ctx, tex };
+  };
+  const lines = (ctx, text, max) => { const out = []; let l = ''; for (const word of String(text).split(/\s+/)) { const t = l ? l + ' ' + word : word; if (l && ctx.measureText(t).width > max) { out.push(l); l = word; } else l = t; } if (l) out.push(l); return out; };
+  const paint = (b, rows, { bg, pad = 48, centre = false }) => {   // rows: [text, size, weight, colour, space after]; the board is as tall as its text
+    const { ctx, cv } = b, W = cv.width, laid = []; let y = pad;
+    for (const [text, size, weight, color, gap] of rows) { if (!text) continue; ctx.font = `${weight} ${size}px Fredoka, sans-serif`; for (const l of lines(ctx, text, W - pad * 2)) { laid.push([l, size, weight, color, y + size * 0.85]); y += size * 1.28; } y += gap; }
+    const H = Math.min(cv.height, y + pad - 20), top = centre ? (cv.height - H) / 2 : 0; ctx.clearRect(0, 0, W, cv.height); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, top, W, H, 44); ctx.fill(); ctx.textAlign = centre ? 'center' : 'left'; ctx.textBaseline = 'alphabetic';
+    for (const [l, size, weight, color, ly] of laid) { ctx.font = `${weight} ${size}px Fredoka, sans-serif`; ctx.fillStyle = color; ctx.fillText(l, centre ? W / 2 : pad, top + ly); } b.tex.needsUpdate = true;
+  };
+  const note = board(0.95, 0.36, 1024), card = board(0.62, 0.62, 1024);
+  const say = (msg, ms = 3200) => { paint(note, [[msg, 42, 500, '#ffffff', 0]], { bg: 'rgba(58,33,64,.92)', pad: 40, centre: true }); if (!note.mesh.visible) note.mesh.userData.fresh = true; note.mesh.visible = true; sayLeft = Math.max(ms, 1600 + String(msg).length * 45) / 1000; };
+  const show = it => {   // the information about a work, next to the work
+    boardItem = it; card.mesh.visible = !!it; if (!it) return;
+    const extra = (it.info.extra || '').replace(/Druk nog een keer op E/g, 'Wijs het nog een keer aan en druk');
+    paint(card, [[it.info.category, 32, 600, '#cf1a80', 10], [it.info.title, 58, 600, '#3a2140', 16], [it.info.desc, 37, 400, '#3a2140', 18], [it.info.price, 37, 600, '#3a2140', 14], [extra, 35, 600, '#cf1a80', 0]], { bg: 'rgba(255,248,234,.97)' });
+    const a = Math.atan2(it.pos.x - camera.position.x, it.pos.z - camera.position.z) - 0.6; card.mesh.position.set(camera.position.x + Math.sin(a) * 1.15, camera.position.y - 0.1, camera.position.z + Math.cos(a) * 1.15); card.mesh.lookAt(camera.position);
+  };
+  const veil = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), M.basic('#1d1020', { transparent: true, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); veil.renderOrder = 1000; veil.frustumCulled = false; gear.add(veil);
+  const spot = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), M.basic('#cf1a80', { transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); spot.renderOrder = 6; spot.visible = false; gear.add(spot);
+
+  /* the two controllers (or hands): a small wand with a beam */
+  for (const i of [0, 1]) {
+    const c = renderer.xr.getController(i), wand = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.1, 6, 14).rotateX(Math.PI / 2).translate(0, 0, 0.05), M.std('#cf1a80', { roughness: 0.35 })), tip = ball(0.011, M.std('#ffffff', { roughness: 0.3 }), 0, 0, -0.012);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0028, 1, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5), M.basic('#ffffff', { transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false, fog: false }));
+    const h = { c, wand, beam, source: null, hit: null }; c.add(wand, tip, beam); gear.add(c); hands.push(h);
+    c.addEventListener('connected', e => { h.source = e.data; const real = e.data.targetRayMode === 'tracked-pointer'; wand.visible = tip.visible = real && !e.data.hand; if (e.data.handedness === 'right') main = i; });
+    c.addEventListener('disconnected', () => { h.source = null; h.hit = null; });
+    c.addEventListener('selectstart', () => { main = i; press(h); });
+  }
+  const aim = h => {   // what is at the end of the beam?
+    h.c.updateWorldMatrix(true, false); _p.setFromMatrixPosition(h.c.matrixWorld); _d.set(0, 0, -1).transformDirection(h.c.matrixWorld); raycaster.set(_p, _d); raycaster.far = 60; h.hit = pickRay(); h.len = h.hit ? h.hit.point.distanceTo(_p) : 8; return h.hit;
+  };
+  const press = h => {
+    if (!vr.on || mode !== 'play' || transitioning || after || pending) return;
+    const hit = aim(h); if (!hit) return; h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(0.35, 40); clickHit(hit);
+  };
+  const jump = (x, z, face, then) => {   // a short blink instead of gliding: that keeps the stomach calm
+    if (after) return; darkGoal = 1;
+    after = () => { const px = player.pos.x, pz = player.pos.z; player.pos.x = x; player.pos.z = z; world.constrain(player.pos, px, pz); player.vel.set(0, 0, 0); pending = { x: player.pos.x, z: player.pos.z, yaw: face, then }; darkGoal = 0; };
+  };
+
+  const step = dt => {
+    renderer.xr.updateCamera(camera); frames++;
+    if (gear.parent !== world.scene) world.scene.add(gear);
+    if (frames < 6) return;                                                       // the headset needs a moment to find the floor
+    if (seat === null) seat = camera.position.y < 1.35 ? 1.6 - camera.position.y : 0;   // someone in a chair sees the gallery from standing height
+    dark += clamp(darkGoal - dark, -dt * 5, dt * 8); veil.material.opacity = dark; veil.visible = dark > 0.01; veil.position.copy(camera.position);
+    if (after && dark > 0.98) { const f = after; after = null; f(); }
+    if (pending) {
+      const p = pending; pending = null; if (p.yaw !== null) turn(angleDiff(p.yaw, headYaw())); rig.x += p.x - camera.position.x; rig.z += p.z - camera.position.z;
+      player.ground = world.heightAt ? world.heightAt(p.x, p.z) : 0; rig.y = player.ground + seat; settle(); camera.position.x = p.x; camera.position.z = p.z; player.pos.set(p.x, 0, p.z); if (p.yaw !== null) { player.yaw = p.yaw; camera.quaternion.setFromEuler(_e.set(0, p.yaw, 0, 'YXZ')); } p.then?.(); return;
+    }
+    player.pos.x = camera.position.x; player.pos.z = camera.position.z; player.yaw = headYaw(); player.pitch = _e.x;
+    let mx = 0, my = 0, side = 0, back = false;
+    for (const { source } of hands) {
+      const pad = source?.gamepad; if (!pad) continue; const ax = pad.axes[2] ?? pad.axes[0] ?? 0, ay = pad.axes[3] ?? pad.axes[1] ?? 0;
+      if (source.handedness === 'right') side = ax; else { mx = ax; my = ay; } back = back || !!pad.buttons[5]?.pressed;
+    }
+    const free = !transitioning && !after; touch.move.x = free && Math.abs(mx) > 0.15 ? mx * 0.6 : 0; touch.move.y = free && Math.abs(my) > 0.15 ? -my * 0.6 : 0;
+    if (free) updatePlayer(dt);
+    let moved = Math.abs(player.pos.x - camera.position.x) + Math.abs(player.pos.z - camera.position.z) > 1e-5; rig.x += player.pos.x - camera.position.x; rig.z += player.pos.z - camera.position.z; camera.position.x = player.pos.x; camera.position.z = player.pos.z;
+    if (Math.abs(side) < 0.4) snapped = false; else if (Math.abs(side) > 0.7 && !snapped && free) { snapped = true; turn(-Math.sign(side) * Math.PI / 6); moved = true; }
+    player.ground += ((world.heightAt ? world.heightAt(player.pos.x, player.pos.z) : 0) - player.ground) * Math.min(1, dt * 10); const y = player.ground + player.jump + seat; if (Math.abs(y - rig.y) > 1e-4) { rig.y = y; moved = true; }
+    if (moved) settle();
+    if (back && !pressed && free) goHome(); pressed = back;
+
+    if (!plainLight && world.id === 'gallery') { slow = dt > 0.0185 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 4) { plainLight = true; world.noSpots(); } }   // below about 54 pictures a second for a while: simpler light
+
+    // the beam of the hand that was used last; looking for what it touches costs time, so not every frame
+    const now = performance.now(); hands.forEach((h, i) => { h.beam.visible = !!h.source && i === main; });
+    const h = hands[main]; if (h.source && now > hoverAtTime && free) { const t0 = performance.now(); aim(h); hoverAtTime = now + Math.max(90, (performance.now() - t0) * 14); }
+    if (h.source) h.beam.scale.z = h.len || 8;
+    spot.visible = !!(h.source && h.hit && free); if (spot.visible) {
+      const { point, normal, item } = h.hit, floor = !item && normal && normal.y > 0.5; _d.copy(normal || UP); spot.position.copy(point).addScaledVector(_d, 0.015); spot.quaternion.setFromUnitVectors(_p.set(0, 0, 1), _d); spot.scale.setScalar(floor ? 1 : 0.22);
+    }
+    if (note.mesh.visible) {   // messages float along, calmly, a little below the line of sight
+      sayLeft -= dt; note.mat.opacity = clamp(sayLeft * 3, 0, 1); if (sayLeft <= 0) note.mesh.visible = false;
+      const a = player.yaw; _p.set(camera.position.x - Math.sin(a) * 1.5, camera.position.y - 0.42, camera.position.z - Math.cos(a) * 1.5); const n = note.mesh; n.position.lerp(_p, n.userData.fresh ? 1 : Math.min(1, dt * 4)); n.userData.fresh = false; n.lookAt(camera.position);
+    }
+  };
+
+  const start = async () => {
+    if (session || !navigator.xr) return;
+    try {
+      session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'layers'] });
+      renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType(session.enabledFeatures && !session.enabledFeatures.includes('local-floor') ? 'local' : 'local-floor');
+      session.addEventListener('end', stop); await renderer.xr.setSession(session); renderer.xr.setFoveation(1);
+      base = renderer.xr.getReferenceSpace(); audio.init(); track('vr', 'Galerij in VR bekeken');
+      if (firstStart) { firstStart = false; player.yaw = world.spawn.yaw; }
+      setMode('play'); closePanel(); worlds.gallery.lowQuality(); worlds.gallery.fewLamps(true); Object.assign(rig, { x: 0, y: 0, z: 0, yaw: 0 }); frames = 0; seat = null; dark = 1; darkGoal = 0; after = null; pending = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; vr.on = true;
+      say('Welkom! Wijs naar de vloer en druk op de trekker om daarheen te gaan. Wijs een schilderij aan om er meer over te lezen. Knop B = terug.', 11000);
+    } catch (e) { console.warn('VR', e); const s = session; session = null; s?.end?.().catch(() => {}); toast('De bril kon niet starten. Staat hij aan en is hij verbonden? Probeer het dan nog een keer.', 5000); }
+  };
+  const stop = () => {   // the headset is off: the page goes on where the visitor was
+    vr.on = false; session = null; renderer.xr.setReferenceSpace(null); renderer.xr.enabled = false; gear.removeFromParent(); worlds.gallery.fewLamps(false); show(null); note.mesh.visible = false; touch.move.x = touch.move.y = 0;
+    camera.scale.setScalar(1); player.pitch = 0; transitioning = false; $('#fade').style.opacity = 0; closePanel(); fitCamera(); setMode('pause');
+  };
+  const offer = () => navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { for (const b of document.querySelectorAll('.vrBtn')) b.classList.toggle('hidden', !ok); document.body.classList.toggle('has-vr', !!ok); }).catch(() => {});
+  offer(); navigator.xr?.addEventListener?.('devicechange', offer);
+  for (const b of document.querySelectorAll('.vrBtn')) b.onclick = start;
+  return {
+    gear, rig, hands, step, start, say, show, jump, dark: on => { darkGoal = on ? 1 : 0; }, place: (x, z, yaw) => { pending = { x, z, yaw }; },
+    touches: p => vr.on && hands.some(h => h.source && _p.setFromMatrixPosition(h.c.matrixWorld).distanceTo(p) < 0.5),   // is a hand at this spot?
+  };
+})());
 
 /* =========================================================================================
    11. START-UP AND MAIN LOOP
@@ -4565,6 +4841,7 @@ await Promise.race([
 
 // Angela's own titles: first the list that comes with the gallery (titels.json), then what was typed on this computer.
 const fileTitles = window.GALLERY_TITLES || (location.protocol === 'file:' ? null : await fetch('titels.json').then(r => (r.ok ? r.json() : null)).catch(() => null));
+layoutWorks();   // first every work, then her titles: the other way round the works on the walls would miss out
 useTitles(fileTitles); for (const w of WORKS) w._orig = { title: w.title, desc: w.desc };
 useTitles(store.get('titles', {}));
 showLoad(0.42, 'De zalen bouwen…'); await nextFrame();
@@ -4591,27 +4868,28 @@ function watchQuality(dt) {
 
 const clock = new THREE.Clock();
 let frameCount = 0;
-function frame() {
-  requestAnimationFrame(frame);
+function frame() {   // once per picture, for the screen as well as for the headset
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
+  if (vr.on) vr.step(dt); else {
   watchQuality(raw);
   if (mode === 'play' && !transitioning) updatePlayer(dt);
   else { player.vel.multiplyScalar(0.8); if (firstStart) player.yaw = Math.sin(t * 0.18) * 0.22; }   // slow sway behind the welcome screen
   applyCamera();
+  }
   world.update?.(dt, t); updateNight(dt);
   updateInteractionUI(); updateArea();
-  if (world.id === 'gallery' && (frameCount++ % 2 === 0)) drawMinimap();
+  if (!vr.on && world.id === 'gallery' && (frameCount++ % 2 === 0)) drawMinimap();
   renderer.render(world.scene, camera);
   if (wantPhoto) { wantPhoto = false; if (mode === 'play') takePhoto(); }
 }
-frame();
+renderer.setAnimationLoop(frame);
 
 // Handy for testing and for future extensions (try `gallery.teleport(12, 0)` in the browser console).
 window.gallery = {
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
-  enterWorld, returnToGallery, openCard, getWorld, goToItem: it => goToItem(it), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm,
+  enterWorld, returnToGallery, openCard, getWorld, goToItem: it => goToItem(it), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
   photo() { wantPhoto = true; },
 };
 </script>
