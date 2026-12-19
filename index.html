@@ -76,6 +76,22 @@
   #panelExtra:empty { display: none; }
   #panelClose { margin-top: 12px; font-size: 13px; opacity: .65; }
 
+  /* One work, as large as the screen allows: a white frame on the pink of the walls, the title in black under it */
+  #big { position: fixed; inset: 0; z-index: 8; display: none; grid-template-rows: minmax(0, 1fr) auto; background: #fad6e6; cursor: zoom-out; touch-action: none; }
+  body.playing #big.open { display: grid; animation: bigIn .22s ease-out; }
+  @keyframes bigIn { from { opacity: 0; } }
+  #bigArt { display: grid; place-items: center; min-height: 0; min-width: 0; overflow: hidden; }
+  #bigArt > * { display: block; background: #fff; border: var(--rim, 12px) solid #fff; box-shadow: 0 10px 34px rgba(58,33,64,.32); animation: bigGrow .28s cubic-bezier(.2,.9,.3,1); }
+  @keyframes bigGrow { from { transform: scale(.82); } }
+  #bigText { text-align: center; padding: 4px 24px calc(16px + env(safe-area-inset-bottom)); max-height: 38vh; overflow: auto; }
+  #bigTitle { font: 600 24px/1.2 Arial, Helvetica, sans-serif; color: #151515; } #bigTitle:empty { display: none; }
+  #bigDesc { font-size: 16px; line-height: 1.45; margin: 5px auto 0; max-width: 760px; }
+  #bigHow { font-size: 13px; opacity: .65; margin-top: 7px; }
+  #bigEnter { margin: 10px 0 2px; } #bigEnter:empty { display: none; }
+  #big .round { position: absolute; width: 50px; height: 50px; padding: 0; font-size: 28px; line-height: 46px; background: rgba(255,255,255,.94); }
+  #bigClose { right: 14px; top: 14px; } #bigPrev, #bigNext { top: 42%; } #bigPrev { left: 12px; } #bigNext { right: 12px; }
+  body.scheme-lock #big .round { display: none; }
+
   #toast { position: fixed; left: 50%; top: 84px; width: max-content; transform: translate(-50%, -20px); z-index: 12; background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 16px; font-size: 17px; max-width: 86vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s, transform .4s; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
   #fade { position: fixed; inset: 0; z-index: 15; background: #fff7e8; opacity: 0; pointer-events: none; transition: opacity .45s; }
@@ -105,7 +121,9 @@
   #panelTitle:empty { display: none; }
   #lookChoice { display: flex; justify-content: center; gap: 10px; margin: 14px 0 0; } body.scheme-touch #lookChoice { display: none; }
   #lookChoice button { flex: 1; max-width: 250px; border-radius: 16px; padding: 9px 12px; font-size: 14px; line-height: 1.3; border: 3px solid transparent; } #lookChoice b { display: block; font-size: 17px; }
-  .vrBtn { background: #cf1a80; color: #fff; font-size: 18px; font-weight: 600; padding: 13px 26px; box-shadow: 0 5px 0 #96105a; }
+  .vrBtn { color: #cf1a80; font-size: 14px; font-weight: 600; padding: 8px 16px; }
+  body.headset .vrBtn { background: #cf1a80; color: #fff; font-size: 20px; padding: 14px 30px; box-shadow: 0 5px 0 #96105a; }
+  .vrTip { display: none; font-size: 13px !important; opacity: .75; } body.scheme-touch:not(.headset) .vrTip { display: block; }
   #lookChoice button.chosen { border-color: #cf1a80; background: #fdeaf4; }
   #loadMsg { font-size: 14px; opacity: .7; min-height: 20px; }
   #loadBar { width: min(360px, 80%); height: 12px; margin: 12px auto 6px; border-radius: 999px; background: rgba(58,33,64,.12); overflow: hidden; transition: opacity .6s .5s; }
@@ -128,7 +146,7 @@
   #joy.intro { animation: joyPulse 1.6s ease-in-out infinite; }   /* until it has been used once */
   @keyframes joyPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.55); } 50% { box-shadow: 0 0 0 14px rgba(255,255,255,0); } }
   #joy.held #joyKnob { transition: none; }
-  #joy::after { content: 'duim hier = lopen'; position: absolute; left: 0; right: 0; bottom: -24px; white-space: nowrap; text-align: center; color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  #joy.intro::after { content: 'duim hier = lopen'; position: absolute; left: 0; right: 0; bottom: -24px; white-space: nowrap; text-align: center; color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
   body.scheme-touch #menuBtn { left: auto; right: 16px; bottom: calc(30px + env(safe-area-inset-bottom)); }
   body.scheme-touch #hint { left: 16px; right: 16px; bottom: calc(240px + env(safe-area-inset-bottom)); }
   body.scheme-touch #prompt { bottom: calc(182px + env(safe-area-inset-bottom)); }   /* above the walk circle */
@@ -170,6 +188,7 @@
     .tools .actions button { flex: 1 1 auto; padding: 8px 12px; font-size: 14px; }
     .tools .actions button.primary { flex-basis: 100%; order: -1; font-size: 17px; padding: 11px; }
   }
+  @media (max-height: 500px) { #minimapWrap { transform: scale(.5); transform-origin: top right; } #minimapWrap small { display: none; } body.scheme-touch #prompt { bottom: 18px; } }   /* a phone on its side */
   @media (max-width: 700px) {
     #minimapWrap { transform: scale(.72); transform-origin: top right; }
     @media (max-width: 480px) { #minimapWrap { transform: scale(.5); } #minimapWrap small { display: none; } #hint { font-size: 13px; line-height: 1.5; } }
@@ -177,6 +196,7 @@
     .controls { font-size: 15px; line-height: 1.45; display: block; } .controls li { display: flex; gap: 10px; margin: 7px 0; } .controls .what { flex: none; width: 42%; }
     #toast { top: 150px; font-size: 15px; }
     #panel { top: auto; bottom: 90px; transform: translate(115%, 0); padding: 14px 18px 12px; } body.scheme-touch #panel { bottom: calc(234px + env(safe-area-inset-bottom)); } #panel.open { transform: translate(0, 0); }
+    #bigPrev, #bigNext { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); } #bigText { padding-left: 70px; padding-right: 70px; min-height: 84px; } #bigTitle { font-size: 20px; } #bigDesc { font-size: 15px; }
     .painter-card { padding: 14px 12px 0; } .painter-card h2 { font-size: 22px; margin: 0; } .painter-card > p { font-size: 13px; line-height: 1.35; margin: 4px 0 6px; }
     #paintCanvas, #gameCanvas { width: min(calc(100vw - 52px), 44vh); height: auto; aspect-ratio: auto; }
     .painter-body { gap: 10px; margin-top: 4px; }
@@ -212,6 +232,11 @@
   <div id="panelExtra"></div>
   <div id="panelClose">Loop verder of druk op E om te sluiten</div>
 </aside>
+<div id="big" role="dialog" aria-label="Kunstwerk groot bekijken">
+  <div id="bigArt"></div>
+  <div id="bigText"><div id="bigTitle"></div><p id="bigDesc"></p><button id="bigEnter" class="primary"></button><div id="bigHow"></div></div>
+  <button id="bigPrev" class="round" title="Vorige werk" aria-label="Vorige werk">‹</button><button id="bigNext" class="round" title="Volgende werk" aria-label="Volgende werk">›</button><button id="bigClose" class="round" title="Sluiten" aria-label="Sluiten">×</button>
+</div>
 <div id="toast"></div>
 <div id="fade"></div>
 <div id="flash"></div>
@@ -229,6 +254,7 @@
       <button data-look="lock"><b>Als een spel</b>de muis kijkt vanzelf mee</button>
     </div>
     <p><button id="startBtn" class="primary" disabled>Even geduld…</button> <button class="vrBtn hidden">Bekijk met de VR-bril</button></p>
+    <p class="vrTip">Heb je een VR-bril, zoals de Quest 3? Open deze pagina dan in de browser van de bril.</p>
     <div id="loadBar"><div id="loadFill"></div></div>
     <div id="loadMsg">De galerij wordt geladen… Blijft dit staan? Open het bestand dan op een laptop of pc: sla het op en dubbelklik erop. Op een telefoon of tablet werkt het losse bestand niet, daar is straks de online versie voor.</div>
     <ul class="controls" id="controlsList">
@@ -420,6 +446,8 @@ const WINDOWS = [
   { along: 'x', x: 0,  z: 0,  w: 5.2 }, { along: 'x', x: 0, z: -10, w: 5.2 },
   { along: 'z', x: -6, z: -5, w: 5.2 }, { along: 'z', x: 6, z: -5,  w: 5.2 },
 ].map(w => ({ y0: 0.55, y1: 3.25, ...w }));
+// The glass front of the bell room: large windows and an open door, with the market behind them.
+const FRONT = { along: 'z', x: 20, z: -5, w: 8.2, y0: 0, y1: 3.3, door: 1.9 };
 const roomById = id => ROOMS.find(r => r.id === id);
 const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
 
@@ -1571,6 +1599,7 @@ let mode = 'intro';
 let scheme = (window.matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window) ? 'touch' : (store.get('controls') === 'lock' ? 'lock' : 'drag');
 if (new URLSearchParams(location.search).has('nolock')) scheme = 'drag';   // ?nolock = drag with the mouse instead
 let lockEverWorked = false, firstStart = true, transitioning = false;
+let bigItem = null;            // the work that fills the screen right now
 let overlayId = 'painter';   // which overlay is open: 'painter', 'game' or 'titles'
 let world = null;           // the world that is currently shown
 const worlds = {};          // gallery, neuro, garden
@@ -1678,7 +1707,7 @@ function setMode(m) {
   $('#game').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'game'));
   $('#titles').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'titles'));
   $('#cardView').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'card'));
-  if (m !== 'play') { for (const k in keys) keys[k] = false; touch.move.x = touch.move.y = 0; touch.moveId = null; touch.looks.clear(); setKnob(0, 0); }
+  if (m !== 'play') { for (const k in keys) keys[k] = false; touch.move.x = touch.move.y = 0; touch.moveId = touch.thumb = null; touch.looks.clear(); setKnob(0, 0); $('#joy').style.translate = ''; }
 }
 function requestLock() {
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(onLockFailed); }
@@ -1726,6 +1755,13 @@ window.addEventListener('keydown', e => {
   if (e.target instanceof HTMLElement && e.target.matches('input, textarea') && e.code !== 'Escape') return;   // the visitor is typing a wish or a title
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
+  if (bigItem && mode === 'play') {   // one work fills the screen: arrows go to the next one, anything else closes it
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') return browse(e.code === 'ArrowRight' ? 1 : -1);
+    if (e.code === 'KeyE' || e.code === 'Enter') return interact();
+    if (e.code === 'Escape') return closePanel();
+    if (e.code === 'KeyT') return openTitles(bigItem.work);
+    if (!e.code.startsWith('Shift')) closePanel();
+  }
   keys[e.code] = true;
   if (mode === 'play') {
     if (e.code === 'KeyE' || e.code === 'Enter') interact();
@@ -1859,8 +1895,9 @@ function viewDistance(it) {
   if (!it.work || !it.work.size) return 1.7;
   return clamp(Math.max(Math.hypot(...it.work.size) * 0.95, Math.abs(it.pos.y - CONFIG.eyeHeight) * 1.25, 1.35), 1.35, 3.9);
 }
-function goToItem(it) {
+function goToItem(it, walk = false) {   // walk: go and stand in front of it first (from the map)
   if (panelItem === it) return enterItem(it);   // a second click on a work that is open: step in, play, ring the bell...
+  if (it.work && !it.action && !walk) { auto = turnTo = null; hideMarker(); return openPanel(it); }   // a painting: large on the screen right away
   const n = it.normal;
   let x, z, back;
   if (n) { back = viewDistance(it); x = it.pos.x + n.x * back; z = it.pos.z + n.z * back; }
@@ -1882,6 +1919,7 @@ function clickHit(hit) {
   if (hit.item) { audio.note(880, 0.025, 0.25); return goToItem(hit.item); }
   if (panelItem) closePanel();
   let { x, z } = hit.point;
+  if (world.id === 'gallery' && x > FRONT.x - 0.25 && Math.abs(z - FRONT.z) < 30 && roomAt(x, z)?.id !== 'doen') return goToItem(world.frontDoor);   // the market behind the glass
   if (hit.normal && hit.normal.y < -0.5) return;                                                            // the ceiling
   if (hit.normal && Math.abs(hit.normal.y) < 0.5) { x += hit.normal.x * 0.7; z += hit.normal.z * 0.7; }     // a wall: stop just in front of it
   let face = null, pitch = 0, lookAt = null;
@@ -1948,7 +1986,7 @@ function autoSteer(dt, manual) {
 /* ---- Mouse ---- */
 let drag = null;
 document.addEventListener('mousemove', e => {
-  if (mode !== 'play') return;
+  if (mode !== 'play' || bigItem) return;
   if (document.pointerLockElement === canvas) {
     if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;   // ignore rare browser glitches
     look(e.movementX, e.movementY, CONFIG.mouseSensitivity);
@@ -1975,29 +2013,34 @@ canvas.addEventListener('wheel', e => {
   stepForward(e.deltaY < 0 ? 1.4 : -1.0);
 }, { passive: false });
 
-/* ---- Touch: the circle bottom left = walk; elsewhere: swipe = look around, tap = walk there (or up to a work),
-        two fingers = pinch to zoom out or in ---- */
+/* ---- Touch: a thumb anywhere bottom left = walk (the circle comes to the thumb); elsewhere: swipe = look around; tap = walk
+        there or see a work large; two fingers = pinch to zoom out or in. A text in the way does not count as a button until it is tapped. ---- */
 if (store.get('joyUsed', false)) $('#joy').classList.remove('intro');   // the circle only pulses until it has been used once
 function setKnob(dx, dy) { const k = $('#joyKnob'); if (k) k.style.transform = `translate(${dx}px, ${dy}px)`; $('#joy').classList.toggle('held', !!(dx || dy)); }
 function joyCentre() { const r = $('#joy').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; }
-canvas.addEventListener('touchstart', e => {
+const startTouch = e => {
   e.preventDefault(); if (mode !== 'play') return;
   if (scheme !== 'touch') setScheme('touch');
-  const c = joyCentre();
+  const text = e.currentTarget === canvas ? null : e.currentTarget;
   for (const t of e.changedTouches) {
-    if (touch.moveId === null && Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + 30) touch.moveId = t.identifier;   // a finger on the walk circle
-    else touch.looks.set(t.identifier, { x: t.clientX, y: t.clientY, t0: performance.now(), moved: 0 });
-    if (touch.moveId === t.identifier) { touch.joy = c; moveJoy(t); if ($('#joy').classList.contains('intro')) { $('#joy').classList.remove('intro'); store.set('joyUsed', true); } }
+    const c = joyCentre(), on = Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + 12, f = { x: t.clientX, y: t.clientY, t0: performance.now(), moved: 0, text };
+    if (touch.moveId === null && (on || (t.clientX < innerWidth * 0.5 && t.clientY > Math.min(innerHeight * 0.5, innerHeight - 230)))) {
+      touch.moveId = t.identifier; touch.thumb = { ...f, x0: t.clientX, y0: t.clientY, on: on && !text }; touch.joy = touch.thumb.on ? c : { x: t.clientX, y: t.clientY, r: c.r, from: c };
+      if (touch.thumb.on) { moveJoy(t); joyLearned(); }
+    } else touch.looks.set(t.identifier, f);
   }
   if (touch.looks.size >= 2) touch.pinch = null;   // starts a fresh pinch
-}, { passive: false });
+};
+function joyLearned() { if ($('#joy').classList.contains('intro')) { $('#joy').classList.remove('intro'); store.set('joyUsed', true); } }
 function moveJoy(t) {
-  const c = touch.joy, dx = t.clientX - c.x, dy = t.clientY - c.y, d = Math.hypot(dx, dy), max = c.r - 10, k = d > max ? max / d : 1;
+  const c = touch.joy, th = touch.thumb; if (th) { th.moved = Math.max(th.moved, Math.hypot(t.clientX - th.x0, t.clientY - th.y0)); if (!th.on && th.moved < 8) return; }   // not yet sure whether it is a tap
+  if (c.from) { $('#joy').style.translate = `${c.x - c.from.x}px ${c.y - c.from.y}px`; joyLearned(); }
+  const dx = t.clientX - c.x, dy = t.clientY - c.y, d = Math.hypot(dx, dy), max = c.r - 10, k = d > max ? max / d : 1;
   setKnob(dx * k, dy * k);
   const dead = 0.12, mx = dx * k / max, my = dy * k / max, m = Math.hypot(mx, my);
   touch.move.x = m < dead ? 0 : mx; touch.move.y = m < dead ? 0 : -my;
 }
-canvas.addEventListener('touchmove', e => {
+const moveTouch = e => {
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (t.identifier === touch.moveId) { moveJoy(t); continue; }
@@ -2010,17 +2053,18 @@ canvas.addEventListener('touchmove', e => {
     if (touch.pinch) setZoom(zoom * Math.pow(touch.pinch / dist, 0.6));   // a calm zoom, not all at once
     touch.pinch = dist; a.moved = b.moved = 99;
   }
-}, { passive: false });
+};
 const endTouch = e => {
   for (const t of e.changedTouches) {
-    if (t.identifier === touch.moveId) { touch.moveId = null; touch.move.x = touch.move.y = 0; setKnob(0, 0); continue; }
+    if (t.identifier === touch.moveId) { const th = touch.thumb; touch.moveId = touch.thumb = null; touch.move.x = touch.move.y = 0; setKnob(0, 0); $('#joy').style.translate = ''; if (e.type === 'touchend' && th && !th.on && th.moved < 8 && performance.now() - th.t0 < 350) tapped(th, t); continue; }
     const f = touch.looks.get(t.identifier); if (!f) continue;
     touch.looks.delete(t.identifier);
-    if (touch.looks.size === 0 && performance.now() - f.t0 < 300 && f.moved < 12) clickAt(t.clientX, t.clientY);   // a tap
+    if (touch.looks.size === 0 && performance.now() - f.t0 < 300 && f.moved < 12 && e.type === 'touchend') tapped(f, t);
   }
   if (touch.looks.size < 2) touch.pinch = null;
 };
-canvas.addEventListener('touchend', endTouch); canvas.addEventListener('touchcancel', endTouch);
+const tapped = (f, t) => { if (f.text) f.text.click(); else clickAt(t.clientX, t.clientY); };
+for (const el of [canvas, $('#prompt'), $('#hint')]) { el.addEventListener('touchstart', startTouch, { passive: false }); el.addEventListener('touchmove', moveTouch, { passive: false }); el.addEventListener('touchend', endTouch); el.addEventListener('touchcancel', endTouch); }
 
 /* ---- Shared 3D helpers ---- */
 const M = {
@@ -2726,15 +2770,16 @@ function buildGallery() {
     if (atGarden.has(r)) for (const x of atGarden) set.add(x);
     if ([r, ...links.get(r)].some(x => atGarden.has(x))) set.add(garden); return [r, set];
   }));
+  const TOWN = { id: 'town' }, places = [...ROOMS, TOWN]; groups.town = new THREE.Group(); scene.add(groups.town); for (const set of seen.values()) if (set.has(roomById('bellen'))) set.add(TOWN);   // the market outside the bell room
   W.roomsSeen = () => seen.get(W.here || ROOMS[0]);
-  const showRooms = room => { W.here = room; for (const r of ROOMS) groups[r.id].visible = seen.get(room).has(r); };
+  const showRooms = room => { W.here = room; for (const r of places) groups[r.id].visible = seen.get(room).has(r); };
   // Of those, only what can really be seen from here: follows the view through every doorway and window, on the floor plan.
-  const gates = new Map(ROOMS.map(r => [r, []])); for (const o of [...DOORS, ...WINDOWS]) { const [a, b] = doorSides(o), h = o.w / 2, p = o.along === 'x' ? [o.x - h, o.z, o.x + h, o.z] : [o.x, o.z - h, o.x, o.z + h]; gates.get(a).push([b, p]); gates.get(b).push([a, p]); }
+  const gates = new Map(places.map(r => [r, []])); gates.get(roomById('bellen')).push([TOWN, [FRONT.x, FRONT.z - FRONT.w / 2, FRONT.x, FRONT.z + FRONT.w / 2]]); for (const o of [...DOORS, ...WINDOWS]) { const [a, b] = doorSides(o), h = o.w / 2, p = o.along === 'x' ? [o.x - h, o.z, o.x + h, o.z] : [o.x, o.z - h, o.x, o.z + h]; gates.get(a).push([b, p]); gates.get(b).push([a, p]); }
   const ray = new THREE.Vector3(), inView = new Set(), direct = new Set(), turnOf = a => a - TAU * Math.round(a / TAU);
   const lookFrom = (room, lo, hi, path) => {
     inView.add(room); if (!path.includes(garden)) direct.add(room); if (path.length > 4) return;
     for (const [next, [x0, z0, x1, z1]] of gates.get(room)) {
-      if (path.includes(next)) continue;
+      if (path.includes(next) || (next === TOWN && W.headsetOn && path.length > 2)) continue;   // in a headset only from the bell room and the rooms next to it
       const cx = camera.position.x, cz = camera.position.z, t = clamp(((cx - x0) * (x1 - x0) + (cz - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1);
       if (Math.hypot(x0 + (x1 - x0) * t - cx, z0 + (z1 - z0) * t - cz) < 0.9) { lookFrom(next, lo, hi, [...path, next]); continue; }   // standing in the doorway
       const a = turnOf(Math.atan2(cx - x0, cz - z0) - lookFrom.yaw), d = turnOf(Math.atan2(cx - x1, cz - z1) - lookFrom.yaw - a), from = Math.min(a, a + d) - 0.1, to = Math.max(a, a + d) + 0.1;
@@ -2744,7 +2789,7 @@ function buildGallery() {
   const tidy = { at: 0, here: null }, ball3 = new THREE.Sphere(); W.everything = false; W.cull = true;   // `everything`: a headset gets all rooms ready before the visit begins
   const showInView = () => {
     const near = seen.get(W.here); inView.clear(); direct.clear();
-    if (W.everything || (W.headsetOn && renderer.shadowMap.needsUpdate)) { for (const r of ROOMS) inView.add(r); }
+    if (W.everything || (W.headsetOn && renderer.shadowMap.needsUpdate)) { for (const r of places) inView.add(r); }
     else if (!W.cull || renderer.shadowMap.needsUpdate) { for (const r of near) inView.add(r); }   // rooms that are not drawn would lose their shadows
     else {
       camera.updateMatrixWorld(); const e = camera.projectionMatrix.elements, p = camera.matrixWorld; ray.set(0, 0, -1).transformDirection(p); const yaw = lookFrom.yaw = Math.atan2(-ray.x, -ray.z); let wide = 0;
@@ -2752,7 +2797,7 @@ function buildGallery() {
       const tilt = Math.abs(Math.asin(clamp(-p.elements[9], -1, 1))) + Math.atan((1 + Math.abs(e[9])) / e[5]);
       if (wide > 2.4 || tilt > 1.5) for (const r of near) inView.add(r); else lookFrom(W.here, -wide - 0.1, wide + 0.1, [W.here]);
     }
-    for (const r of ROOMS) groups[r.id].visible = inView.has(r);
+    for (const r of places) groups[r.id].visible = inView.has(r);
     // Tiny things in a room far away are only a few dots wide and cost as much as a wall: those wait until you come closer.
     const all = !W.cull || renderer.shadowMap.needsUpdate || W.everything; if (!all && W.here === tidy.here && performance.now() < tidy.at) return; tidy.at = performance.now() + 150; tidy.here = all ? null : W.here;
     for (const r of inView) { const small = (W.headsetOn ? 0.009 : 0.006) * (direct.has(r) ? 1 : 2.2); groups[r.id].traverse(o => {
@@ -2857,7 +2902,7 @@ function buildGallery() {
     ];
     for (const s of sides) {
       const mat = wallMat(room.wall), onLine = o => o.along === s.axis && Math.abs((s.axis === 'x' ? o.z : o.x) - s.line) < 0.01, c = o => (s.axis === 'x' ? o.x : o.z);
-      const gaps = [...DOORS.filter(onLine).map(o => ({ c: c(o), w: o.w, y0: 0, y1: DH })), ...WINDOWS.filter(onLine).map(o => ({ c: c(o), w: o.w, y0: o.y0, y1: o.y1 }))].filter(g => g.c > s.from && g.c < s.to).sort((a, b) => a.c - b.c);
+      const gaps = [...DOORS.filter(onLine).map(o => ({ c: c(o), w: o.w, y0: 0, y1: DH })), ...[...WINDOWS, FRONT].filter(onLine).map(o => ({ c: c(o), w: o.w, y0: o.y0, y1: o.y1 }))].filter(g => g.c > s.from && g.c < s.to).sort((a, b) => a.c - b.c);
       const face = s.fixed + s.inward * T / 2;
       const slab = (a, b, y0, y1, m2, deep) => {   // deep = how far it stands out from the wall; without it: the wall itself
         const len = b - a, at = (a + b) / 2, hh = y1 - y0, yc = (y0 + y1) / 2, th = deep || T, off = deep ? face + s.inward * deep / 2 : s.fixed;
@@ -2903,7 +2948,9 @@ function buildGallery() {
   const shadowMat = M.basic('#ffffff', { map: shadeTex, transparent: true, depthWrite: false }), roundMat = M.basic('#ffffff', { map: roundTex, transparent: true, depthWrite: false });
   const frameMat = M.std('#ffffff', { roughness: 0.45, emissive: '#ffffff', emissiveIntensity: 0.06 }), loader = new THREE.TextureLoader();
   const pictureMats = new Set(), DAY = 0.97, EVE = 0.8;   // pictures keep their true colours: they do not take on the colour of the lamps
-  const picture = (map, night = true) => { const m = M.basic('#ffffff', { map, toneMapped: false }); m.color.setScalar(DAY); if (night) pictureMats.add(m); return m; };
+  // Pictures are drawn a touch finer than the graphics chip would choose by itself, so they keep their detail from a few metres away.
+  const fine = { value: HEADSET ? -0.6 : -0.35 }, sharpen = m => { m.onBeforeCompile = s => { s.uniforms.fine = fine; s.fragmentShader = 'uniform float fine;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, fine )')); }; m.customProgramCacheKey = () => 'fine'; return m; };
+  const picture = (map, night = true) => { const m = sharpen(M.basic('#ffffff', { map, toneMapped: false })); m.color.setScalar(DAY); if (night) pictureMats.add(m); return m; };
   nightParts.push(k => { const v = lerp(DAY, EVE, k); for (const m of pictureMats) m.color.setScalar(v); });
   const SIGNS = { lines: '★ Maak je eigen neuro-art ★', eraser: '★ Gum de tekening schoon ★', puzzle: '★ Los de puzzel op ★', stonepaint: '★ Beschilder je eigen steen ★' };
   W.works = {};
@@ -2920,7 +2967,7 @@ function buildGallery() {
   };
 
   // 1. Everything in HANGINGS: per room one mesh with all pictures, one with all frames, one with all titles.
-  const streams = [];
+  const streams = [], sheets = [], FINE_SHEETS = scheme !== 'touch' || HEADSET;
   for (const room of ROOMS) inRoom(room.id, () => {
     const mine = WORKS.filter(w => w.room === room.id && w.hung); if (!mine.length) return;
     const pics = new Batch(), frames = new Batch(), shades = new Batch(), rounds = new Batch(), plates = new Batch();
@@ -2938,15 +2985,20 @@ function buildGallery() {
       const item = register(work, A, room); work.anchor = A; streams.push({ work, item, room, mesh: null, state: 0 });
     });
     const low = picture(null), sheet = SHEETS.files[room.id], plain = () => { const [cv, ctx] = makeCanvas(512, 512); ART.strokes(ctx, 512, 512, mulberry32(3), {}); low.map = canvasTexture(cv); low.needsUpdate = true; };
-    if (sheet && CAN_LOAD_IMAGES) loader.load(IMG + sheet, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; low.map = tex; low.needsUpdate = true; }, undefined, plain); else plain();
+    if (sheet && CAN_LOAD_IMAGES) loader.load(IMG + sheet, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; small.map = tex; if (!small.big) { low.map = tex; low.needsUpdate = true; } }, undefined, plain); else plain();
+    for (const w of mine) w.picture = low;
+    // the same sheet twice as fine: for the room you are in and the ones you can see (see part 2)
+    const big = IMG + String(sheet).replace('zaal-', 'groot-'), small = { room, map: null, big: null, state: FINE_SHEETS && sheet && CAN_LOAD_IMAGES && room.id !== 'potlood' && !(EMBEDDED && !EMBEDDED[big]) ? 0 : 3, work: { image: big },
+      put: tex => { small.big = low.map = tex; small.state = 2; }, drop: () => { low.map = small.map; small.big.dispose(); small.big = null; small.state = 0; } }; sheets.push(small);
     add(pics.mesh(low)); const fm = frames.mesh(frameMat); fm.castShadow = fm.receiveShadow = true; add(fm);
-    for (const [B, mat, order] of [[shades, shadowMat, 1], [rounds, roundMat, 1], [plates, M.basic('#ffffff', { map: titleTex, transparent: true, depthWrite: false, toneMapped: false }), 2]]) if (B.i.length) { const m = B.mesh(mat); m.renderOrder = order; add(m); }
+    for (const [B, mat, order] of [[shades, shadowMat, 1], [rounds, roundMat, 1], [plates, sharpen(M.basic('#ffffff', { map: titleTex, transparent: true, depthWrite: false, toneMapped: false })), 2]]) if (B.i.length) { const m = B.mesh(mat); m.renderOrder = order; add(m); }
   });
 
   // 2. The sharp photos. Only the works around the visitor are loaded large; what is far away makes room again.
   if (CAN_LOAD_IMAGES) {
     const BUDGET = (HEADSET ? 160 : PHONE ? 70 : 190) * 1e6, bytes = w => { const p = (SHEETS.works[w.id] || {}).px || [1000, 1000]; return p[0] * p[1] * 5.4; }, ready = []; let busy = 0, wait = 0;
-    const drop = s => { if (!s.mesh) return; s.mesh.parent?.remove(s.mesh); pictureMats.delete(s.mesh.material); s.mesh.material.map?.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); s.mesh = null; s.state = 0; };
+    const SHEETS_HELD = HEADSET ? 2 : 4;
+    const drop = s => { if (!s.mesh) return; s.mesh.parent?.remove(s.mesh); pictureMats.delete(s.mesh.material); s.mesh.material.map?.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); s.mesh = s.work.sharp = null; s.state = 0; };
     const load = s => {
       s.state = 1; busy++;
       if (BESIDE) fetch((EMBEDDED && EMBEDDED[s.work.image]) || s.work.image).then(r => (r.ok ? r.blob() : Promise.reject())).then(b => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => { busy--; ready.push([s, null, im]); }).catch(() => { busy--; s.state = 3; });
@@ -2954,26 +3006,30 @@ function buildGallery() {
     };
     const BESIDE = typeof createImageBitmap === 'function' && /Chrome\//.test(navigator.userAgent), STRIP = PHONE ? 220e3 : 900e3, box = new THREE.Box2(), corner = new THREE.Vector2(); let copying = null;
     const copyStrip = () => {   // a piece of the photo per picture; a whole photo at once makes the view stutter
-      const c = copying, { im, tex } = c, y = c.y, y1 = Math.min(im.height, y + Math.max(16, Math.floor(STRIP / im.width)));
+      const c = copying, { im, tex } = c, y = c.y, strip = c.s.put && HEADSET && !vr.busy ? STRIP / 2 : STRIP, y1 = Math.min(im.height, y + Math.max(16, Math.floor(strip / im.width)));   // the large sheets in even smaller pieces while someone walks around with a headset
       box.min.set(0, y); box.max.set(im.width, y1); tex.generateMipmaps = y1 === im.height; renderer.copyTextureToTexture(tex, tex, box, corner.set(0, y)); c.y = y1;
-      if (y1 < im.height) return; copying = null; im.close(); hang(c.s, tex);
+      if (y1 < im.height) return; copying = null; im.close(); if (c.s.put) c.s.put(tex); else hang(c.s, tex);
     };
     const hang = (s, tex) => {
       const B = new Batch().wall(s.work.anchor), [w, h] = s.work.size; if (s.work.round) B.disc(w / 2 + 0.002, 0.0135, [0, 0, 1, 1]); else B.quad(-w / 2, -h / 2, w / 2, h / 2, 0.0135);
-      const mat = picture(tex); mat.color.setScalar(lerp(DAY, EVE, night.k)); s.mesh = B.mesh(mat); s.mesh.userData.spare = true; s.state = 2; groups[s.room.id].add(s.mesh);
+      const mat = picture(tex); mat.color.setScalar(lerp(DAY, EVE, night.k)); s.mesh = B.mesh(mat); s.mesh.userData.spare = true; s.state = 2; s.work.sharp = tex; groups[s.room.id].add(s.mesh);
     };
     W.animated.push(dt => {
       if (copying) copyStrip(); else if (ready.length) {   // one at a time, so walking stays smooth
         const [s, whole, im] = ready.shift(), tex = whole || new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
         if (im) { tex.flipY = false; tex.source.dataReady = false; tex.needsUpdate = true; copying = { s, tex, im, y: 0 }; }   // first only the space for it
-        renderer.initTexture(tex); if (!im) hang(s, tex);
+        renderer.initTexture(tex); if (!im) { if (s.put) s.put(tex); else hang(s, tex); }
       }
       if ((wait -= dt) > 0) return; wait = 0.3;
+      if (!sheets.some(s => s.state === 1)) {   // the fine sheets, one at a time: this room first, then what you see through the doors
+        const first = sheets.filter(s => s.state !== 3 && (s.room === W.here || direct.has(s.room))).sort((a, b) => (b.room === W.here) - (a.room === W.here)).slice(0, SHEETS_HELD), next = first.find(s => s.state === 0);
+        if (next) { const held = sheets.filter(s => s.state === 2); if (held.length >= SHEETS_HELD) held.find(s => !first.includes(s))?.drop(); load(next); }
+      }
       const near = W.roomsSeen(), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), list = [];
       for (const s of streams) {
         if (s.state === 3) continue;
         const dx = s.item.pos.x - player.pos.x, dz = s.item.pos.z - player.pos.z, d = Math.hypot(dx, dz, s.item.pos.y - 1.6), facing = (player.pos.x - s.item.pos.x) * s.item.normal.x + (player.pos.z - s.item.pos.z) * s.item.normal.z;
-        s.score = near.has(s.room) && facing > 0 ? d / Math.sqrt(Math.max(...s.work.size)) * (W.headsetOn || dx * fx + dz * fz > 0 ? 1 : 1.9) * (s.room === W.here ? 1 : 1.8) : 1e9; if (s.score < 13) list.push(s);
+        s.score = near.has(s.room) && facing > 0 ? d / Math.sqrt(Math.max(...s.work.size)) * (W.headsetOn || dx * fx + dz * fz > 0 ? 1 : 1.9) * (s.room === W.here ? 1 : 1.8) : 1e9; if (W.hold === s.work) s.score = 0; if (s.score < 13) list.push(s);
       }
       list.sort((a, b) => a.score - b.score); let used = 0; const want = new Set();
       for (const s of list) { used += bytes(s.work); if (used > BUDGET) break; want.add(s); }
@@ -2981,7 +3037,7 @@ function buildGallery() {
       for (const s of [...streams].sort((a, b) => b.score - a.score)) { if (held <= BUDGET * 0.9) break; if (s.state === 2 && !want.has(s)) { held -= bytes(s.work); drop(s); } }
       for (const s of want) if (s.state === 0 && busy < 3 && held < BUDGET * 1.1) { held += bytes(s.work); load(s); }
     });
-    W.streams = streams;
+    W.streams = streams; W.sheets = sheets;
   }
 
   // 3. Works with a fixed place: boards, games, step-in paintings and the empty frame of the leaf.
@@ -2993,7 +3049,7 @@ function buildGallery() {
       const b = Math.max(0.045, frameWidth(h)), at0 = { pos: new THREE.Vector3(), rotY: 0, normal: new THREE.Vector3(0, 0, 1) };
       const fr = new Batch().wall(at0); fr.frame(w, h, b, b + 0.02); const fm = fr.mesh(frameMat); fm.castShadow = true; g.add(fm);
       const sh = new Batch().wall(at0); sh.shadow(w + 2 * b, h + 2 * b); const sm = sh.mesh(shadowMat); sm.renderOrder = 1; g.add(sm);
-      const artMat = picture(null); artMat.color.set('#e9e4da');
+      const artMat = work.picture = picture(null); artMat.color.set('#e9e4da');
       const setMap = tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; artMat.map = tex; artMat.color.setScalar(lerp(DAY, EVE, night.k)); artMat.needsUpdate = true; };
       if (work.board || work.blank || work.grey || work.leaf || work.game === 'eraser' || work.game === 'puzzle') {   // a "live" work is drawn on a canvas, so games and boards can repaint it
         const px = work.board ? 1024 : 640; work.canvas = makeCanvas(px, Math.round(px * h / w))[0];
@@ -3246,7 +3302,7 @@ function buildGallery() {
     };
     bells(wallAnchor(room, 'N', -4.15, 1.85), 4.4, 2.2, 1, 8, 4, 0.36); bells(wallAnchor(room, 'N', 4.15, 1.85), 4.4, 2.2, 9, 7, 4, 0.36);
     // a table with bells you can ring
-    const tx = 16.4, tz = -5.2; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
+    const tx = 16.9, tz = -2.65; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
     const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [[0, 0, 4], [-0.5, 0.2, 2], [-0.1, 0.55, 5], [0.45, 0.35, 8], [0.52, -0.2, 10], [0.08, -0.52, 12], [-0.45, -0.35, 14]].forEach(([dx, dz, n], i) => bellPicture(n).then(({ cv, circle, lever }) => {
       const bell = makeBell(canvasTexture(cv), circle, 0.1, lever); bell.position.set(tx + dx, 0.855, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === 7) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
@@ -3260,9 +3316,21 @@ function buildGallery() {
     const bike = makeBike('#E84A8A', 6); bike.position.set(17.2, 0, -0.62); bike.rotation.x = 0.1; add(bike); solid(17.2, -0.5, 0.8, 0.32);
     addObjectInfo(new THREE.Vector3(17.2, 1.0, -0.75), null, { title: 'Een fiets met een bel van Angela', desc: 'Daar zijn ze voor gemaakt: op het stuur van deze fiets zit een van de handbeschilderde fietsbellen.', extra: '★ Druk nog een keer op E: trrring!' }, { category: 'Fietsbellen', label: 'Bekijk de fiets', range: 2.8, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     bench(7.1, -5, true);
-    outsideDoor(wallAnchor(room, 'E', 0, 1.25), FUCHSIA, FUCHSIA_DARK, { title: 'De deur naar de markt', desc: 'Buiten staat een marktkraam vol fietsbellen. Ga je mee kijken?', extra: '★ Druk nog een keer op E om naar de markt te gaan.' },
-      { label: 'Bekijk de deur naar de markt', category: 'Uitgang', enter: () => enterWorld('markt', { title: 'De markt' }), enterLabel: 'Ga naar de markt' });
-    const tag = textPlane('Naar de markt', 1.5, { font: '700 $px Arial, Helvetica, sans-serif', color: '#1b1b1b', bg: '#ffffff', ratio: 0.19, px: 768 }), E = wallAnchor(room, 'E', 0, DH + 0.15); tag.position.copy(E.pos).addScaledVector(E.normal, 0.02); tag.rotation.y = E.rotY; add(tag);
+    { // a glass front: you see the market, and the door stands open
+      const { x, z, w, door } = FRONT, g = shopFront(FRONT, { trim: trimMat, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: glassMat, brass }), go = () => enterWorld('markt', { title: 'De markt' }); g.position.set(x - T / 2, 0, z); g.rotation.y = Math.PI / 2; add(g);
+      for (const s of [-1, 1]) { const a = z + s * door / 2, b = z + s * w / 2; W.colliders.push({ x0: x - 0.2, x1: x + 0.1, z0: Math.min(a, b), z1: Math.max(a, b) }, { x0: x, x1: x + 1.2, z0: Math.min(a, a + s * 0.2), z1: Math.max(a, a + s * 0.2) }); }
+      W.frontDoor = { pos: new THREE.Vector3(x - 0.1, 1.3, z), normal: new THREE.Vector3(-1, 0, 0), range: 4.2, label: 'Ga naar buiten, naar de markt', info: { category: 'Uitgang', title: 'Naar de markt', desc: '', price: '', extra: '' }, action: go }; W.interactables.push(W.frontDoor); W.stars.push({ x, z });
+      W.animated.push(() => { if (!transitioning && mode === 'play' && player.pos.x > x + 0.15 && Math.abs(player.pos.z - z) < door) go(); });   // simply walk out of the door
+      const [cv, ctx] = makeCanvas(256, 128), sunny = ctx.createLinearGradient(0, 0, 256, 0); sunny.addColorStop(0, 'rgba(255,244,214,0)'); sunny.addColorStop(1, 'rgba(255,244,214,0.85)'); ctx.fillStyle = sunny; for (let i = 0; i < 8; i++) if (i !== 3 && i !== 4) ctx.fillRect(0, 3 + i * 16, 256, 13); else ctx.fillRect(0, i * 16, 256, 16);
+      const light = new THREE.Mesh(new THREE.PlaneGeometry(4.6, w), M.basic('#ffffff', { map: canvasTexture(cv), transparent: true, depthWrite: false, toneMapped: false })); light.rotation.x = -Math.PI / 2; light.position.set(x - 2.4, 0.006, z); light.renderOrder = 1; add(light); nightParts.push(k => { light.material.opacity = 0.6 * (1 - k); });   // daylight on the floor
+      const town = getTown(); groups.town.add(town); groups.town.position.set(x + 6.87, -0.03, z); groups.town.rotation.y = -Math.PI / 2; nightParts.push(k => { if (town.parent === groups.town) town.userData.light(lerp(1.5, 0.22, k), k); });
+      // flags from both doors to the glass front: whoever walks through the room sees where it goes
+      const flag = new THREE.Shape(), F = []; flag.moveTo(-0.11, 0); flag.lineTo(0.11, 0); flag.lineTo(0, -0.25); flag.closePath();
+      for (const s of [-1, 1]) { const A = [12.9, 3.75, z + s * 4.75], B = [x - 0.2, 3.95, z + s * 1.85]; for (let i = 0; i <= 26; i++) { const t = i / 26; F.push({ p: [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - Math.sin(t * Math.PI) * 0.55, lerp(A[2], B[2], t)], r: [0, Math.atan2(A[2] - B[2], B[0] - A[0]), 0], c: BRIGHTS[i % 8] }); } }
+      add(instanced(new THREE.ShapeGeometry(flag), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), F));
+      W.onEnter = () => { town.traverse(o => o.layers.enable(0)); groups.town.add(town); night.applied = null; };
+    }
+    const tag = textPlane('Naar de markt', 3, { font: '700 $px Arial, Helvetica, sans-serif', color: '#1b1b1b', bg: '#ffffff', ratio: 0.17, px: 1024 }), E = wallAnchor(room, 'E', 0, FRONT.y1 + 0.5); tag.position.copy(E.pos).addScaledVector(E.normal, 0.02); tag.rotation.y = E.rotY; add(tag);
   });
 
   /* ---- Interactive room ---- */
@@ -4046,18 +4114,32 @@ function buildOutsideWorld() {
 }
 
 /* ---- The market: a square with a stall full of bicycle bells. A first version, until the photos of the real stall are here. ---- */
-function buildMarketWorld() {
-  const scene = new THREE.Scene(), rnd = mulberry32(77); scene.environment = ENV; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#cfeaf8');
-  const W = { id: 'markt', scene, interactables: [], colliders: [], back: 'H = terug naar binnen', label: 'Op de markt', surface: 'wood', spawn: { x: 0, z: 5.6, yaw: 0 } };
-  const add = o => { scene.add(o); return o; }, solid = (x, z, hx, hz) => W.colliders.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz });
-  W.constrain = p => { p.x = clamp(p.x, -8.6, 8.6); p.z = clamp(p.z, -8, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
-  const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
-  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
-  const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
+// A shop front of white wood and glass with an open fuchsia door and a striped awning. Looks out to +z; y = 0 is the ground.
+function shopFront({ w, y1: H, door }, { trim, paint, dark, glass, brass }) {
+  const g = new THREE.Group(), half = w / 2, D = door / 2, DH = 2.5, deep = 0.22;
+  for (const x of [-half, -D, D, half]) g.add(box(0.12, H, deep, trim, x, H / 2, 0)); g.add(box(w + 0.24, 0.14, deep, trim, 0, H, 0)); g.add(box(w, 0.09, deep - 0.04, trim, 0, DH + 0.04, 0));
+  for (const s of [-1, 1]) {
+    const len = half - D, mid = s * (D + len / 2); g.add(box(len, 0.34, 0.12, paint, mid, 0.17, 0)); for (let i = 0; i < 3; i++) g.add(box(len / 3 - 0.18, 0.18, 0.15, dark, s * (D + len * (i + 0.5) / 3), 0.17, 0)); g.add(box(len, 0.05, deep + 0.1, trim, mid, 0.36, 0));
+    for (let i = 1; i < 3; i++) g.add(box(0.05, H - 0.36, 0.08, trim, s * (D + len * i / 3), (H + 0.36) / 2, 0));
+    for (const r of [0, Math.PI]) { const pane = new THREE.Mesh(new THREE.PlaneGeometry(len, H - 0.36), glass); pane.position.set(mid, (H + 0.36) / 2, 0); pane.rotation.y = r; pane.renderOrder = 10; g.add(pane); }
+    const leaf = new THREE.Group(), lw = D - 0.08; leaf.position.set(s * (D - 0.05), 0, 0.1); leaf.rotation.y = s * 1.75; g.add(leaf);   // one half of the door, standing open to the outside
+    for (const x of [0.05, lw - 0.05]) leaf.add(box(0.1, DH - 0.06, 0.06, paint, -s * x, DH / 2, 0)); for (const [y, h] of [[0.28, 0.5], [DH - 0.1, 0.12], [1.15, 0.08]]) leaf.add(box(lw, h, 0.055, paint, -s * lw / 2, y, 0)); for (const z of [-1, 1]) leaf.add(ball(0.035, brass, -s * (lw - 0.06), 1.0, z * 0.06));
+  }
+  const [cv, ctx] = makeCanvas(1024, 64), n = 26; for (let i = 0; i < n; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : '#E84A8A'; ctx.fillRect(i * 1024 / n, 0, 1024 / n + 1, 64); }
+  const cloth = M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.85, side: THREE.DoubleSide }), roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.6, 1.5), cloth), hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.6, 0.24), cloth);
+  roof.rotation.x = -Math.PI / 2 + 0.4; roof.position.set(0, H + 0.36, 0.78); hem.position.set(0, H - 0.05, 1.47); g.add(roof, hem); return g;
+}
+// The market square: the houses, the stalls, the flags. There is one of it: it stands behind the windows of the bell room, and moves
+// to the world 'markt' when someone walks outside. Where you stand when you come out of the gallery is z = 6.87, looking to -z.
+let theTown = null;
+function getTown() {
+  if (theTown) return theTown;
+  const town = theTown = new THREE.Group(), rnd = mulberry32(77), colliders = []; town.userData.live = true; town.userData.colliders = colliders;
+  const add = o => { town.add(o); return o; }, solid = (x, z, hx, hz) => colliders.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz });
   { // the paving: rows of clinkers
     const [cv, ctx] = makeCanvas(256, 256); ctx.fillStyle = '#a8927f'; ctx.fillRect(0, 0, 256, 256);
     for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) { const v = rnd(); ctx.fillStyle = `rgb(${Math.round(186 + v * 34)},${Math.round(150 + v * 34)},${Math.round(132 + v * 30)})`; ctx.fillRect(c * 32 + (r % 2) * 16 + 1, r * 16 + 1, 30, 14); }
-    const tex = canvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, 22); const f = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 44), M.std('#ffffff', { map: tex, roughness: 0.95 }))); f.rotation.x = -Math.PI / 2;
+    const tex = canvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, 22); const f = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 28.9), town.userData.paving = M.std('#ffffff', { map: tex, roughness: 0.95 }))); tex.repeat.set(22, 14.45); f.rotation.x = -Math.PI / 2; f.position.z = 6.9 - 14.45; f.receiveShadow = true;
   }
   const white = M.std('#fbf8f2', { roughness: 0.6 }), glass = M.std('#a9cfe0', { roughness: 0.15, metalness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0 });
   const house = (x, z, ry, w, h, wall, roof, door) => {   // the front looks to +z before it is turned
@@ -4069,11 +4151,6 @@ function buildMarketWorld() {
   };
   [[-9.2, '#f6d7df', '#8a4a3a', 4.2], [-3.2, '#f5ecd8', '#4a4f5a', 3.4], [2.8, '#cfe6ea', '#8a4a3a', 4.3], [8.8, '#f2dcc0', '#5a4f4a', 3.5]].forEach(([x, c, r, h], i) => house(x, -11.4, 0, 5.7, h, c, r, BRIGHTS[(i * 3 + 2) % 8]));
   [[-6, '#e6eef0', '#8a4a3a'], [0.2, '#f8e6c9', '#4a4f5a']].forEach(([z, c, r], i) => { house(-12.2, z, Math.PI / 2, 5.8, 3.5 + i * 0.6, c, r, BRIGHTS[i + 4]); house(12.2, z, -Math.PI / 2, 5.8, 4.1 - i * 0.6, i ? '#f3d6e2' : '#dfe8d2', r, BRIGHTS[i + 2]); });
-  { // the gallery itself, with the door back inside
-    const g = house(1.6, 9.4, Math.PI, 6.6, 3.5, '#FAD2E4', '#6a5a66', '#E84A8A'), t = textPlane('← Terug naar binnen', 1.5, { bg: '#3a2140', color: '#ffe3ee', ratio: 0.18, px: 512 }); t.position.set(-1.65, 2.42, 2.62); g.add(t);
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.79), M.basic('#ffffff', { map: canvasTexture(galleryBannerCanvas()) })); b.position.set(1.65, 2.7, 2.62); g.add(b);
-    W.interactables.push({ pos: new THREE.Vector3(3.25, 1.3, 6.85), normal: null, range: 3.2, label: 'Ga weer naar binnen', action: () => returnToGallery() });
-  }
   const stall = (x, z, ry, w, stripes, cloth) => {        // a table under a striped awning on four poles
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
     const [cv, ctx] = makeCanvas(512, 64); for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : stripes; ctx.fillRect(i * 512 / 12, 0, 43, 64); } const tex = canvasTexture(cv), aw = M.std('#ffffff', { map: tex, roughness: 0.8, side: THREE.DoubleSide });
@@ -4085,10 +4162,9 @@ function buildMarketWorld() {
   };
   { // Angela's stall: all fifteen bells, on two steps
     const g = stall(0, -1.2, 0, 3.8, '#E84A8A', '#F4A9C4'); g.add(box(3.4, 0.16, 0.42, white, 0, 0.97, -0.16));
-    for (let i = 0; i < BELLS.count; i++) bellPicture(i + 1).then(({ cv, circle, lever }) => { const back = i >= 8, bell = makeBell(canvasTexture(cv), circle, 0.13, lever); bell.position.set(back ? (i - 11) * 0.47 : (i - 3.5) * 0.42, back ? 1.08 : 0.93, back ? -0.14 : 0.36); bell.rotation.x = 0.42; g.add(bell); });
+    const laid = new THREE.Group(); laid.userData.live = true; g.add(laid);
+    for (let i = 0; i < BELLS.count; i++) bellPicture(i + 1).then(({ cv, circle, lever }) => { const back = i >= 8, bell = makeBell(canvasTexture(cv), circle, 0.13, lever); bell.position.set(back ? (i - 11) * 0.47 : (i - 3.5) * 0.42, back ? 1.08 : 0.93, back ? -0.14 : 0.36); bell.rotation.x = 0.42; laid.add(bell); if (laid.children.length === BELLS.count) { fuse(laid); town.userData.again?.(); } });
     const sign = textPlane('Fietsbellen', 1.9, { font: '700 $px Caveat, cursive', bg: '#fffaf0', border: '#E84A8A', color: '#b3125f', ratio: 0.24, px: 768 }); sign.position.set(0, 1.75, -0.6); g.add(sign);
-    W.interactables.push({ pos: new THREE.Vector3(0, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
-      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'Met zo’n kraam vol vrolijke fietsbellen staat Angela op de markt. Elke bel is met de hand beschilderd.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
   }
   { // a flower stall and a fruit stall, for company
     const g = stall(-5.9, -3.4, 0.5, 2.8, '#1FB5AC', '#cfeeea'), f = []; for (let i = 0; i < 130; i++) { const b = i % 5, x = (b - 2) * 0.52 + (rnd() - 0.5) * 0.34, z = 0.1 + (rnd() - 0.5) * 0.7; f.push({ p: [x, 1.1 + rnd() * 0.2, z], s: 0.05 + rnd() * 0.03, c: i % 4 === 0 ? '#5aa550' : ['#ff6fb0', '#ffffff', '#ff8a3d', '#9B6BE8', '#ffd84d'][b] }); }
@@ -4097,9 +4173,44 @@ function buildMarketWorld() {
   }
   const flags = []; for (const [x0, z0, x1, z1] of [[-9, -8.6, 9, -2], [-9, -2, 9, -8.6], [-9, 3, 9, 3]]) for (let i = 0; i <= 34; i++) { const t = i / 34; flags.push({ p: [lerp(x0, x1, t), 4.3 - Math.sin(t * Math.PI) * 1.0, lerp(z0, z1, t)], r: [0, Math.atan2(z0 - z1, x1 - x0), 0], c: BRIGHTS[i % 8] }); }
   const tri = new THREE.Shape(); tri.moveTo(-0.16, 0); tri.lineTo(0.16, 0); tri.lineTo(0, -0.36); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
-  const bike = add(makeBike('#1FB5AC', 3)); bike.position.set(-2.6, 0, 6.15); bike.rotation.x = 0.1; solid(-2.6, 6.2, 0.8, 0.3);
-  W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); scene.environmentIntensity = lerp(0.5, 0.15, k); dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); glass.emissiveIntensity = k * 1.2; };
-  fuse(scene); W.update = () => {}; return W;
+  const bike = add(makeBike('#1FB5AC', 3)); bike.position.set(-5.6, 0, 6.15); bike.rotation.x = 0.1; solid(-5.6, 6.2, 0.8, 0.3);
+  { // the interactive room sticks out two metres next to the glass front: here you see it from the outside
+    const pink = M.std('#FAD2E4', { roughness: 0.9 }); for (const [w, x, z, turn] of [[10.15, 10.03, 4.72, Math.PI], [2.05, 4.95, 5.75, -Math.PI / 2]]) { const side = add(new THREE.Mesh(new THREE.PlaneGeometry(w, 5), pink)); side.position.set(x, 2.5, z); side.rotation.y = turn; }   // only the outsides: the room itself is inside it
+    solid(10.03, 5.75, 5.08, 1.03);
+    add(box(10.3, 0.14, 2.2, white, 10.03, 5.05, 5.75)); for (const x of [6.6, 8.6]) { add(box(1.36, 1.56, 0.05, white, x, 1.75, 4.71)); add(box(1.2, 1.4, 0.07, glass, x, 1.75, 4.71)); add(box(0.05, 1.4, 0.09, white, x, 1.75, 4.71)); }
+  }
+  fuse(town);
+  town.userData.light = (power, k) => {   // how bright the square is: the gallery has other lamps than the open air
+    town.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial) return; if (!m.envMap) { m.envMap = ENV; m.needsUpdate = true; } m.envMapIntensity = power; }); glass.emissiveIntensity = k * 1.2; town.userData.again = () => town.userData.light(power, k);
+  };
+  return town;
+}
+function buildMarketWorld() {
+  const town = getTown();
+  const scene = new THREE.Scene(), rnd = mulberry32(78); scene.environment = ENV; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#cfeaf8');
+  const W = { id: 'markt', scene, interactables: [], colliders: [...town.userData.colliders], back: 'H = terug naar binnen', label: 'Op de markt', surface: 'wood', spawn: { x: 0, z: 5.3, yaw: 0 }, comeBack: { x: FRONT.x - 1.5, z: FRONT.z, yaw: Math.PI / 2 } };
+  const add = o => { scene.add(o); return o; };
+  W.constrain = p => { p.x = clamp(p.x, -8.6, 8.6); p.z = clamp(p.z, -8, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
+  const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
+  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
+  const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
+  { // the gallery itself: the same glass front as inside, with a glimpse of the bell room behind it
+    const g = new THREE.Group(), s = new THREE.Shape(), wall = M.std('#FAD2E4', { roughness: 0.9 }), white = M.std('#ffffff', { roughness: 0.55 }); g.position.set(0, 0, 6.87); g.rotation.y = Math.PI; add(g); g.add(box(10.4, 4.7, 5, wall, 0, 2.35, -2.62));
+    s.moveTo(-5.4, 0); s.lineTo(5.4, 0); s.lineTo(0, 3.1); s.closePath(); const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 5.2, bevelEnabled: false }), [wall, M.std('#6a5a66', { roughness: 0.8 })]); roof.position.set(0, 4.7, -5.2); g.add(roof);
+    const [cv, ctx] = makeCanvas(1024, 412), grad = ctx.createLinearGradient(0, 0, 0, 412); grad.addColorStop(0, '#fff3ee'); grad.addColorStop(0.2, '#f9d5e4'); grad.addColorStop(0.7, '#f3bfd5'); grad.addColorStop(0.7, '#e7c195'); grad.addColorStop(1, '#f1d7b2'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 412);
+    for (const [x0, n] of [[70, 8], [650, 7]]) { ctx.fillStyle = '#fffafc'; ctx.fillRect(x0, 92, 310, 152); for (let i = 0; i < n; i++) dot(ctx, x0 + 45 + (i % 4) * 73, 132 + Math.floor(i / 4) * 72, 27, BRIGHTS[(i * 3 + n) % 8]); }
+    const inside = new THREE.Mesh(new THREE.PlaneGeometry(FRONT.w, FRONT.y1), M.basic('#ffffff', { map: canvasTexture(cv) })); inside.position.set(0, FRONT.y1 / 2, -0.1); g.add(inside); W.insideMat = inside.material;
+    g.add(shopFront(FRONT, { trim: white, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.1, roughness: 0.03 }), brass: M.std(BRASS, { metalness: 0.9, roughness: 0.28 }) }));
+    const t = textPlane('Terug naar binnen', 1.7, { bg: '#3a2140', color: '#ffe3ee', ratio: 0.17, px: 512 }); t.position.set(0, 2.88, 0.14); g.add(t);
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.98), M.basic('#ffffff', { map: canvasTexture(galleryBannerCanvas()) })); b.position.set(0, 5.35, 0.06); g.add(b);
+    const back = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 15), town.userData.paving)); back.rotation.x = -Math.PI / 2; back.position.set(0, -0.01, 14.3);
+    W.interactables.push({ pos: new THREE.Vector3(0, 1.3, 6.8), normal: null, range: 3.2, label: 'Ga weer naar binnen', action: () => returnToGallery() });
+  }
+  W.interactables.push({ pos: new THREE.Vector3(0, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
+      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'Met zo’n kraam vol vrolijke fietsbellen staat Angela op de markt. Elke bel is met de hand beschilderd.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
+  W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); town.userData.light(power, k); };
+  fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; };   // the square comes along
+  W.update = () => { if (!transitioning && mode === 'play' && player.pos.z > 6.1 && Math.abs(player.pos.x) < FRONT.door / 2) returnToGallery(); }; return W;
 }
 
 /* ---- Moving between worlds ---- */
@@ -4117,7 +4228,7 @@ function placePlayer(x, z, yaw) {
 }
 function switchWorld(W) {
   world = W; auto = turnTo = null; hideMarker();
-  const inGallery = W.id === 'gallery'; renderer.toneMapping = inGallery ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+  const inGallery = W.id === 'gallery'; renderer.toneMapping = inGallery || W.id === 'markt' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
   $('#minimapWrap').style.visibility = inGallery ? 'visible' : 'hidden';
   $('#counter').classList.toggle('hidden', !W.total);   // worlds with something to collect show a counter
   renderHint(); W.onEnter?.();
@@ -4136,7 +4247,7 @@ function enterWorld(id, work) {
   track('wereld-' + id, 'In een wereld gestapt: ' + (work && work.title ? work.title : id));
   audio.chord([392, 523.25, 659.25, 783.99], 0.07, 100);
   fade(() => {
-    returnPoint = { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
+    returnPoint = getWorld(id).comeBack || { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
     activeWork = work; switchWorld(getWorld(id)); placePlayer(worlds[id].spawn.x, worlds[id].spawn.z, worlds[id].spawn.yaw);
   });
 }
@@ -4543,6 +4654,7 @@ function findTarget() {
 }
 function interact() {
   if (mode !== 'play' || transitioning) return;
+  if (bigItem) return enterItem(bigItem);
   const t = target;
   if (!t) { if (panelItem) closePanel(); return; }
   if (t.action) return t.action();
@@ -4556,16 +4668,49 @@ function openPanel(it) {
   $('#panelClose').textContent = (scheme === 'lock' ? (it.enter ? 'Loop verder om te sluiten' : 'Loop verder of druk op E om te sluiten') : (scheme === 'touch' ? 'Tik ergens anders om te sluiten' : 'Klik ergens anders om te sluiten')) + (it.work && editable(it.work) && scheme !== 'touch' ? (it.work.title ? ' · T = titel aanpassen' : ' · T = zelf een titel geven') : '');
   it.onOpen?.();
   if (vr.on) vr.show(it);
-  $('#panel').classList.add('open'); audio.note(880, 0.04, 0.35);
+  if (it.work && !vr.on) showBig(it); else $('#panel').classList.add('open');
+  audio.note(880, 0.04, 0.35);
 }
-function closePanel() { if (!panelItem) return; panelItem = null; vr.show?.(null); $('#panel').classList.remove('open'); }
+/* ---- One work, as large as the screen allows ---- */
+function showBig(it) {
+  const w = it.work, art = $('#bigArt'); bigItem = it; let el, size;
+  if (w.canvas || !CAN_LOAD_IMAGES) { const from = w.canvas || placeholderCanvas(w); el = makeCanvas(from.width, from.height)[0]; el.getContext('2d').drawImage(from, 0, 0); size = [from.width, from.height]; }
+  else { el = new Image(); el.alt = w.title || 'Schilderij van Angela Delsasso'; el.draggable = false; el.onload = () => { if (bigItem === it) { art._size = [el.naturalWidth, el.naturalHeight]; fitBig(); } }; el.src = (EMBEDDED && EMBEDDED[w.image]) || w.image; size = (SHEETS.works[w.id] || {}).px || [w.size[0] * 1000, w.size[1] * 1000]; }
+  if (w.round) el.style.borderRadius = '50%';
+  $('#bigTitle').textContent = it.info.title; $('#bigDesc').textContent = it.info.desc; $('#bigEnter').textContent = it.enter ? it.enterLabel : '';
+  const name = editable(w) && scheme !== 'touch' ? (w.title ? ' · T = titel aanpassen' : ' · T = zelf een titel geven') : '';
+  $('#bigHow').textContent = scheme === 'touch' ? 'Tik op het werk om te sluiten · veeg voor het volgende' : scheme === 'drag' ? 'Klik op het werk om te sluiten · pijltjes = volgende werk' + name : (it.enter ? 'E = ' + it.enterLabel.toLowerCase() + ' · lopen = sluiten' : 'E of lopen = sluiten') + ' · ← → = volgende werk' + name;
+  art.replaceChildren(el); art._size = size; $('#big').classList.add('open'); fitBig();
+}
+function fitBig() {
+  if (!bigItem) return; const art = $('#bigArt'), [w, h] = art._size, wide = innerWidth > 700, rim = clamp(Math.min(innerWidth, innerHeight) * 0.016, 7, 15), W = art.clientWidth - 2 * rim - (wide ? 150 : 24), H = art.clientHeight - 2 * rim - (wide ? 34 : 84), k = Math.min(W / w, H / h);
+  const el = art.firstChild; el.style.boxSizing = 'content-box'; el.style.setProperty('--rim', rim + 'px'); el.style.width = Math.round(w * k) + 'px'; el.style.height = Math.round(h * k) + 'px';
+}
+window.addEventListener('resize', fitBig);
+function browse(way) {   // the next or the previous work in the same room
+  const list = WORKS.filter(w => w.room === bigItem.work.room && !w.board && worlds.gallery.works[w.id]), i = list.indexOf(bigItem.work), next = worlds.gallery.works[list[(i + way + list.length) % list.length].id].item;
+  closePanel(); openPanel(next);
+}
+{
+  const big = $('#big'); let from = null;
+  big.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY]; });
+  big.addEventListener('touchend', e => e.preventDefault(), { passive: false });   // no second click on what lies behind it
+  big.addEventListener('pointerup', e => {
+    if (!bigItem || !from || e.button > 0) return; const dx = e.clientX - from[0], dy = e.clientY - from[1], id = e.target.id; from = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return browse(dx < 0 ? 1 : -1);   // a swipe
+    if (Math.hypot(dx, dy) > 14) return;
+    if (id === 'bigPrev') browse(-1); else if (id === 'bigNext') browse(1); else if (id === 'bigEnter') enterItem(bigItem); else closePanel();
+  });
+}
+function closePanel() { if (!panelItem) return; panelItem = bigItem = null; vr.show?.(null); $('#panel').classList.remove('open'); $('#big').classList.remove('open'); }
 
 let lastPrompt = '';
 function updateInteractionUI() {
   target = findTarget();
-  if (panelItem && (world.interactables.indexOf(panelItem) < 0 || camera.position.distanceTo(panelItem.pos) > 6)) closePanel();
+  if (panelItem && (world.interactables.indexOf(panelItem) < 0 || (vr.on ? vr.leftBehind() : !bigItem && camera.position.distanceTo(panelItem.pos) > 6))) closePanel();
   let text = '';
   if (target) text = target.action ? target.label : (panelItem === target ? (target.enter ? target.enterLabel : 'Sluiten') : target.label);
+  if (scheme === 'touch' && target && target.work && !target.enter) text = '';   // on a phone you simply tap the painting: no text in the way of your thumb
   if (text !== lastPrompt) {
     lastPrompt = text; $('#promptText').textContent = text; $('#prompt').classList.toggle('show', !!text); $('#crosshair').classList.toggle('active', !!text);
   }
@@ -4607,6 +4752,10 @@ function drawMinimap() {
   }
   c.fillStyle = '#fffaf0';   // doorways
   for (const d of DOORS) { if (d.along === 'x') c.fillRect(X(d.x - d.w / 2), Z(d.z) - 2, d.w * s, 4); else c.fillRect(X(d.x) - 2, Z(d.z - d.w / 2), 4, d.w * s); }
+  {   // the market outside the bell room: a striped awning and its name
+    const x = X(FRONT.x), z0 = Z(FRONT.z - FRONT.w / 2), h = FRONT.w * s; for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#e84a8a'; c.fillRect(x + 0.5, z0 + i * h / 7, 5, h / 7 + 0.5); }
+    c.save(); c.translate(x + 12, Z(FRONT.z)); c.rotate(Math.PI / 2); c.fillStyle = INK; c.font = '600 9.5px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Markt', 0, 0); c.restore();
+  }
   c.fillStyle = '#4aa8e0';   // windows
   for (const d of WINDOWS) { if (d.along === 'x') c.fillRect(X(d.x - d.w / 2), Z(d.z) - 1.5, d.w * s, 3); else c.fillRect(X(d.x) - 1.5, Z(d.z - d.w / 2), 3, d.w * s); }
   // stars first, then the names on top of them with a light edge, so everything stays readable
@@ -4732,7 +4881,7 @@ $('#minimapWrap').addEventListener('click', e => {
   if (star) {
     let best = null, bestD = 1.6;
     for (const it of world.interactables) { if (!(it.enter || it.action) || it.pos.y < -50) continue; const d = Math.hypot(it.pos.x - star.x, it.pos.z - star.z); if (d < bestD) { bestD = d; best = it; } }
-    if (best) { audio.note(880, 0.025, 0.25); return goToItem(best); }
+    if (best) { audio.note(880, 0.025, 0.25); return goToItem(best, true); }
   }
   const room = roomAt(x, z); if (!room) return;
   if (room.outside) return toast('In de binnenruimte kun je naar binnen kijken door de ramen.', 3200);
@@ -4750,15 +4899,15 @@ function toast(msg, ms = 3200) {
 function renderHint() {
   const inside = world && world.id !== 'gallery', home = inside ? 'terug naar de galerij' : 'terug naar de hal';
   $('#hint').innerHTML = '<button id="hintClose" title="Tips sluiten" aria-label="Tips sluiten">×</button>' + (scheme === 'touch'
-    ? '<b>Rondje linksonder</b> = lopen · <b>veeg</b> = rondkijken<br><b>Tik</b> op de vloer of een kunstwerk om erheen te gaan · <b>knijp</b> met twee vingers om uit te zoomen'
+    ? '<b>Duim linksonder</b> = lopen · <b>veeg</b> = rondkijken<br><b>Tik</b> op de vloer om erheen te gaan · <b>tik</b> op een schilderij om het groot te zien · <b>knijp</b> met twee vingers om uit te zoomen'
     : scheme === 'drag'
-      ? `<b>Klik</b> op de vloer of op de kaart om erheen te lopen · <b>klik</b> op een kunstwerk om het te bekijken<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
+      ? `<b>Klik</b> op de vloer of op de kaart om erheen te lopen · <b>klik</b> op een schilderij om het groot te zien<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
       : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / pijltjes lopen · <b>muis</b> rondkijken · <kbd>E</kbd> bekijken · <kbd>Spatie</kbd> springen<br><kbd>H</kbd> ${home} · <kbd>F</kbd> foto · <kbd>L</kbd> avondlicht · <kbd>M</kbd> kaart · <kbd>G</kbd> geluid · <kbd>Esc</kbd> pauze`);
 }
 const CONTROLS = {
-  drag: '<li><span class="what">Lopen</span>klik op de vloer waar je heen wilt</li><li><span class="what">Kunstwerk bekijken</span>klik erop</li><li><span class="what">Rondkijken</span>houd de muis ingedrukt en sleep</li><li><span class="what">Een stapje</span>het wieltje van de muis</li><li><span class="what">Uit- en inzoomen</span><kbd>−</kbd> en <kbd>+</kbd></li><li><span class="what">Met toetsen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li><li><span class="what">Menu</span><kbd>Esc</kbd> of de knop linksonder</li>',
+  drag: '<li><span class="what">Lopen</span>klik op de vloer waar je heen wilt</li><li><span class="what">Schilderij groot zien</span>klik erop</li><li><span class="what">Rondkijken</span>houd de muis ingedrukt en sleep</li><li><span class="what">Een stapje</span>het wieltje van de muis</li><li><span class="what">Uit- en inzoomen</span><kbd>−</kbd> en <kbd>+</kbd></li><li><span class="what">Met toetsen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li><li><span class="what">Menu</span><kbd>Esc</kbd> of de knop linksonder</li>',
   lock: '<li><span class="what">Lopen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li><li><span class="what">Rondkijken</span>beweeg de muis</li><li><span class="what">Kunstwerk bekijken</span><kbd>E</kbd> of klik met de muis</li><li><span class="what">Sneller lopen</span><kbd>Shift</kbd> ingedrukt houden</li><li><span class="what">Springen</span><kbd>Spatie</kbd></li><li><span class="what">Foto maken</span><kbd>F</kbd></li><li><span class="what">Avondlicht</span><kbd>L</kbd></li><li><span class="what">Pauze / muis terug</span><kbd>Esc</kbd></li>',
-  touch: '<li><span class="what">Lopen</span>duim op het rondje linksonder, of tik op de vloer</li><li><span class="what">Rondkijken</span>veeg met je andere vinger</li><li><span class="what">Kunstwerk bekijken</span>tik erop</li><li><span class="what">Uitzoomen</span>knijp met twee vingers</li><li><span class="what">Menu</span>de knop rechtsonder</li>',
+  touch: '<li><span class="what">Lopen</span>duim linksonder neerzetten en schuiven, of tik op de vloer</li><li><span class="what">Rondkijken</span>veeg met je andere vinger</li><li><span class="what">Schilderij groot zien</span>tik erop</li><li><span class="what">Uitzoomen</span>knijp met twee vingers</li><li><span class="what">Menu</span>de knop rechtsonder</li>',
 };
 function syncControlsBtn() { $('#controlsBtn').textContent = scheme === 'lock' ? 'Besturing: als een spel (muis vast)' : 'Besturing: makkelijk (klikken)'; $('#controlsBtn').classList.toggle('hidden', scheme === 'touch'); $('#controlsList').innerHTML = CONTROLS[scheme]; for (const b of document.querySelectorAll('#lookChoice button')) { b.classList.toggle('chosen', b.dataset.look === scheme); b.setAttribute('aria-pressed', b.dataset.look === scheme); } }
 function syncSoundButton() { $('#soundBtn').textContent = 'Geluid: ' + (audio.on ? 'aan' : 'uit'); $('#musicBtn').textContent = 'Muziek: ' + (audio.musicOn ? 'aan' : 'uit'); }
@@ -4793,7 +4942,7 @@ $('#titlesBtn').onclick = () => openTitles();
    ========================================================================================= */
 Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
   const gear = new THREE.Group(), rig = { x: 0, y: 0, z: 0, yaw: 0 }, hands = [], UP = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _d = new THREE.Vector3();
-  let session = null, base = null, pending = null, seat = null, frames = 0, main = 1, snapped = false, dark = 1, darkGoal = 0, after = null, pressed = false, hoverAtTime = 0, job = null, ready = new Set(), lastTime = 0, edge = 0, seenPics = 0, latePics = 0, total = 0, totalLate = 0, scale = 1.25, boardItem = null, sayLeft = 0;
+  let session = null, base = null, pending = null, seat = null, frames = 0, main = 1, snapped = false, dark = 1, darkGoal = 0, after = null, pressed = false, hoverAtTime = 0, job = null, ready = new Set(), lastTime = 0, edge = 0, seenPics = 0, latePics = 0, total = 0, totalLate = 0, scale = 1.25, boardItem = null, bigFrom = null, sayLeft = 0;
   const headYaw = () => _e.setFromQuaternion(camera.quaternion, 'YXZ').y;
   const settle = () => {   // tells the headset where its floor lies in the gallery
     _q.setFromAxisAngle(UP, -rig.yaw); _p.set(-rig.x, -rig.y, -rig.z).applyQuaternion(_q);
@@ -4818,11 +4967,24 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
   };
   const note = board(0.95, 0.36, 1024), card = board(0.62, 0.62, 1024);
   const say = (msg, ms = 3200) => { paint(note, [[msg, 42, 500, '#ffffff', 0]], { bg: 'rgba(58,33,64,.92)', pad: 40, centre: true }); if (!note.mesh.visible) note.mesh.userData.fresh = true; note.mesh.visible = true; note.mesh.renderOrder = 1001; sayLeft = Math.max(ms, 1600 + String(msg).length * 45) / 1000; };
+  // a work, large in front of you: everything around it goes dim, the picture hangs at two metres in a white frame
+  const dim = new THREE.Mesh(new THREE.SphereGeometry(6, 16, 12), M.basic('#2a1a2e', { transparent: true, opacity: 0.8, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false })), rim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.basic('#ffffff', { transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false })), art = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), M.basic('#ffffff', { transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  [dim, rim, art].forEach((m, i) => { m.renderOrder = 880 + i; m.visible = false; m.frustumCulled = false; gear.add(m); });
+  const BIG = { far: 1.8, w: 2.6, h: 1.8 };
+  const fillArt = () => {   // first the picture from the overview sheet, the sharp photo as soon as it is there
+    const w = boardItem.work, map = w.sharp || w.picture?.map || null; if (art.material.map === map) return; if (!art.material.map !== !map) art.material.needsUpdate = true; art.material.map = map;
+    const [u0, v0, u1, v1] = !w.sharp && w.hung && w.uv ? w.uv : [0, 0, 1, 1], uv = art.geometry.attributes.uv; uv.setXY(0, u0, v1); uv.setXY(1, u1, v1); uv.setXY(2, u0, v0); uv.setXY(3, u1, v0); uv.needsUpdate = true;
+  };
   const show = it => {   // the information about a work, next to the work
-    boardItem = it; card.mesh.visible = !!it; if (!it) return;
-    const extra = (it.info.extra || '').replace(/Druk nog een keer op E/g, 'Wijs het nog een keer aan en druk');
+    boardItem = it; card.mesh.visible = !!it; const large = !!it?.work; dim.visible = rim.visible = art.visible = large; worlds.gallery.hold = large ? it.work : null; if (!it) return; if (large) note.mesh.visible = false; card.mesh.scale.setScalar(large ? 1.25 : 1);
+    let extra = (it.info.extra || '').replace(/Druk nog een keer op E/g, 'Wijs het nog een keer aan en druk'), side = 0.6, far = 1.15;
+    if (large) {
+      const [w, h] = it.work.size, k = Math.min(BIG.w / w, BIG.h / h), a = headYaw(), x = camera.position.x - Math.sin(a) * BIG.far, z = camera.position.z - Math.cos(a) * BIG.far; bigFrom = [camera.position.x, camera.position.z];
+      for (const [m, more] of [[rim, 0.07], [art, 0]]) { m.position.set(x, camera.position.y, z); m.rotation.set(0, a, 0); m.scale.set(w * k + more, h * k + more, 1); } dim.position.copy(camera.position); fillArt();
+      far = 1.5; side = Math.atan(w * k / 2 / BIG.far) + Math.atan(0.39 / far) + 0.06; extra = it.enter ? '★ Wijs het schilderij aan en druk: ' + (it.work.portal ? 'dan stap je erin.' : 'dan begint het.') + ' Druk ernaast om te sluiten.' : 'Druk nog een keer om te sluiten.';
+    }
     paint(card, [[it.info.category, 32, 600, '#cf1a80', 10], [it.info.title, 58, 600, '#3a2140', 16], [it.info.desc, 37, 400, '#3a2140', 18], [it.info.price, 37, 600, '#3a2140', 14], [extra, 35, 600, '#cf1a80', 0]], { bg: 'rgba(255,248,234,.97)' });
-    const a = Math.atan2(it.pos.x - camera.position.x, it.pos.z - camera.position.z) - 0.6; card.mesh.position.set(camera.position.x + Math.sin(a) * 1.15, camera.position.y - 0.1, camera.position.z + Math.cos(a) * 1.15); card.mesh.lookAt(camera.position);
+    const a = (large ? headYaw() + Math.PI : Math.atan2(it.pos.x - camera.position.x, it.pos.z - camera.position.z)) - side; card.mesh.position.set(camera.position.x + Math.sin(a) * far, camera.position.y - 0.1, camera.position.z + Math.cos(a) * far); card.mesh.lookAt(camera.position);
   };
   const veil = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), M.basic('#1d1020', { transparent: true, side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false })); veil.renderOrder = 1000; veil.frustumCulled = false; gear.add(veil);
   const spot = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.22, 32), M.basic('#cf1a80', { transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false })); spot.renderOrder = 6; spot.visible = false; gear.add(spot);
@@ -4837,11 +4999,13 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
     c.addEventListener('selectstart', () => { main = i; press(h); });
   }
   const aim = h => {   // what is at the end of the beam?
-    h.c.updateWorldMatrix(true, false); _p.setFromMatrixPosition(h.c.matrixWorld); _d.set(0, 0, -1).transformDirection(h.c.matrixWorld); raycaster.set(_p, _d); raycaster.far = 60; h.hit = pickRay(); h.len = h.hit ? h.hit.point.distanceTo(_p) : 8; return h.hit;
+    h.c.updateWorldMatrix(true, false); _p.setFromMatrixPosition(h.c.matrixWorld); _d.set(0, 0, -1).transformDirection(h.c.matrixWorld); raycaster.set(_p, _d); raycaster.far = 60; if (art.visible) { const hit = raycaster.intersectObject(rim)[0]; h.hit = { big: true, on: !!hit }; h.len = hit ? hit.distance : 2; return h.hit; } h.hit = pickRay(); h.len = h.hit ? h.hit.point.distanceTo(_p) : 8; return h.hit;
   };
   const press = h => {
     if (!vr.on || job || mode !== 'play' || transitioning || after || pending) return;
-    const hit = aim(h); if (!hit) return; h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(0.35, 40); clickHit(hit);
+    const hit = aim(h); if (!hit) return; h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(0.35, 40);
+    if (hit.big) { if (hit.on && boardItem.enter) enterItem(boardItem); else closePanel(); return; }
+    clickHit(hit);
   };
   const jump = (x, z, face, then) => {   // a short blink instead of gliding: that keeps the stomach calm
     if (after) return; darkGoal = 1;
@@ -4852,6 +5016,7 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
   function* prepare() {
     const W = world, S = W.scene, t0 = performance.now(), late = () => performance.now() - t0 > 12000; let done = false;
     for (let calm = 0; calm < 4 && !late();) { calm = loading.tmLoaded >= loading.tmTotal && loading.imgDone >= loading.imgTotal ? calm + 1 : 0; yield; }
+    if (W.sheets) while (W.sheets.some(s => s.room === W.here && s.state < 2) && !late()) yield;   // the paintings of this room, sharp from the first look
     renderer.compileAsync(S, camera).catch(() => {}).then(() => { done = true; }); while (!done && !late()) yield;
     const pics = new Set(), hidden = [], free = []; for (const c of S.children) if (c !== gear) c.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap']) if (m[k]?.image && m[k].version) pics.add(m[k]); });
     for (const tex of pics) { const t = performance.now(); renderer.initTexture(tex); if (performance.now() - t > 2) yield; }
@@ -4895,7 +5060,7 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
     const now = performance.now(); hands.forEach((h, i) => { h.beam.visible = !!h.source && i === main; });
     const h = hands[main]; if (h.source && now > hoverAtTime && free) { const t0 = performance.now(); aim(h); hoverAtTime = now + Math.max(90, (performance.now() - t0) * 14); }
     if (h.source) h.beam.scale.z = h.len || 8;
-    spot.visible = !!(h.source && h.hit && free); if (spot.visible) {
+    if (art.visible) fillArt(); spot.visible = !!(h.source && h.hit && free && !h.hit.big); if (spot.visible) {
       const { point, normal, item } = h.hit, floor = !item && normal && normal.y > 0.5; _d.copy(normal || UP); spot.position.copy(point).addScaledVector(_d, 0.015); spot.quaternion.setFromUnitVectors(_p.set(0, 0, 1), _d); spot.scale.setScalar(floor ? 1 : 0.22);
     }
     if (note.mesh.visible) {   // messages float along, calmly, a little below the line of sight
@@ -4914,7 +5079,7 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
       base = renderer.xr.getReferenceSpace(); audio.init(); track('vr', 'Galerij in VR bekeken');
       if (firstStart) { firstStart = false; player.yaw = world.spawn.yaw; }
       setMode('play'); closePanel(); worlds.gallery.headset(true); ready.clear(); job = null; lastTime = seenPics = latePics = total = totalLate = 0; Object.assign(rig, { x: 0, y: 0, z: 0, yaw: 0 }); frames = 0; seat = null; dark = 1; darkGoal = 0; after = null; pending = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; vr.on = true;
-      say('Welkom! Wijs naar de vloer en druk op de trekker om daarheen te gaan. Wijs een schilderij aan om er meer over te lezen. Knop B = terug.', 11000);
+      say('Welkom! Wijs naar de vloer en druk op de trekker om daarheen te gaan. Wijs een schilderij aan om het groot te zien. Knop B = terug.', 11000);
     } catch (e) { console.warn('VR', e); const s = session; session = null; s?.end?.().catch(() => {}); toast('De bril kon niet starten. Staat hij aan en is hij verbonden? Probeer het dan nog een keer.', 5000); }
   };
   const stop = () => {   // the headset is off: the page goes on where the visitor was
@@ -4925,13 +5090,16 @@ Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
     } note.mesh.visible = false; touch.move.x = touch.move.y = 0;
     camera.scale.setScalar(1); player.pitch = 0; transitioning = false; $('#fade').style.opacity = 0; closePanel(); fitCamera(); setMode('pause');
   };
-  const offer = () => navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { for (const b of document.querySelectorAll('.vrBtn')) b.classList.toggle('hidden', !ok); document.body.classList.toggle('has-vr', !!ok); }).catch(() => {});
+  // a phone also says it can do VR (for a cardboard viewer), but it cannot show this on a real headset: there you open the page in the headset itself
+  const headset = /OculusBrowser|Quest/.test(navigator.userAgent), phone = !headset && 'ontouchstart' in window && window.matchMedia('(pointer: coarse)').matches; document.body.classList.toggle('headset', headset);
+  const offer = () => navigator.xr?.isSessionSupported?.('immersive-vr').then(yes => { const ok = yes && !phone; for (const b of document.querySelectorAll('.vrBtn')) b.classList.toggle('hidden', !ok); document.body.classList.toggle('has-vr', !!ok); }).catch(() => {});
   offer(); navigator.xr?.addEventListener?.('devicechange', offer);
   for (const b of document.querySelectorAll('.vrBtn')) b.onclick = start;
   return {
     gear, rig, hands, start, get busy() { return !!job; }, get edge() { return edge; },
     step: now => { const gap = lastTime ? (now - lastTime) / 1000 : 1 / 72; lastTime = now; step(Math.min(gap, 0.05), gap); return Math.min(gap, 0.05); },   // the headset's own clock: steadier than that of the page
-    say, show, jump, dark: on => { darkGoal = on ? 1 : 0; }, place: (x, z, yaw) => { pending = { x, z, yaw }; },
+    say, show, jump, leftBehind: () => !!boardItem && (boardItem.work ? Math.hypot(camera.position.x - bigFrom[0], camera.position.z - bigFrom[1]) > 0.9 : camera.position.distanceTo(boardItem.pos) > 6),   // walked away from it
+    dark: on => { darkGoal = on ? 1 : 0; }, place: (x, z, yaw) => { pending = { x, z, yaw }; },
     touches: p => vr.on && hands.some(h => h.source && _p.setFromMatrixPosition(h.c.matrixWorld).distanceTo(p) < 0.5),   // is a hand at this spot?
   };
 })()));
@@ -4996,7 +5164,7 @@ window.gallery = {
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
-  enterWorld, returnToGallery, openCard, getWorld, goToItem: it => goToItem(it), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
+  enterWorld, returnToGallery, openCard, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
   photo() { wantPhoto = true; },
 };
 </script>
