@@ -101,7 +101,8 @@
   .menu { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 14px; }
   .menu button { min-width: 270px; }
   .menu a { color: var(--turq); font-weight: 600; margin-top: 6px; }
-  .tip { font-size: 14px !important; opacity: .8; } #panelTitle:empty { display: none; }
+  .tip { font-size: 14px !important; opacity: .8; } #vrReport { font-size: 12px; opacity: .6; margin: 10px 0 0; } #vrReport:empty { display: none; }
+  #panelTitle:empty { display: none; }
   #lookChoice { display: flex; justify-content: center; gap: 10px; margin: 14px 0 0; } body.scheme-touch #lookChoice { display: none; }
   #lookChoice button { flex: 1; max-width: 250px; border-radius: 16px; padding: 9px 12px; font-size: 14px; line-height: 1.3; border: 3px solid transparent; } #lookChoice b { display: block; font-size: 17px; }
   .vrBtn { background: #cf1a80; color: #fff; font-size: 18px; font-weight: 600; padding: 13px 26px; box-shadow: 0 5px 0 #96105a; }
@@ -262,6 +263,7 @@
       <button id="controlsBtn">Besturing: makkelijk (klikken)</button>
       <a href="https://angeladelsasso.nl" target="_blank" rel="noopener">Bezoek angeladelsasso.nl ↗</a>
     </div>
+    <p id="vrReport"></p>
   </div>
 </div>
 
@@ -1764,8 +1766,35 @@ function pickAt(cx, cy) {
   const r = canvas.getBoundingClientRect();
   _ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); raycaster.setFromCamera(_ndc, camera); raycaster.far = 80; return pickRay();
 }
+// What does the ray touch first? Detailed shapes count as a box, large detailed ones (all frames of a room, a landscape) are left
+// out: behind the frames is the wall, and for a landscape the height of the ground is asked instead. That is many times faster.
+const _box = new THREE.Box3(), _at = new THREE.Vector3(), _hits = [];
+function touchFirst() {
+  let best = null; const ray = raycaster.ray, take = h => { if (h.distance <= raycaster.far && (!best || h.distance < best.distance)) best = h; };
+  const walk = o => {
+    if (!o.visible || o === marker || o === vr.gear) return;
+    if (o.isMesh && solidHit(o)) {
+      const g = o.geometry, info = g.userData.pick || (g.computeBoundingBox(), g.userData.pick = { heavy: (g.index ? g.index.count : g.attributes.position.count) / 3 > 600 });
+      if (o.isInstancedMesh) { if (o.count <= 30) { _hits.length = 0; o.raycast(raycaster, _hits); _hits.forEach(take); } }
+      else if (!info.heavy) { _hits.length = 0; o.raycast(raycaster, _hits); _hits.forEach(take); }
+      else for (const part of g.userData.parts || [g.boundingBox]) {
+        _box.copy(part).applyMatrix4(o.matrixWorld); if ((!g.userData.parts && _box.getSize(_at).length() > 3.4) || _box.containsPoint(ray.origin) || !ray.intersectBox(_box, _at)) continue;
+        let side = 0, gap = Infinity; [_box.min.x, _box.max.x, _box.min.y, _box.max.y, _box.min.z, _box.max.z].forEach((v, i) => { const d = Math.abs(_at.getComponent(i >> 1) - v); if (d < gap) { gap = d; side = i; } });
+        take({ distance: ray.origin.distanceTo(_at), point: _at.clone(), object: o, way: new THREE.Vector3().setComponent(side >> 1, side % 2 ? 1 : -1) });
+      }
+    }
+    for (const c of o.children) walk(c);
+  };
+  for (const c of world.scene.children) walk(c);
+  if (world.heightAt && ray.direction.y < 0.2) {   // over hills: step along the ray until it dips below the ground
+    const under = d => { ray.at(d, _at); return _at.y < world.heightAt(_at.x, _at.z); }; let d0 = 0, d1 = 0; const end = Math.min(raycaster.far, best ? best.distance : 80);
+    for (let d = 0.3; d < end; d += 0.15 + d * 0.03) { if (under(d)) { d1 = d; break; } d0 = d; }
+    if (d1) { for (let i = 0; i < 7; i++) { const m = (d0 + d1) / 2; if (under(m)) d1 = m; else d0 = m; } ray.at(d1, _at); take({ distance: d1, point: _at.clone(), object: null, ground: true }); }
+  }
+  return best;
+}
 function pickRay() {   // what the raycaster touches first, and which work or object that belongs to
-  const hit = raycaster.intersectObjects(world.scene.children.filter(c => c.visible), true).find(h => h.object.isMesh && solidHit(h.object));
+  const hit = touchFirst();
   if (!hit) return null;
   let item = null, best = Infinity;
   for (const it of world.interactables) {
@@ -1778,7 +1807,7 @@ function pickRay() {   // what the raycaster touches first, and which work or ob
     } else if (it.normal) reach = 1.1;
     if (d < reach && d < best) { best = d; item = it; }
   }
-  const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
+  const normal = hit.ground ? new THREE.Vector3(0, 1, 0) : hit.way ? hit.way : hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
   return { point: hit.point, normal, item };
 }
 // The way through the rooms of the gallery: from door to door.
@@ -2643,9 +2672,9 @@ function fuse(root) {
   const walk = o => {
     if (o !== root && (o.userData.live || !o.visible)) return;
     const m = o.material;
-    if (o.isMesh && !o.isInstancedMesh && !o.children.length && !Array.isArray(m) && !m.transparent && !m.vertexColors && o.renderOrder === 0 && o.raycast === plain) {
+    if (o.isMesh && !o.isInstancedMesh && !o.children.length && !Array.isArray(m) && !m.vertexColors && o.raycast === plain) {
       // the same material, or a quiet one that only differs in colour: that colour then goes into the corners
-      const quiet = m.isMeshStandardMaterial && m.emissive.getHex() === 0 && !m.normalMap && !m.alphaTest, key = (quiet ? [m.map?.uuid, m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, m.flatShading].join() : m.uuid) + o.castShadow + o.receiveShadow;
+      const quiet = m.isMeshStandardMaterial && !m.transparent && m.emissive.getHex() === 0 && !m.normalMap && !m.alphaTest, near = (v, n) => Math.round(v * n) / n, key = (quiet ? [m.map?.uuid, near(m.roughness, 4), near(m.metalness, 2), m.side, m.flatShading].join() : m.uuid + o.receiveShadow) + o.castShadow + o.renderOrder;
       if (!bags.has(key)) bags.set(key, []); bags.get(key).push(o);
     }
     for (const c of o.children) walk(c);
@@ -2653,22 +2682,23 @@ function fuse(root) {
   walk(root);
   for (const bag of bags.values()) {
     if (bag.length < 2) continue;
-    const first = bag[0], mat = first.material, same = bag.every(o => o.material === mat), pos = [], nor = [], uv = [], col = [], idx = [], textured = !!(mat.map || mat.emissiveMap);
+    const first = bag[0], mat = first.material, same = bag.every(o => o.material === mat), pos = [], nor = [], uv = [], col = [], idx = [], parts = [], textured = !!(mat.map || mat.emissiveMap);
     for (const o of bag) {
       const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, k = pos.length / 3, c = o.material.color; m4.multiplyMatrices(back, o.matrixWorld); n3.getNormalMatrix(m4);
       for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); nor.push(v.x, v.y, v.z); if (textured) uv.push(U.getX(i), U.getY(i)); if (!same) col.push(c.r, c.g, c.b); }
       if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(k + g.index.getX(i)); else for (let i = 0; i < P.count; i++) idx.push(k + i);
-      o.removeFromParent();
+      if (!g.boundingBox) g.computeBoundingBox(); parts.push(g.boundingBox.clone().applyMatrix4(m4)); o.removeFromParent();
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (textured) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (textured) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.userData.parts = parts;
     let material = mat; if (!same) { geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); material = mat.clone(); material.vertexColors = true; material.color.set('#ffffff'); }
-    const one = new THREE.Mesh(geo, material); one.castShadow = first.castShadow; one.receiveShadow = first.receiveShadow; root.add(one);
+    const one = new THREE.Mesh(geo, material); one.castShadow = first.castShadow; one.receiveShadow = bag.some(o => o.receiveShadow); one.renderOrder = first.renderOrder; root.add(one);
   }
   return root;
 }
 
 // One set of colours for everything that is not art: pink walls, white trim, light oak and the fuchsia of Angela's logo.
 const FUCHSIA = '#cf1a80', FUCHSIA_DARK = '#b0126b';
+const VR_LIGHT = { env: 0.4, envEve: 0.17, wall: 0.4, wallEve: 0.45, ceil: 0.2, ceilEve: 0.11 };   // what replaces the spotlights and the gloss in a headset (see W.headset)
 function buildGallery() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#bfe3f7');
@@ -2679,7 +2709,7 @@ function buildGallery() {
     constrain: p => resolveCollisions(p, W.colliders, CONFIG.playerRadius),
     update: (dt, t) => { for (const f of W.animated) f(dt, t); },
   };
-  const T = CONFIG.wallThickness, DH = CONFIG.doorHeight, PHONE = scheme === 'touch' || /OculusBrowser|Quest/.test(navigator.userAgent);   // a headset is a phone on the inside
+  const T = CONFIG.wallThickness, DH = CONFIG.doorHeight, HEADSET = /OculusBrowser|Quest/.test(navigator.userAgent), PHONE = scheme === 'touch' || HEADSET;   // a headset is a phone on the inside
   // Everything that belongs to a room goes in the group of that room, so rooms far away cost nothing.
   const groups = {}; for (const r of ROOMS) { groups[r.id] = new THREE.Group(); scene.add(groups[r.id]); }
   let cur = groups.entree;
@@ -2698,6 +2728,39 @@ function buildGallery() {
   }));
   W.roomsSeen = () => seen.get(W.here || ROOMS[0]);
   const showRooms = room => { W.here = room; for (const r of ROOMS) groups[r.id].visible = seen.get(room).has(r); };
+  // Of those, only what can really be seen from here: follows the view through every doorway and window, on the floor plan.
+  const gates = new Map(ROOMS.map(r => [r, []])); for (const o of [...DOORS, ...WINDOWS]) { const [a, b] = doorSides(o), h = o.w / 2, p = o.along === 'x' ? [o.x - h, o.z, o.x + h, o.z] : [o.x, o.z - h, o.x, o.z + h]; gates.get(a).push([b, p]); gates.get(b).push([a, p]); }
+  const ray = new THREE.Vector3(), inView = new Set(), direct = new Set(), turnOf = a => a - TAU * Math.round(a / TAU);
+  const lookFrom = (room, lo, hi, path) => {
+    inView.add(room); if (!path.includes(garden)) direct.add(room); if (path.length > 4) return;
+    for (const [next, [x0, z0, x1, z1]] of gates.get(room)) {
+      if (path.includes(next)) continue;
+      const cx = camera.position.x, cz = camera.position.z, t = clamp(((cx - x0) * (x1 - x0) + (cz - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2), 0, 1);
+      if (Math.hypot(x0 + (x1 - x0) * t - cx, z0 + (z1 - z0) * t - cz) < 0.9) { lookFrom(next, lo, hi, [...path, next]); continue; }   // standing in the doorway
+      const a = turnOf(Math.atan2(cx - x0, cz - z0) - lookFrom.yaw), d = turnOf(Math.atan2(cx - x1, cz - z1) - lookFrom.yaw - a), from = Math.min(a, a + d) - 0.1, to = Math.max(a, a + d) + 0.1;
+      for (const k of [-TAU, 0, TAU]) { const l = Math.max(lo, from + k), h = Math.min(hi, to + k); if (l < h) lookFrom(next, l, h, [...path, next]); }
+    }
+  };
+  const tidy = { at: 0, here: null }, ball3 = new THREE.Sphere(); W.everything = false; W.cull = true;   // `everything`: a headset gets all rooms ready before the visit begins
+  const showInView = () => {
+    const near = seen.get(W.here); inView.clear(); direct.clear();
+    if (W.everything || (W.headsetOn && renderer.shadowMap.needsUpdate)) { for (const r of ROOMS) inView.add(r); }
+    else if (!W.cull || renderer.shadowMap.needsUpdate) { for (const r of near) inView.add(r); }   // rooms that are not drawn would lose their shadows
+    else {
+      camera.updateMatrixWorld(); const e = camera.projectionMatrix.elements, p = camera.matrixWorld; ray.set(0, 0, -1).transformDirection(p); const yaw = lookFrom.yaw = Math.atan2(-ray.x, -ray.z); let wide = 0;
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ray.set((sx + e[8]) / e[0], (sy + e[9]) / e[5], -1).transformDirection(p); wide = Math.abs(ray.y) > 0.985 ? 9 : Math.max(wide, Math.abs(turnOf(Math.atan2(-ray.x, -ray.z) - yaw))); }
+      const tilt = Math.abs(Math.asin(clamp(-p.elements[9], -1, 1))) + Math.atan((1 + Math.abs(e[9])) / e[5]);
+      if (wide > 2.4 || tilt > 1.5) for (const r of near) inView.add(r); else lookFrom(W.here, -wide - 0.1, wide + 0.1, [W.here]);
+    }
+    for (const r of ROOMS) groups[r.id].visible = inView.has(r);
+    // Tiny things in a room far away are only a few dots wide and cost as much as a wall: those wait until you come closer.
+    const all = !W.cull || renderer.shadowMap.needsUpdate || W.everything; if (!all && W.here === tidy.here && performance.now() < tidy.at) return; tidy.at = performance.now() + 150; tidy.here = all ? null : W.here;
+    for (const r of inView) { const small = (W.headsetOn ? 0.009 : 0.006) * (direct.has(r) ? 1 : 2.2); groups[r.id].traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh) return; let show = true;
+      if (!all && r !== W.here) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); ball3.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); const d = ball3.center.distanceTo(camera.position); show = !o.userData.glow && (d < 7 || ball3.radius / d > (o.userData.spare ? 0.022 : small)); }
+      o.layers.mask = show ? 1 : 0;
+    }); }
+  };
 
   /* ---- Lights: a soft sky light, one shadow light from above, a glow per room ---- */
   const nightParts = [];   // everything that changes when the evening light goes on: each entry is  k => { ... }  with k from 0 (day) to 1 (evening)
@@ -2730,19 +2793,26 @@ function buildGallery() {
       spots[i].position.set(cx - (tx - cx) * 0.2, h.h - 0.25, cz - (tz - cz) * 0.2);   // from a little behind the centre, so the light falls at a slant
       spots[i].target.position.set(tx, ty, tz); spots[i].target.updateMatrixWorld();
     });
-    showRooms(h.room); renderer.shadowMap.needsUpdate = true;
+    W.here = h.room; if (!W.headsetOn) renderer.shadowMap.needsUpdate = true;
   };
-  // A headset draws every picture twice and very fast: there only the three room lamps nearby stay on (always three, so nothing has to be rebuilt on the way).
-  const roomLamps = []; let lampsNear = null;
-  const pickLamps = () => { const at = l => Math.hypot(l.position.x - player.pos.x, l.position.z - player.pos.z); [...roomLamps].sort((a, b) => at(a) - at(b)).forEach((l, i) => { l.visible = i < 3; }); };
-  W.fewLamps = on => { lampsNear = on ? spotHall : null; if (on) pickLamps(); else for (const l of roomLamps) l.visible = true; };
-  W.noSpots = () => { for (const sp of spots) sp.visible = false; scene.environmentIntensity += 0.35; };   // the last step when a headset still cannot keep up
+  // A headset draws every picture twice and very fast. There the light is simpler: the three room lamps nearby, no spotlights, and
+  // walls and ceilings without gloss; a little extra soft light makes up for it. All of it is set before the visit begins, never on the way.
+  const roomLamps = [], plain = new Map(); let lampsNear = null; W.headsetOn = false;
+  const pickLamps = () => { const at = l => Math.hypot(l.position.x - player.pos.x, l.position.z - player.pos.z); [...roomLamps].sort((a, b) => at(a) - at(b)).forEach((l, i) => { l.visible = !lampsNear || i < 3; }); };
+  W.headset = on => {
+    W.headsetOn = on; lampsNear = on ? spotHall : null; pickLamps(); for (const sp of spots) sp.visible = !on; renderer.shadowMap.type = on ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+    if (!plain.size) for (const m of [...Object.values(wallMats), ceilMat]) { const p = new THREE.MeshLambertMaterial({ color: m.color, emissive: m.emissive }); plain.set(m, p); plain.set(p, m); }
+    scene.traverse(o => { const p = o.isMesh && plain.get(o.material); if (p && p.isMeshLambertMaterial === on) o.material = p; });
+    renderer.shadowMap.needsUpdate = true; W.applyNight(night.k);
+  };
+  nightParts.push(k => { if (W.headsetOn) scene.environmentIntensity += lerp(VR_LIGHT.env, VR_LIGHT.envEve, k); });
   W.lowQuality = () => { for (const sp of spots) sp.castShadow = false; renderer.shadowMap.needsUpdate = true; };
   let spotHall = hallAt(W.spawn.x, W.spawn.z), spotNext = null, spotFade = 0;
   aimSpots(spotHall);
   W.animated.push(dt => {
     const h = hallAt(player.pos.x, player.pos.z);
-    if (h && h.room !== W.here) showRooms(h.room);
+    if (h && h.room !== W.here) W.here = h.room;
+    showInView();
     if (h && h !== spotHall && !spotNext) spotNext = h;
     if (spotNext) { spotFade -= dt * 4.5; if (spotFade <= 0) { spotFade = 0; spotHall = hallAt(player.pos.x, player.pos.z) || spotNext; spotNext = null; aimSpots(spotHall); if (lampsNear) pickLamps(); } }
     else if (spotFade < 1) spotFade = Math.min(1, spotFade + dt * 2.6);
@@ -2755,7 +2825,7 @@ function buildGallery() {
   const brass = M.std(BRASS, { metalness: 0.9, roughness: 0.28 }), marbleMat = M.std('#ffffff', { roughness: 0.35 });
   const ceilMat = M.std('#ffffff', { roughness: 1, emissive: '#fff4f2', emissiveIntensity: 0.2 });
   const skyMat = M.basic('#ffffff', { toneMapped: false, transparent: true }), starMat = M.basic('#ffffff', { map: nightSkyTexture(), toneMapped: false });
-  nightParts.push(k => { skyMat.opacity = 1 - k; ceilMat.emissiveIntensity = lerp(0.5, 0.015, k); for (const c in wallMats) wallMats[c].emissiveIntensity = lerp(0.3, 0.015, k); });   // the daylight in the skylights fades and the stars behind it show
+  nightParts.push(k => { skyMat.opacity = 1 - k; ceilMat.emissiveIntensity = lerp(0.5, 0.015, k); for (const c in wallMats) wallMats[c].emissiveIntensity = lerp(0.3, 0.015, k); for (const [m, p] of plain) if (p.isMeshLambertMaterial) p.emissiveIntensity = m.emissiveIntensity + (m === ceilMat ? lerp(VR_LIGHT.ceil, VR_LIGHT.ceilEve, k) : lerp(VR_LIGHT.wall, VR_LIGHT.wallEve, k)); });   // the daylight in the skylights fades and the stars behind it show
   const glassMat = new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.05, roughness: 0.03, metalness: 0.2 });
 
   const floorMat = M.std('#ffffff', { map: floorTex, roughness: 0.34, emissive: '#ffffff', emissiveMap: floorTex, emissiveIntensity: 0.12 }); nightParts.push(k => { floorMat.emissiveIntensity = lerp(0.12, 0, k); });   // one light oak floor in every room
@@ -2854,14 +2924,16 @@ function buildGallery() {
   for (const room of ROOMS) inRoom(room.id, () => {
     const mine = WORKS.filter(w => w.room === room.id && w.hung); if (!mine.length) return;
     const pics = new Batch(), frames = new Batch(), shades = new Batch(), rounds = new Batch(), plates = new Batch();
-    const CW = 512, CH = 60, cols = 4, [tc, tctx] = makeCanvas(CW * cols, CH * Math.ceil(mine.length / cols)), titleTex = canvasTexture(tc), LH = 0.115;
+    const CH = scheme === 'touch' && !HEADSET ? 60 : 120, LH = 0.115, SW = CH > 60 ? 4096 : 2048, cells = []; let px = 0, py = 0;
+    for (const { size: [w], frameW } of mine) { const cw = Math.ceil(Math.min(0.98, Math.max(0.3, w + 2 * frameW + 0.06)) / LH * CH); if (px + cw > SW) { px = 0; py += CH; } cells.push([px, py, cw]); px += cw; }
+    const [tc, tctx] = makeCanvas(SW, py + CH), titleTex = canvasTexture(tc);
     mine.forEach((work, i) => {
       const A = wallAnchor(room, work.wall, work.at, work.y), [w, h] = work.size, b = work.frameW, D = b + 0.016, uv = work.uv || [0, 0, 1, 1]; for (const B of [pics, frames, shades, rounds, plates]) B.wall(A);
       if (work.round) { pics.disc(w / 2 + 0.002, 0.012, uv); frames.ring(w / 2, b, D); const r = w / 2 + b + 0.1; rounds.quad(-r + 0.02, -r - 0.05, r + 0.02, r - 0.05, 0.004); }
       else { pics.quad(-w / 2, -h / 2, w / 2, h / 2, 0.012, uv); frames.frame(w, h, b, D); shades.shadow(w + 2 * b, h + 2 * b); }
       // the title: black, straight on the wall under the frame
-      const cx = (i % cols) * CW, cy = Math.floor(i / cols) * CH, LW = LH * CW / CH, y = -h / 2 - b - 0.075, space = Math.max(0.3, w + 2 * b + 0.06) / LW * CW;
-      work.drawPlate = () => { drawTitle(tctx, work.title, cx, cy, CW, CH, space); titleTex.needsUpdate = true; }; work.drawPlate();
+      const [cx, cy, CW] = cells[i], LW = LH * CW / CH, y = -h / 2 - b - 0.075;
+      work.drawPlate = () => { drawTitle(tctx, work.title, cx, cy, CW, CH, CW); titleTex.needsUpdate = true; }; work.drawPlate();
       plates.quad(-LW / 2, y - LH / 2, LW / 2, y + LH / 2, 0.006, [cx / tc.width, 1 - (cy + CH) / tc.height, (cx + CW) / tc.width, 1 - cy / tc.height]);
       const item = register(work, A, room); work.anchor = A; streams.push({ work, item, room, mesh: null, state: 0 });
     });
@@ -2873,24 +2945,35 @@ function buildGallery() {
 
   // 2. The sharp photos. Only the works around the visitor are loaded large; what is far away makes room again.
   if (CAN_LOAD_IMAGES) {
-    const BUDGET = (PHONE ? 70 : 190) * 1e6, bytes = w => { const p = (SHEETS.works[w.id] || {}).px || [1000, 1000]; return p[0] * p[1] * 5.4; }, ready = []; let busy = 0, wait = 0;
+    const BUDGET = (HEADSET ? 160 : PHONE ? 70 : 190) * 1e6, bytes = w => { const p = (SHEETS.works[w.id] || {}).px || [1000, 1000]; return p[0] * p[1] * 5.4; }, ready = []; let busy = 0, wait = 0;
     const drop = s => { if (!s.mesh) return; s.mesh.parent?.remove(s.mesh); pictureMats.delete(s.mesh.material); s.mesh.material.map?.dispose(); s.mesh.material.dispose(); s.mesh.geometry.dispose(); s.mesh = null; s.state = 0; };
     const load = s => {
       s.state = 1; busy++;
-      loader.load(s.work.image, tex => { busy--; ready.push([s, tex]); }, undefined, () => { busy--; s.state = 3; });
+      if (BESIDE) fetch((EMBEDDED && EMBEDDED[s.work.image]) || s.work.image).then(r => (r.ok ? r.blob() : Promise.reject())).then(b => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then(im => { busy--; ready.push([s, null, im]); }).catch(() => { busy--; s.state = 3; });
+      else loader.load(s.work.image, tex => { busy--; ready.push([s, tex]); }, undefined, () => { busy--; s.state = 3; });
+    };
+    const BESIDE = typeof createImageBitmap === 'function' && /Chrome\//.test(navigator.userAgent), STRIP = PHONE ? 220e3 : 900e3, box = new THREE.Box2(), corner = new THREE.Vector2(); let copying = null;
+    const copyStrip = () => {   // a piece of the photo per picture; a whole photo at once makes the view stutter
+      const c = copying, { im, tex } = c, y = c.y, y1 = Math.min(im.height, y + Math.max(16, Math.floor(STRIP / im.width)));
+      box.min.set(0, y); box.max.set(im.width, y1); tex.generateMipmaps = y1 === im.height; renderer.copyTextureToTexture(tex, tex, box, corner.set(0, y)); c.y = y1;
+      if (y1 < im.height) return; copying = null; im.close(); hang(c.s, tex);
+    };
+    const hang = (s, tex) => {
+      const B = new Batch().wall(s.work.anchor), [w, h] = s.work.size; if (s.work.round) B.disc(w / 2 + 0.002, 0.0135, [0, 0, 1, 1]); else B.quad(-w / 2, -h / 2, w / 2, h / 2, 0.0135);
+      const mat = picture(tex); mat.color.setScalar(lerp(DAY, EVE, night.k)); s.mesh = B.mesh(mat); s.mesh.userData.spare = true; s.state = 2; groups[s.room.id].add(s.mesh);
     };
     W.animated.push(dt => {
-      if (ready.length) {   // one per frame, so walking stays smooth
-        const [s, tex] = ready.shift(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; renderer.initTexture(tex);
-        const B = new Batch().wall(s.work.anchor), [w, h] = s.work.size; if (s.work.round) B.disc(w / 2 + 0.002, 0.0135, [0, 0, 1, 1]); else B.quad(-w / 2, -h / 2, w / 2, h / 2, 0.0135);
-        const mat = picture(tex); mat.color.setScalar(lerp(DAY, EVE, night.k)); s.mesh = B.mesh(mat); s.state = 2; groups[s.room.id].add(s.mesh);
+      if (copying) copyStrip(); else if (ready.length) {   // one at a time, so walking stays smooth
+        const [s, whole, im] = ready.shift(), tex = whole || new THREE.Texture(im); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+        if (im) { tex.flipY = false; tex.source.dataReady = false; tex.needsUpdate = true; copying = { s, tex, im, y: 0 }; }   // first only the space for it
+        renderer.initTexture(tex); if (!im) hang(s, tex);
       }
       if ((wait -= dt) > 0) return; wait = 0.3;
       const near = W.roomsSeen(), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), list = [];
       for (const s of streams) {
         if (s.state === 3) continue;
         const dx = s.item.pos.x - player.pos.x, dz = s.item.pos.z - player.pos.z, d = Math.hypot(dx, dz, s.item.pos.y - 1.6), facing = (player.pos.x - s.item.pos.x) * s.item.normal.x + (player.pos.z - s.item.pos.z) * s.item.normal.z;
-        s.score = near.has(s.room) && facing > 0 ? d / Math.sqrt(Math.max(...s.work.size)) * (dx * fx + dz * fz > 0 ? 1 : 1.9) * (s.room === W.here ? 1 : 1.8) : 1e9; if (s.score < 13) list.push(s);
+        s.score = near.has(s.room) && facing > 0 ? d / Math.sqrt(Math.max(...s.work.size)) * (W.headsetOn || dx * fx + dz * fz > 0 ? 1 : 1.9) * (s.room === W.here ? 1 : 1.8) : 1e9; if (s.score < 13) list.push(s);
       }
       list.sort((a, b) => a.score - b.score); let used = 0; const want = new Set();
       for (const s of list) { used += bytes(s.work); if (used > BUDGET) break; want.add(s); }
@@ -2929,7 +3012,7 @@ function buildGallery() {
       item.enterLabel = work.portal ? 'Stap in het schilderij' : 'Begin het spel';
       item.info.extra = work.portal ? '★ Dit schilderij is een poort. Druk nog een keer op E om erin te stappen!' : '★ Dit werk is een spel. Druk nog een keer op E om te beginnen!';
       // a pulsing glow and a sign, so nobody misses it
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5 + 0.5, h * 1.5 + 0.5), M.basic('#ff5fae', { map: glowTex, transparent: true, depthWrite: false, toneMapped: false })); glow.position.z = 0.003; g.add(glow);
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5 + 0.5, h * 1.5 + 0.5), M.basic('#ff5fae', { map: glowTex, transparent: true, depthWrite: false, toneMapped: false })); glow.position.z = 0.003; glow.userData.glow = true; g.add(glow);
       const sign = textPlane(work.portal ? '★ Stap in dit schilderij ★' : SIGNS[work.game], w > 2 ? 2.6 : w < 1.3 ? 1.3 : 1.6, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.15, px: 768 });
       const sy = h / 2 + b + (w > 2 ? 0.3 : 0.2); sign.position.set(0, sy, 0.05); g.add(sign);
       W.animated.push((dt, t) => { if (W.here !== room) return; glow.material.opacity = 0.6 + 0.4 * Math.sin(t * 2.4 + index); sign.position.y = sy + Math.sin(t * 2 + index) * 0.02; });
@@ -3691,7 +3774,7 @@ function buildOutsideWorld() {
   for (let i = 0; i < 8; i++) {
     const g = new THREE.Group(); g.position.set(-200 + rnd() * 380, 72 + rnd() * 40, -190 + rnd() * 380);
     for (let k = 0; k < 4; k++) { const b = ball(1, cloudMat, (k - 1.5) * 9 + rnd() * 4, rnd() * 3, rnd() * 6); b.scale.set(9 + rnd() * 6, 3.5 + rnd() * 2, 6 + rnd() * 3); g.add(b); }
-    add(g); clouds.push(g);
+    g.userData.live = true; add(g); clouds.push(g);
   }
   const seaMat = M.std('#3c9fba', { roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.9 });
   const sea = add(new THREE.Mesh(new THREE.PlaneGeometry(320, 520), seaMat)); sea.rotation.x = -Math.PI / 2; sea.position.set(SEA - 158, 0, 0);
@@ -3703,7 +3786,7 @@ function buildOutsideWorld() {
     const g = new THREE.Group(), m = turbineMat, rotor = new THREE.Group(); g.position.set(-270 - (i % 2) * 22, 0, -110 + i * 55); add(g);
     g.add(cyl(0.35, 0.5, 22, m, 0, 11, 0, false, 8)); rotor.position.set(1, 22, 0); g.add(rotor);
     for (let k = 0; k < 3; k++) { const arm = new THREE.Group(); arm.rotation.x = k * TAU / 3; arm.add(box(0.3, 9, 0.55, m, 0, 4.5, 0)); rotor.add(arm); }
-    rotor.userData.ph = i * 1.3; turbines.push(rotor);
+    rotor.userData.ph = i * 1.3; rotor.userData.live = true; turbines.push(rotor);
   }
   const gulls = [0, 1, 2, 3].map(() => {
     const g = new THREE.Group(), m = M.basic('#ffffff', { side: THREE.DoubleSide });
@@ -3897,7 +3980,8 @@ function buildOutsideWorld() {
 
   /* ---- the visitor's own Art Stone: carried in the hand until it is laid down somewhere ---- */
   const own = worlds.gallery.userStone, mine = add(new THREE.Mesh(own.geometry, own.material)), hand = add(new THREE.Mesh(own.geometry, own.material));
-  mine.scale.set(0.17, 0.052, 0.13); hand.scale.set(0.075, 0.024, 0.057); mine.visible = hand.visible = false;
+  mine.scale.set(0.17, 0.052, 0.13); hand.scale.set(0.075, 0.024, 0.057); mine.visible = hand.visible = false; for (const o of [mine, hand, sea, orb, ...foam, ...gulls, ...others.map(s => s.glint)]) o.userData.live = true;
+  fuse(scene);
   let spot = store.get('stoneSpot', null);
   const drop = { pos: new THREE.Vector3(0, -99, 0), normal: null, range: 4.4, label: 'Leg je Art Stone hier neer' };
   const pickUp = { pos: new THREE.Vector3(0, -99, 0), normal: null, range: 2.7, label: 'Raap je Art Stone weer op' };
@@ -4015,7 +4099,7 @@ function buildMarketWorld() {
   const tri = new THREE.Shape(); tri.moveTo(-0.16, 0); tri.lineTo(0.16, 0); tri.lineTo(0, -0.36); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
   const bike = add(makeBike('#1FB5AC', 3)); bike.position.set(-2.6, 0, 6.15); bike.rotation.x = 0.1; solid(-2.6, 6.2, 0.8, 0.3);
   W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); scene.environmentIntensity = lerp(0.5, 0.15, k); dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); glass.emissiveIntensity = k * 1.2; };
-  W.update = () => {}; return W;
+  fuse(scene); W.update = () => {}; return W;
 }
 
 /* ---- Moving between worlds ---- */
@@ -4707,9 +4791,9 @@ $('#titlesBtn').onclick = () => openTitles();
    with bare hands) to go somewhere or to read about a work; the left stick walks, the right stick turns in steps.
    The menus of the page cannot be seen in a headset, so messages and the information panel become boards in the room.
    ========================================================================================= */
-Object.assign(vr, (() => {
+Object.defineProperties(vr, Object.getOwnPropertyDescriptors((() => {
   const gear = new THREE.Group(), rig = { x: 0, y: 0, z: 0, yaw: 0 }, hands = [], UP = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _d = new THREE.Vector3();
-  let session = null, base = null, pending = null, seat = null, frames = 0, main = 1, snapped = false, dark = 1, darkGoal = 0, after = null, pressed = false, slow = 0, plainLight = false, hoverAtTime = 0, boardItem = null, sayLeft = 0;
+  let session = null, base = null, pending = null, seat = null, frames = 0, main = 1, snapped = false, dark = 1, darkGoal = 0, after = null, pressed = false, hoverAtTime = 0, job = null, ready = new Set(), lastTime = 0, edge = 0, seenPics = 0, latePics = 0, total = 0, totalLate = 0, scale = 1.25, boardItem = null, sayLeft = 0;
   const headYaw = () => _e.setFromQuaternion(camera.quaternion, 'YXZ').y;
   const settle = () => {   // tells the headset where its floor lies in the gallery
     _q.setFromAxisAngle(UP, -rig.yaw); _p.set(-rig.x, -rig.y, -rig.z).applyQuaternion(_q);
@@ -4733,7 +4817,7 @@ Object.assign(vr, (() => {
     for (const [l, size, weight, color, ly] of laid) { ctx.font = `${weight} ${size}px Fredoka, sans-serif`; ctx.fillStyle = color; ctx.fillText(l, centre ? W / 2 : pad, top + ly); } b.tex.needsUpdate = true;
   };
   const note = board(0.95, 0.36, 1024), card = board(0.62, 0.62, 1024);
-  const say = (msg, ms = 3200) => { paint(note, [[msg, 42, 500, '#ffffff', 0]], { bg: 'rgba(58,33,64,.92)', pad: 40, centre: true }); if (!note.mesh.visible) note.mesh.userData.fresh = true; note.mesh.visible = true; sayLeft = Math.max(ms, 1600 + String(msg).length * 45) / 1000; };
+  const say = (msg, ms = 3200) => { paint(note, [[msg, 42, 500, '#ffffff', 0]], { bg: 'rgba(58,33,64,.92)', pad: 40, centre: true }); if (!note.mesh.visible) note.mesh.userData.fresh = true; note.mesh.visible = true; note.mesh.renderOrder = 1001; sayLeft = Math.max(ms, 1600 + String(msg).length * 45) / 1000; };
   const show = it => {   // the information about a work, next to the work
     boardItem = it; card.mesh.visible = !!it; if (!it) return;
     const extra = (it.info.extra || '').replace(/Druk nog een keer op E/g, 'Wijs het nog een keer aan en druk');
@@ -4756,7 +4840,7 @@ Object.assign(vr, (() => {
     h.c.updateWorldMatrix(true, false); _p.setFromMatrixPosition(h.c.matrixWorld); _d.set(0, 0, -1).transformDirection(h.c.matrixWorld); raycaster.set(_p, _d); raycaster.far = 60; h.hit = pickRay(); h.len = h.hit ? h.hit.point.distanceTo(_p) : 8; return h.hit;
   };
   const press = h => {
-    if (!vr.on || mode !== 'play' || transitioning || after || pending) return;
+    if (!vr.on || job || mode !== 'play' || transitioning || after || pending) return;
     const hit = aim(h); if (!hit) return; h.source?.gamepad?.hapticActuators?.[0]?.pulse?.(0.35, 40); clickHit(hit);
   };
   const jump = (x, z, face, then) => {   // a short blink instead of gliding: that keeps the stomach calm
@@ -4764,12 +4848,30 @@ Object.assign(vr, (() => {
     after = () => { const px = player.pos.x, pz = player.pos.z; player.pos.x = x; player.pos.z = z; world.constrain(player.pos, px, pz); player.vel.set(0, 0, 0); pending = { x: player.pos.x, z: player.pos.z, yaw: face, then }; darkGoal = 0; };
   };
 
-  const step = dt => {
-    renderer.xr.updateCamera(camera); frames++;
+  // Behind the dark veil everything of this world gets ready: programs, pictures and shapes. Otherwise each would cause a small stop the first time you see it.
+  function* prepare() {
+    const W = world, S = W.scene, t0 = performance.now(), late = () => performance.now() - t0 > 12000; let done = false;
+    for (let calm = 0; calm < 4 && !late();) { calm = loading.tmLoaded >= loading.tmTotal && loading.imgDone >= loading.imgTotal ? calm + 1 : 0; yield; }
+    renderer.compileAsync(S, camera).catch(() => {}).then(() => { done = true; }); while (!done && !late()) yield;
+    const pics = new Set(), hidden = [], free = []; for (const c of S.children) if (c !== gear) c.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap']) if (m[k]?.image && m[k].version) pics.add(m[k]); });
+    for (const tex of pics) { const t = performance.now(); renderer.initTexture(tex); if (performance.now() - t > 2) yield; }
+    W.everything = true; for (const c of S.children) if (c !== gear) c.traverse(o => { if (o.isLight) return; if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { free.push(o); o.frustumCulled = false; } });
+    renderer.shadowMap.needsUpdate = true; yield;   // one picture with everything in it, still behind the veil
+    W.everything = false; for (const o of hidden) o.visible = false; for (const o of free) o.frustumCulled = true; yield;
+  }
+  // Keeps the pictures on time: when too many come late, the edges of the view may become softer. The middle always stays sharp.
+  const EDGES = [0, 0.35, 0.7, 1], pace = gap => {
+    if (job || dark > 0.01 || gap > 0.5) return; const beat = 1 / (session?.frameRate || 72); seenPics++; total++; if (gap > beat * 1.5) { latePics++; totalLate++; } if (seenPics < 150) return;
+    if (latePics / seenPics > 0.12 && edge < EDGES.length - 1) renderer.xr.setFoveation(EDGES[++edge]); seenPics = latePics = 0;
+  };
+
+  const step = (dt, gap) => {
+    renderer.xr.updateCamera(camera); frames++; pace(gap);
     if (gear.parent !== world.scene) world.scene.add(gear);
     if (frames < 6) return;                                                       // the headset needs a moment to find the floor
     if (seat === null) seat = camera.position.y < 1.35 ? 1.6 - camera.position.y : 0;   // someone in a chair sees the gallery from standing height
-    dark += clamp(darkGoal - dark, -dt * 5, dt * 8); veil.material.opacity = dark; veil.visible = dark > 0.01; veil.position.copy(camera.position);
+    if (!job && !pending && !after && !ready.has(world)) { ready.add(world); job = prepare(); } if (job && job.next().done) job = null;
+    dark += clamp((job ? 1 : darkGoal) - dark, -dt * 5, dt * 8); veil.material.opacity = dark; veil.visible = dark > 0.01; veil.position.copy(camera.position);
     if (after && dark > 0.98) { const f = after; after = null; f(); }
     if (pending) {
       const p = pending; pending = null; if (p.yaw !== null) turn(angleDiff(p.yaw, headYaw())); rig.x += p.x - camera.position.x; rig.z += p.z - camera.position.z;
@@ -4781,15 +4883,13 @@ Object.assign(vr, (() => {
       const pad = source?.gamepad; if (!pad) continue; const ax = pad.axes[2] ?? pad.axes[0] ?? 0, ay = pad.axes[3] ?? pad.axes[1] ?? 0;
       if (source.handedness === 'right') side = ax; else { mx = ax; my = ay; } back = back || !!pad.buttons[5]?.pressed;
     }
-    const free = !transitioning && !after; touch.move.x = free && Math.abs(mx) > 0.15 ? mx * 0.6 : 0; touch.move.y = free && Math.abs(my) > 0.15 ? -my * 0.6 : 0;
+    const free = !transitioning && !after && !job; touch.move.x = free && Math.abs(mx) > 0.15 ? mx * 0.6 : 0; touch.move.y = free && Math.abs(my) > 0.15 ? -my * 0.6 : 0;
     if (free) updatePlayer(dt);
     let moved = Math.abs(player.pos.x - camera.position.x) + Math.abs(player.pos.z - camera.position.z) > 1e-5; rig.x += player.pos.x - camera.position.x; rig.z += player.pos.z - camera.position.z; camera.position.x = player.pos.x; camera.position.z = player.pos.z;
     if (Math.abs(side) < 0.4) snapped = false; else if (Math.abs(side) > 0.7 && !snapped && free) { snapped = true; turn(-Math.sign(side) * Math.PI / 6); moved = true; }
     player.ground += ((world.heightAt ? world.heightAt(player.pos.x, player.pos.z) : 0) - player.ground) * Math.min(1, dt * 10); const y = player.ground + player.jump + seat; if (Math.abs(y - rig.y) > 1e-4) { rig.y = y; moved = true; }
     if (moved) settle();
     if (back && !pressed && free) goHome(); pressed = back;
-
-    if (!plainLight && world.id === 'gallery') { slow = dt > 0.0185 ? slow + dt : Math.max(0, slow - dt * 2); if (slow > 4) { plainLight = true; world.noSpots(); } }   // below about 54 pictures a second for a while: simpler light
 
     // the beam of the hand that was used last; looking for what it touches costs time, so not every frame
     const now = performance.now(); hands.forEach((h, i) => { h.beam.visible = !!h.source && i === main; });
@@ -4799,7 +4899,7 @@ Object.assign(vr, (() => {
       const { point, normal, item } = h.hit, floor = !item && normal && normal.y > 0.5; _d.copy(normal || UP); spot.position.copy(point).addScaledVector(_d, 0.015); spot.quaternion.setFromUnitVectors(_p.set(0, 0, 1), _d); spot.scale.setScalar(floor ? 1 : 0.22);
     }
     if (note.mesh.visible) {   // messages float along, calmly, a little below the line of sight
-      sayLeft -= dt; note.mat.opacity = clamp(sayLeft * 3, 0, 1); if (sayLeft <= 0) note.mesh.visible = false;
+      if (!job) sayLeft -= dt; note.mat.opacity = clamp(sayLeft * 3, 0, 1); if (sayLeft <= 0) note.mesh.visible = false;
       const a = player.yaw; _p.set(camera.position.x - Math.sin(a) * 1.5, camera.position.y - 0.42, camera.position.z - Math.cos(a) * 1.5); const n = note.mesh; n.position.lerp(_p, n.userData.fresh ? 1 : Math.min(1, dt * 4)); n.userData.fresh = false; n.lookAt(camera.position);
     }
   };
@@ -4809,25 +4909,32 @@ Object.assign(vr, (() => {
     try {
       session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'layers'] });
       renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType(session.enabledFeatures && !session.enabledFeatures.includes('local-floor') ? 'local' : 'local-floor');
-      session.addEventListener('end', stop); await renderer.xr.setSession(session); renderer.xr.setFoveation(1);
+      session.addEventListener('end', stop); scale = store.get('vrScale', 1.25); renderer.xr.setFramebufferScaleFactor(scale); await renderer.xr.setSession(session); edge = 0; renderer.xr.setFoveation(0);
+      if (session.supportedFrameRates?.includes(72)) session.updateTargetFrameRate(72).catch(() => {});   // calm and steady is nicer than 90 with gaps
       base = renderer.xr.getReferenceSpace(); audio.init(); track('vr', 'Galerij in VR bekeken');
       if (firstStart) { firstStart = false; player.yaw = world.spawn.yaw; }
-      setMode('play'); closePanel(); worlds.gallery.lowQuality(); worlds.gallery.fewLamps(true); Object.assign(rig, { x: 0, y: 0, z: 0, yaw: 0 }); frames = 0; seat = null; dark = 1; darkGoal = 0; after = null; pending = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; vr.on = true;
+      setMode('play'); closePanel(); worlds.gallery.headset(true); ready.clear(); job = null; lastTime = seenPics = latePics = total = totalLate = 0; Object.assign(rig, { x: 0, y: 0, z: 0, yaw: 0 }); frames = 0; seat = null; dark = 1; darkGoal = 0; after = null; pending = { x: player.pos.x, z: player.pos.z, yaw: player.yaw }; vr.on = true;
       say('Welkom! Wijs naar de vloer en druk op de trekker om daarheen te gaan. Wijs een schilderij aan om er meer over te lezen. Knop B = terug.', 11000);
     } catch (e) { console.warn('VR', e); const s = session; session = null; s?.end?.().catch(() => {}); toast('De bril kon niet starten. Staat hij aan en is hij verbonden? Probeer het dan nog een keer.', 5000); }
   };
   const stop = () => {   // the headset is off: the page goes on where the visitor was
-    vr.on = false; session = null; renderer.xr.setReferenceSpace(null); renderer.xr.enabled = false; gear.removeFromParent(); worlds.gallery.fewLamps(false); show(null); note.mesh.visible = false; touch.move.x = touch.move.y = 0;
+    vr.on = false; session = null; renderer.xr.setReferenceSpace(null); renderer.xr.enabled = false; gear.removeFromParent(); worlds.gallery.headset(false); worlds.gallery.everything = false; job = null; show(null);
+    if (total > 600) {   // what the headset managed: for the next visit, and to read in the menu
+      if (edge === EDGES.length - 1 && scale > 1) store.set('vrScale', Math.max(1, scale - 0.125));
+      $('#vrReport').textContent = `Meting van de bril: ${(100 - totalLate / total * 100).toFixed(1)}% van de beelden op tijd, scherpte ${scale}, randen ${edge}.`;
+    } note.mesh.visible = false; touch.move.x = touch.move.y = 0;
     camera.scale.setScalar(1); player.pitch = 0; transitioning = false; $('#fade').style.opacity = 0; closePanel(); fitCamera(); setMode('pause');
   };
   const offer = () => navigator.xr?.isSessionSupported?.('immersive-vr').then(ok => { for (const b of document.querySelectorAll('.vrBtn')) b.classList.toggle('hidden', !ok); document.body.classList.toggle('has-vr', !!ok); }).catch(() => {});
   offer(); navigator.xr?.addEventListener?.('devicechange', offer);
   for (const b of document.querySelectorAll('.vrBtn')) b.onclick = start;
   return {
-    gear, rig, hands, step, start, say, show, jump, dark: on => { darkGoal = on ? 1 : 0; }, place: (x, z, yaw) => { pending = { x, z, yaw }; },
+    gear, rig, hands, start, get busy() { return !!job; }, get edge() { return edge; },
+    step: now => { const gap = lastTime ? (now - lastTime) / 1000 : 1 / 72; lastTime = now; step(Math.min(gap, 0.05), gap); return Math.min(gap, 0.05); },   // the headset's own clock: steadier than that of the page
+    say, show, jump, dark: on => { darkGoal = on ? 1 : 0; }, place: (x, z, yaw) => { pending = { x, z, yaw }; },
     touches: p => vr.on && hands.some(h => h.source && _p.setFromMatrixPosition(h.c.matrixWorld).distanceTo(p) < 0.5),   // is a hand at this spot?
   };
-})());
+})()));
 
 /* =========================================================================================
    11. START-UP AND MAIN LOOP
@@ -4868,9 +4975,9 @@ function watchQuality(dt) {
 
 const clock = new THREE.Clock();
 let frameCount = 0;
-function frame() {   // once per picture, for the screen as well as for the headset
-  const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
-  if (vr.on) vr.step(dt); else {
+function frame(now) {   // once per picture, for the screen as well as for the headset
+  const raw = clock.getDelta(), t = clock.elapsedTime; let dt = Math.min(raw, 0.05);
+  if (vr.on) dt = vr.step(now); else {
   watchQuality(raw);
   if (mode === 'play' && !transitioning) updatePlayer(dt);
   else { player.vel.multiplyScalar(0.8); if (firstStart) player.yaw = Math.sin(t * 0.18) * 0.22; }   // slow sway behind the welcome screen
