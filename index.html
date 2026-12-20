@@ -720,9 +720,13 @@ const TEXTS = {
 
 const S = (pre, list) => list.map(n => `${pre}-${String(n).padStart(2, '0')}`), K = list => list.map(n => 'kind-' + String(n).padStart(3, '0'));
 const HANGINGS = [
-  /* Kindertekeningen: four rows, in the order of Angela's own sheet */
-  { room: 'kinder', wall: 'W', from: 0.5, to: 9.5, heading: 'Kindertekeningen', gap: 0.12,
-    rows: [{ h: 0.72, items: K([1, 2, 3, 4, 5, 6, 7]) }, { h: 0.72, items: K([8, 9, 10, 11, 12, 13]) }, { h: 0.72, items: K([14, 15, 16, 17, 18, 19]) }, { h: 0.82, items: K([20, 21, 22, 23, 24, 25]), gap: 0.34 }] },
+  /* Kindertekeningen: from 1964 on, clockwise along the walls, every year together (see "Van 1964 tot nu" in section 7). The years come from Angela. */
+  { room: 'kinder', wall: 'S', from: -16.1, to: -8.9, year: '1964', gap: 0.5, rows: [{ h: 2.15, items: [K([1, 2]), K([3, 4]), K([5, 7])] }] },
+  { room: 'kinder', wall: 'W', from: 4.3, to: 9.6, year: '1965', gap: 0.4, rows: [{ h: 2.15, items: [K([8, 9]), K([10, 11]), K([13, 14])] }] },
+  { room: 'kinder', wall: 'W', from: 0.5, to: 3.6, year: '1966', gap: 0.4, rows: [{ h: 2.15, items: [K([15, 17]), K([18, 19])] }] },
+  { room: 'kinder', wall: 'N', from: -16.2, to: -12.6, year: '1967', gap: 0.22, rows: [{ h: 1.5, items: K([20, 21, 22]) }] },
+  { room: 'kinder', wall: 'N', from: -9.6, to: -6.3, year: '?', gap: 0.4, rows: [{ h: 2.15, items: [K([6, 12]), K([16, 25])] }] },
+  { room: 'kinder', wall: 'E', from: 0.4, to: 3.5, year: '?', gap: 0.4, rows: [{ h: 1.5, items: K([23, 24]) }] },
 
   /* Potloodtekeningen */
   { room: 'potlood', wall: 'W', from: -9.3, to: -0.7, gap: 0.3, rows: [{ h: 1.5, items: S('potlood', [1, 5, 4, 2]) }] },
@@ -775,6 +779,8 @@ const WORKS_FIXED = [
     title: 'Over Angela', label: 'Lees “Over Angela”',
     desc: 'Angela Delsasso maakt kunst waar je blij van wordt: vrolijk en kleurrijk. Ze tekent naar model, schildert neuro-art en abstract, geeft oude spullen een tweede leven en beschildert fietsbellen en stenen.',
     extra: 'Meer zien? Neem aan het einde een visitekaartje mee.' },
+  { id: 'tijdlijn', room: 'kinder', wall: 'S', at: 3.65, size: [1.75, 1.75], y: 1.8, board: 'tijdlijn', category: 'Van 1964 tot nu',
+    title: 'Van 1964 tot nu', desc: 'Loop met de klok mee langs haar kindertekeningen en volg daarna de stippen op de vloer.' },
   { id: 'plan', room: 'entree', wall: 'E', at: 3.3, size: [1.9, 1.5], y: 1.85, board: 'plan', category: 'Plattegrond',
     title: 'Plattegrond', label: 'Bekijk de plattegrond',
     desc: 'Begin links bij de kindertekeningen en loop met de klok mee om de binnenruimte heen. Aan het einde kom je in de interactieve ruimte: daar mag je zelf aan de slag. Klik op het kaartje in beeld om direct ergens heen te lopen.' },
@@ -1412,6 +1418,8 @@ function greyCopy(src) {
 }
 
 /* ---- Info boards (text drawn on a canvas) ---- */
+const TRAIL = ['#cf1a80', '#e0701a', '#12968d', '#7a45c7', '#2f80c0', '#cf1a80'];   // the dots with the years: 1964, 1965, 1966, 1967, 1976, now
+const STIPPEN = ['#f48fbf', '#e0218a', '#ffc928', '#ff8a1f', '#22c1bd', '#8ccf2f', '#8fd3f7', '#8a4fd0'];   // Angela's colours for the dots
 const BOARD = {
   about(ctx, w, h) {
     ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, w, h);
@@ -1422,6 +1430,14 @@ const BOARD = {
     y = wrapText(ctx, 'In haar workshops ontdek je zelf hoe fijn creatief bezig zijn is.', 70, y + 22, w - 140, 54);
     ctx.textAlign = 'center'; ctx.font = '700 76px Caveat, cursive'; rainbowText(ctx, 'Vrolijk en kleurrijk', w / 2, h - 110, ['#ff6b5e', '#ff8f3f', '#1fb5ac', '#e84a8a', '#8e5bd9']);
     ctx.textAlign = 'center'; ctx.fillStyle = '#1fb5ac'; ctx.font = '600 34px Fredoka, sans-serif'; ctx.fillText('Beverwijk · Wijk aan Zee · angeladelsasso.nl', w / 2, h - 46);
+  },
+  tijdlijn(ctx, w, h) {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#151515'; ctx.font = '700 92px Arial, Helvetica, sans-serif'; ctx.fillText('Van 1964 tot nu', w / 2, 150);
+    const years = ['1964', '1965', '1966', '1967', '1976', 'nu'], x0 = 100, x1 = w - 100, y = 300; ctx.fillStyle = FUCHSIA; ctx.fillRect(x0, y - 5, x1 - x0, 10);
+    years.forEach((t, i) => { const x = lerp(x0, x1, i / 5); ctx.fillStyle = TRAIL[i]; ctx.beginPath(); ctx.arc(x, y, 62, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.font = '700 40px Arial, Helvetica, sans-serif'; ctx.fillText(t, x, y + 14); });
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '400 45px Fredoka, sans-serif'; let ty = wrapText(ctx, 'Loop met de klok mee langs de kindertekeningen van Angela. De eerste komen uit 1964.', 80, 455, w - 160, 62);
+    ty = wrapText(ctx, 'Volg daarna de stippen op de vloer: langs de potloodtekeningen, naar haar tweede zelfportret uit 1976 en verder naar nu.', 80, ty + 28, w - 160, 62);
+    const rnd = mulberry32(64); for (let i = 0; i < 26; i++) dot(ctx, 60 + i * (w - 120) / 25, h - 62 + Math.sin(i * 0.8) * 20, 9 + rnd() * 13, STIPPEN[i % STIPPEN.length]);
   },
   plan(ctx, w, h) {   // the same floor plan as the rooms, with the walking route
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3075,6 +3091,35 @@ function buildGallery() {
       if (!work.portal || w > 2) W.stars.push({ x: A.pos.x, z: A.pos.z });
     });
   });
+  /* ---- Van 1964 tot nu: a line with the years along the children's drawings, and a trail of dots on the floor that goes on to 1976 and to now ---- */
+  {
+    // all years and the fuchsia of the line share one picture (4 x 2 squares), so a whole room of them is drawn in one go
+    const [cv, ctx] = makeCanvas(1024, 512); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ['1964', '1965', '1966', '1967', '1976', 'nu'].forEach((t, i) => { const x = i % 4 * 256, y = (i >> 2) * 256; ctx.fillStyle = TRAIL[i]; ctx.fillRect(x, y, 256, 256); ctx.fillStyle = '#ffffff'; fitFont(ctx, t, 190, 104, '700 $px Arial, Helvetica, sans-serif'); ctx.fillText(t, x + 128, y + 134); });
+    ctx.fillStyle = FUCHSIA; ctx.fillRect(512, 256, 512, 256);
+    const years = M.basic('#ffffff', { map: canvasTexture(cv), toneMapped: false });
+    const yearDot = (i, r) => { const g = new THREE.CircleGeometry(r, 40), U = g.attributes.uv; for (let k = 0; k < U.count; k++) U.setXY(k, (i % 4 + U.getX(k)) / 4, (1 - (i >> 2) + U.getY(k)) / 2); return new THREE.Mesh(g, years); };
+    const bar = (...a) => { const m = box(...a.slice(0, 3), years, ...a.slice(3)), U = m.geometry.attributes.uv; for (let k = 0; k < U.count; k++) U.setXY(k, 0.75, 0.25); m.receiveShadow = false; return m; };
+    inRoom('kinder', room => {
+      const y = 3.42, k = 0.026, e = T + 0.008; let n = 0;
+      add(bar(-8.5 - room.x0, k * 2, 0.016, (room.x0 - 8.5) / 2, y, room.z1 - e)); add(bar(0.016, k * 2, 10 - 2 * T, room.x0 + e, y, 5)); add(bar(3.9, k * 2, 0.016, room.x0 + T + 1.95, y, room.z0 + e));
+      for (const H of HANGINGS) if (H.year) {
+        if (H.year === '?') { if (H.wall !== 'N') continue; const A = wallAnchor(room, 'N', H.mid, y), t = textPlane('Jaartal onbekend', 2.2, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.14, px: 1024 }); t.position.copy(A.pos).addScaledVector(A.normal, 0.008); t.rotation.y = A.rotY; add(t); continue; }
+        const A = wallAnchor(room, H.wall, H.mid, y), d = yearDot(n++, 0.33); d.position.copy(A.pos).addScaledVector(A.normal, 0.022); d.rotation.y = A.rotY; add(d);
+      }
+      const A = wallAnchor(room, 'W', 0, 4.25), t = textPlane('Kindertekeningen', 4.4, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.1, px: 2048 }); t.position.copy(A.pos).addScaledVector(A.normal, 0.008); t.rotation.y = A.rotY; add(t);
+    });
+    const self = W.works['zelfportret-1976'].work, sx = roomById('portret').x0 + (roomById('portret').x1 - roomById('portret').x0) / 2 + self.at, way = new THREE.CatmullRomCurve3([[-6.4, 5.0], [-7.2, 7.9], [-9.5, 8.7], [-14.4, 8.6], [-15.1, 7.4], [-15.1, 2.6], [-14.0, 1.7], [-11.6, 1.4], [-11, 0], [-11.1, -5], [-11, -10], [-11.8, -12.4], [-13.6, -14.2], [-16.4, -15.3], [sx + 0.9, -17.8], [sx, -20.3], [sx + 2.2, -20.1], [-10, -19.9], [-6, -20], [-4.6, -20]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+    const rnd = mulberry32(1964), perRoom = {}, big = [[sx, -20.3], [-4.2, -20]], count = Math.round(way.getLength() / 0.4);
+    for (let i = 0; i <= count; i++) {
+      const p = way.getPointAt(i / count), x = p.x + (rnd() - 0.5) * 0.16, z = p.z + (rnd() - 0.5) * 0.16, r = 0.045 + rnd() * rnd() * 0.085; if (big.some(([a, b]) => Math.hypot(a - x, b - z) < 0.56)) continue;
+      const room = roomAt(x, z); if (room) (perRoom[room.id] ||= []).push({ p: [x, 0.007, z], s: [r, 1, r], c: STIPPEN[i % STIPPEN.length] });
+    }
+    const flat = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), paint = M.std('#ffffff', { roughness: 0.5 }); for (const id in perRoom) inRoom(id, () => { const m = instanced(flat, paint, perRoom[id]); m.name = 'trail'; m.userData.spots = perRoom[id].map(s => [s.p[0], s.p[2], s.s[0]]); m.receiveShadow = true; m.renderOrder = 1; add(m); });
+    const onFloor = (id, i, r, x, z, turn, data) => inRoom(id, () => { const d = yearDot(i, r); d.rotation.set(-Math.PI / 2, 0, turn); d.position.set(x, 0.009, z); add(d); addObjectInfo(new THREE.Vector3(x, 0.1, z), null, data, { category: 'Van 1964 tot nu', range: 2.2 }); });
+    onFloor('portret', 4, 0.42, sx, -20.3, 0, { title: '1976', desc: 'Hier hangt haar tweede zelfportret, uit september 1976. Tien jaar eerder maakte ze het eerste. Volg de stippen verder naar nu.' });
+    onFloor('abstract', 5, 0.5, -4.2, -20, -Math.PI / 2, { title: 'Nu', desc: 'Van een blauw huis met een geel dak in 1964 naar het abstracte werk en de neuro-art van nu. Vrolijk en kleurrijk was het toen al.' });
+  }
   for (const H of HANGINGS) if (H.heading) inRoom(H.room, room => {   // the name on the wall, as on Angela's own sheets
     const A = wallAnchor(room, H.wall, H.mid, Math.min(H.top + 0.26, room.h - 0.4)), t = textPlane(H.heading, 4.4, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.1, px: 2048 });
     t.position.copy(A.pos).addScaledVector(A.normal, 0.008); t.rotation.y = A.rotY; add(t);
@@ -3239,13 +3284,13 @@ function buildGallery() {
   /* ---- Children's drawings: a low table with crayons ---- */
   inRoom('kinder', () => {
     bench(-12.4, 5, true);
-    const tx = -8.2, tz = 8.2; add(cyl(0.72, 0.72, 0.05, M.std('#FFE9F3', { roughness: 0.5 }), tx, 0.52, tz, true, 40)); solid(tx, tz, 0.62, 0.62);
+    const tx = -9.0, tz = 6.5; add(cyl(0.72, 0.72, 0.05, M.std('#FFE9F3', { roughness: 0.5 }), tx, 0.52, tz, true, 40)); solid(tx, tz, 0.62, 0.62);
     for (let k = 0; k < 4; k++) add(cyl(0.035, 0.03, 0.5, M.std(BRIGHTS[k * 2 + 1 === 1 ? 2 : k * 2], { roughness: 0.5 }), tx + Math.cos(k * TAU / 4 + 0.8) * 0.5, 0.25, tz + Math.sin(k * TAU / 4 + 0.8) * 0.5, true, 12));
-    for (const [x, z, c] of [[-9.25, 8.0, '#1FB5AC'], [-8.1, 7.1, '#E84A8A'], [-7.2, 8.5, '#8BC34A']]) { add(cyl(0.2, 0.17, 0.32, M.std(c, { roughness: 0.5 }), x, 0.16, z, true)); solid(x, z, 0.17, 0.17); }
+    for (const [x, z, c] of [[-10.05, 6.3, '#1FB5AC'], [-8.9, 5.4, '#E84A8A'], [-8.0, 6.8, '#8BC34A']]) { add(cyl(0.2, 0.17, 0.32, M.std(c, { roughness: 0.5 }), x, 0.16, z, true)); solid(x, z, 0.17, 0.17); }
     [[-0.2, 0.05, 0.3, 'huts'], [0.26, -0.16, -0.5, 'tulips']].forEach(([dx, dz, ry, name], i) => { const [cv, ctx] = makeCanvas(320, 230); ART[name](ctx, 320, 230, mulberry32(40 + i), {}); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), M.std('#ffffff', { map: canvasTexture(cv), roughness: 1 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(tx + dx, 0.548 + i * 0.001, tz + dz); add(p); });
-    { // giant colour pencils along the empty wall
-      const bodies = [], tips = [], points = []; BRIGHTS.forEach((c, i) => { const x = -13.6 + i * 0.52, h = 2.1 + Math.sin(i * 1.9) * 0.45, z = 9.72; bodies.push({ p: [x, h / 2, z], s: [0.16, h, 0.16], c }); tips.push({ p: [x, h + 0.16, z], s: [0.16, 0.32, 0.16], c: '#f0d2a8' }); points.push({ p: [x, h + 0.275, z], s: [0.045, 0.095, 0.045], c }); });
-      const hex = new THREE.CylinderGeometry(1, 1, 1, 6), cone = new THREE.ConeGeometry(1, 1, 6), m = M.std('#ffffff', { roughness: 0.45, flatShading: true }); add(instanced(hex, m, bodies), instanced(cone, m, tips), instanced(cone, m, points)); solid(-11.8, 9.72, 2.0, 0.18);
+    { // giant colour pencils beside the door
+      const bodies = [], tips = [], points = []; BRIGHTS.forEach((c, i) => { const x = -6.33, h = 2.1 + Math.sin(i * 1.9) * 0.45, z = 6.78 + i * 0.42; bodies.push({ p: [x, h / 2, z], s: [0.16, h, 0.16], c }); tips.push({ p: [x, h + 0.16, z], s: [0.16, 0.32, 0.16], c: '#f0d2a8' }); points.push({ p: [x, h + 0.275, z], s: [0.045, 0.095, 0.045], c }); });
+      const hex = new THREE.CylinderGeometry(1, 1, 1, 6), cone = new THREE.ConeGeometry(1, 1, 6), m = M.std('#ffffff', { roughness: 0.45, flatShading: true }); add(instanced(hex, m, bodies), instanced(cone, m, tips), instanced(cone, m, points)); solid(-6.33, 8.25, 0.18, 1.65);
     }
     const crayons = [], rnd = mulberry32(9); for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r = 0.36 + rnd() * 0.26; crayons.push({ p: [tx + Math.cos(a) * r, 0.555, tz + Math.sin(a) * r], r: [Math.PI / 2, 0, rnd() * TAU], c: BRIGHTS[i % 8] }); }
     add(instanced(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 8), M.std('#ffffff', { roughness: 0.6 }), crayons));
