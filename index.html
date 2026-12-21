@@ -36,11 +36,13 @@
   #cardPick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0 0 14px; }
   #cardPick button { padding: 0; aspect-ratio: 1200 / 1790; min-width: 0; border-radius: 5px; border: 0; background-color: #fff; background-size: cover; box-shadow: 0 2px 6px rgba(58,33,64,.3); cursor: pointer; }
   #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of four */
+  #cardPick.mine button:first-child { grid-row: 1; } #cardPick button.mine { grid-area: 2 / 1; }   /* the visitor's own neuro-art comes below it */
+  #cardLook { display: flex; gap: 8px; justify-content: center; margin: 0 0 12px; } #cardLook button { padding: 8px 16px; font-size: 15px; } #cardLook button.on { background: var(--pink); color: #fff; }
   #cardPick button.on { outline: 3px solid var(--pink); outline-offset: 2px; }
   #cardText { width: 100%; margin: 0 0 14px; padding: 11px 16px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--pink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
   @media (max-width: 700px) {
     .card.business { display: block; padding: 16px; } .business .show img, .business .show canvas { height: 40vh; margin-bottom: 12px; } .business h2 { font-size: 22px; margin: 0 0 4px; } #cardHow { font-size: 15px; margin: 0 0 10px; }
-    #cardPick { display: flex; overflow-x: auto; padding: 5px; } #cardPick button { flex: 0 0 48px; }
+    #cardPick { display: flex; overflow-x: auto; padding: 5px; } #cardPick button { flex: 0 0 48px; } #cardPick button:first-child { order: -2; } #cardPick button.mine { order: -1; }
   }
   .card-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0; }
   a.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: var(--pink); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; }
@@ -337,6 +339,7 @@
     <h2>Neem een kaartje mee</h2>
     <p id="cardHow"></p>
     <div id="cardPick"></div>
+    <div id="cardLook" class="hidden"><button data-look="gewoon">Gewone kaart</button> <button data-look="feest">Feestdagenkaart</button></div>
     <input id="cardText" class="hidden" maxlength="90" autocomplete="off" placeholder="Schrijf hier je groet" aria-label="Je groet op de kaart">
     <p class="card-buttons"><a id="cardSave" class="btn primary" download="Visitekaartje Angela Delsasso.jpg">Bewaar het kaartje</a> <button id="cardSend" class="hidden">Versturen</button> <button id="cardDone">Verder kijken</button></p>
     </div>
@@ -3560,7 +3563,7 @@ function buildGallery() {
       }, action() {
         if (document.pointerLockElement) { raycaster.setFromCamera(_ndc.set(0, 0), camera); item.aim(raycaster.intersectObject(stand, true)[0]?.point); } if (item.chosen >= 0) openCard(item.chosen); else W.cardStand.push();   // beside the cards: give the stand a push
       } };
-      W.interactables.push(item, { pos: spot(-0.98, 0, 0.05), normal: A.normal, range: 3.2, reach: 0.5, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length)) });
+      W.interactables.push(item, { pos: spot(-0.98, 0, 0.05), normal: A.normal, range: 3.2, reach: 0.5, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length), true) });
       W.stars.push({ x: A.pos.x + 0.5, z: A.pos.z });
     }
   });
@@ -4781,10 +4784,16 @@ games.lines = work => {
     toolButton(act, 'Verras me met lijnen', surprise);
     toolButton(act, '↶ Stap terug', () => { const u = st.undo.pop(); if (!u) return; bctx.clearRect(0, 0, S, S); bctx.drawImage(u[0], 0, 0); fctx.clearRect(0, 0, S, S); fctx.drawImage(u[1], 0, 0); round(false); });
     toolButton(act, 'Opnieuw beginnen', () => { snapshot(); bctx.clearRect(0, 0, S, S); fctx.clearRect(0, 0, S, S); st.mode = 'draw'; build(); round(false); });
+    const hang = () => {
+      st.run++; roundNet(L.base, L.lines); render(); hangNeuro(work, copyCanvas(cv)); store.set('neuroart', { base: L.base.toDataURL('image/png'), fills: L.fills.toDataURL('image/png') }); track('neuroart-gemaakt', 'Eigen neuroart gemaakt');
+    };
     toolButton(act, 'Klaar! Hang op in de zaal', () => {
-      st.run++; roundNet(L.base, L.lines); render(); hangNeuro(work, copyCanvas(cv)); store.set('neuroart', { base: L.base.toDataURL('image/png'), fills: L.fills.toDataURL('image/png') }); startPlaying();
-      track('neuroart-gemaakt', 'Eigen neuroart gemaakt'); toast('Prachtig! Jouw neuro-art hangt nu in de zaal.', 4500); audio.chord(FANFARE, 0.08, 110);
+      hang(); startPlaying(); toast('Prachtig! Jouw neuro-art hangt nu in de zaal.', 4500); audio.chord(FANFARE, 0.08, 110);
     }, 'primary');
+    toolButton(act, 'Maak er een kaart van', () => {
+      if (!bctx.getImageData(0, 0, S, S).data.some((v, i) => i % 4 === 3 && v > 127)) return toast('Trek eerst een paar lijnen, dan maken we er een kaart van.', 3200);
+      hang(); openCard(MINE); toast('Je werk hangt ook in de zaal.', 3000);
+    });
     toolButton(act, 'Bewaar als plaatje', () => { const pc = copyCanvas(cv); signature(pc.getContext('2d'), S, S); saveCanvas(pc, 'mijn-neuroart'); toast('Het plaatje staat in je map Downloads.', 3400); });
     toolButton(act, 'Sluiten zonder ophangen', () => startPlaying());
     cv.style.cursor = st.mode === 'fill' ? 'cell' : 'crosshair';
@@ -5097,17 +5106,38 @@ function openTitles(focus = null) {
 $('#titlesDone').onclick = () => startPlaying();
 // The cards to take home: Angela's own card, or a postcard of one of eight works with a greeting of the visitor on it.
 const CARDS = [['zwart-06', '#12857d'], ['abstract-09', '#7a45c7'], ['neuro-07', '#cf1a80'], ['zwart-02', '#2873b0'], ['potlood-01', '#c4500f'], ['abstract-02', '#cf1a80'], ['potlood-03', '#7a45c7'], ['abstract-03', '#12857d']];   // four in a row on the sheet
+const MINE = CARDS.length, myNeuro = () => worlds.gallery?.works['mijn-neuroart']?.work.userArt;   // card number MINE = the neuro-art of the visitor
+// The holiday card can be chosen from 15 November until 10 January (or with ?feest behind the address).
+const holidays = (d = new Date()) => { const n = (d.getMonth() + 1) * 100 + d.getDate(); return n >= 1115 || n <= 110 || new URLSearchParams(location.search).has('feest'); };
 const CARD_ROWS = CARDS.length / 4, cardArt = i => IMG + CARDS[i][0] + (CARDS[i][0].startsWith('potlood') ? '.jpg' : '.webp');
-const cards = { now: -1, img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
+const cards = { now: -1, festive: false, img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
 // One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in white.
-function drawPostcard(ctx, i, art, logo, greeting) {
-  const W = 1200, H = 1790, [, color] = CARDS[i], M = 56; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
+function drawPostcard(ctx, i, art, logo, greeting, festive = false) {
+  const W = 1200, H = 1790, color = i === MINE ? FUCHSIA : CARDS[i][1], M = 56; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
   let bottom = 1200; if (art) { const s = Math.min((W - 2 * M) / art.width, 1150 / art.height), w = art.width * s, h = art.height * s; ctx.fillStyle = '#ffffff'; ctx.fillRect((W - w) / 2 - 12, M - 12, w + 24, h + 24); ctx.drawImage(art, (W - w) / 2, M, w, h); bottom = M + h; }
   const lw = 400, lh = logo ? lw * logo.height / logo.width : 0, ly = H - 84 - lh;
   if (logo) { const [cv, c] = makeCanvas(800, Math.round(800 * logo.height / logo.width)); c.drawImage(logo, 0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(cv, (W - lw) / 2, ly, lw, lh); }
-  const text = (greeting || '').trim() || 'Vrolijk en kleurrijk', room = ly - bottom - 60, lines = size => { ctx.font = `700 ${size}px Caveat, cursive`; const out = []; let line = ''; for (const word of text.split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > W - 2 * M - 30) { out.push(line); line = word; } else line = next; } out.push(line); return out; };
+  let foot = ly; if (i === MINE) { foot -= 52; ctx.font = '500 34px Arial, Helvetica, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText('Zelf gemaakt in de galerij van', W / 2, ly - 22); }
+  if (festive) { drawHolidays(ctx, W, H, bottom + 12, ly); bottom += 84; }
+  const text = (greeting || '').trim() || (festive ? 'Fijne feestdagen!' : 'Vrolijk en kleurrijk'), room = foot - bottom - 60, lines = size => { ctx.font = `700 ${size}px Caveat, cursive`; const out = []; let line = ''; for (const word of text.split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > W - 2 * M - 30) { out.push(line); line = word; } else line = next; } out.push(line); return out; };
   let size = 124, L = lines(size); while (size > 40 && (L.length * size * 0.95 > room || L.some(x => ctx.measureText(x).width > W - 2 * M - 30))) L = lines(size -= 4);
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + ly) / 2 - (L.length - 1) * size * 0.95 / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * 0.95)); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + foot) / 2 - (L.length - 1) * size * 0.95 / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * 0.95)); ctx.textBaseline = 'alphabetic';
+}
+// The holiday look: a string of coloured lights below the painting, and snow and stars left and right of the logo.
+function drawHolidays(ctx, W, H, top, ly) {
+  const rnd = mulberry32(2412), sag = x => top + 14 + 46 * Math.pow(Math.sin(x / W * Math.PI * 3), 2); ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(40,16,40,.75)'; ctx.lineWidth = 5; ctx.beginPath(); for (let x = 0; x <= W; x += 10) ctx.lineTo(x, sag(x)); ctx.stroke();
+  const LIGHTS = ['#FFC93C', '#ffffff', '#1FB5AC', '#FF8F3F', '#8BC34A', '#4AA8E0'];
+  for (let k = 0; k < 15; k++) {
+    const x = (k + 0.5) * W / 15, y = sag(x) + 24, c = LIGHTS[k % LIGHTS.length], glow = ctx.createRadialGradient(x, y, 4, x, y, 46); glow.addColorStop(0, 'rgba(255,240,190,.5)'); glow.addColorStop(1, 'rgba(255,240,190,0)'); ctx.fillStyle = glow; ctx.fillRect(x - 46, y - 46, 92, 92);
+    ctx.fillStyle = 'rgba(40,16,40,.9)'; ctx.fillRect(x - 7, y - 24, 14, 12); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y + 4, 13, 18, 0, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(x - 4, y - 2, 3, 6, 0.3, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = ctx.strokeStyle = '#ffffff';
+  for (const [x, y, r] of [[120, ly + 40, 50], [262, H - 78, 30], [W - 120, ly + 20, 40], [W - 230, H - 96, 48], [W - 86, H - 60, 24], [70, H - 62, 22]]) for (let a = 0; a < 6; a++) {
+    const t = a * TAU / 6 + r, c = Math.cos(t), s = Math.sin(t); ctx.globalAlpha = 0.85; ctx.lineWidth = r * 0.11; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + c * r, y + s * r); for (const e of [-0.6, 0.6]) { ctx.moveTo(x + c * r * 0.55, y + s * r * 0.55); ctx.lineTo(x + c * r * 0.55 + Math.cos(t + e) * r * 0.32, y + s * r * 0.55 + Math.sin(t + e) * r * 0.32); } ctx.stroke();
+  }
+  for (let k = 0; k < 46; k++) { const left = k % 2, x = (left ? 0 : W - 330) + rnd() * 330, y = ly - 60 + rnd() * (H - ly + 40); ctx.globalAlpha = 0.35 + rnd() * 0.5; ctx.beginPath(); ctx.arc(x, y, 2 + rnd() * 5, 0, TAU); ctx.fill(); }
+  ctx.restore();
 }
 async function cardSheet() {   // for tools/make_cards.mjs
   await document.fonts.load('700 100px Caveat'); const [cv, ctx] = makeCanvas(1920, Math.round(480 * 1790 / 1200) * CARD_ROWS), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
@@ -5115,15 +5145,21 @@ async function cardSheet() {   // for tools/make_cards.mjs
 }
 async function showCard(i) {
   cards.now = i; const own = i < 0; for (const b of $('#cardPick').children) b.classList.toggle('on', +b.dataset.i === i);
-  $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardHow').textContent = own ? 'Dit is het visitekaartje van Angela. Kies hieronder een ansichtkaart als je liever een schilderij meeneemt.' : 'Schrijf er een groet op en bewaar je kaart. Je mag hem opsturen naar wie je maar wilt.';
-  if (own) return; const [art, logo] = await Promise.all([cards.load(cardArt(i)), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value);
+  $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardLook').classList.toggle('hidden', own || !holidays()); for (const b of $('#cardLook').children) b.classList.toggle('on', (b.dataset.look === 'feest') === cards.festive); $('#cardText').placeholder = cards.festive ? 'Fijne feestdagen!' : 'Schrijf hier je groet';
+  $('#cardHow').textContent = i === MINE ? 'Dit is jouw eigen neuro-art. Schrijf er een groet op en bewaar je kaart.' : own ? 'Dit is het visitekaartje van Angela. Kies hieronder een ansichtkaart als je liever een schilderij meeneemt.' : 'Schrijf er een groet op en bewaar je kaart. Je mag hem opsturen naar wie je maar wilt.';
+  if (own) return; const [art, logo] = await Promise.all([i === MINE ? myNeuro() : cards.load(cardArt(i)), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value, cards.festive);
 }
-function openCard(i = -1) {
+function openCard(i = -1, festive = false) {
+  cards.festive = festive && holidays();
   const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src, pick = $('#cardPick'), sheet = (EMBEDDED && EMBEDDED[IMG + 'kaarten.webp']) || IMG + 'kaarten.webp'; $('#cardImg').src = url; $('#cardSave').href = url;
   if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = `400% ${CARD_ROWS * 100}%`; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / (CARD_ROWS - 1) * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
+  const art = myNeuro(); let own = pick.querySelector('.mine'); pick.classList.toggle('mine', !!art);
+  if (art && !own) { own = document.createElement('button'); own.className = 'mine'; own.dataset.i = MINE; own.title = 'Je eigen neuro-art'; own.setAttribute('aria-label', own.title); own.onclick = () => { audio.note(880, 0.03, 0.2); showCard(MINE); }; pick.appendChild(own); }
+  if (art) { const [cv, c] = makeCanvas(240, 358); c.fillStyle = FUCHSIA; c.fillRect(0, 0, 240, 358); c.fillStyle = '#ffffff'; c.fillRect(9, 9, 222, 222); c.drawImage(art, 12, 12, 216, 216); c.font = '700 44px Caveat, cursive'; c.textAlign = 'center'; c.fillText('Van jou', 120, 308); own.style.backgroundImage = `url("${cv.toDataURL('image/jpeg', 0.85)}")`; }
   closePanel(); overlayId = 'card'; setMode('minigame'); if (vr.on) return; audio.note(880, 0.04, 0.35); showCard(i); $('#cardView .card').scrollTop = 0;
   if (document.pointerLockElement) document.exitPointerLock();
 }
+for (const b of $('#cardLook').children) b.onclick = () => { cards.festive = b.dataset.look === 'feest'; audio.note(988, 0.03, 0.2); showCard(cards.now); };
 $('#cardText').oninput = () => showCard(cards.now);
 $('#cardDone').onclick = () => startPlaying();
 // "Versturen": the phone or tablet asks itself how and to whom (WhatsApp, mail, …). Only there when the device can do it.
