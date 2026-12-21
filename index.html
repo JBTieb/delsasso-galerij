@@ -31,7 +31,17 @@
   #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   .hidden { display: none !important; }
 
-  .business img { display: block; margin: 0 auto 14px; max-width: 100%; max-height: 62vh; border-radius: 10px; box-shadow: 0 6px 22px rgba(58,33,64,.3); }
+  .card.business { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 28px; align-items: center; max-width: 900px; width: calc(100% - 32px); }
+  .business .show img, .business .show canvas { display: block; margin: 0 auto; max-width: 100%; height: min(72vh, 600px); width: auto; border-radius: 8px; box-shadow: 0 6px 22px rgba(58,33,64,.3); }
+  #cardPick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 0 0 14px; }
+  #cardPick button { padding: 0; aspect-ratio: 1200 / 1790; min-width: 0; border-radius: 5px; border: 0; background-color: #fff; background-size: cover; box-shadow: 0 2px 6px rgba(58,33,64,.3); cursor: pointer; }
+  #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of six */
+  #cardPick button.on { outline: 3px solid var(--pink); outline-offset: 2px; }
+  #cardText { width: 100%; margin: 0 0 14px; padding: 11px 16px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--pink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
+  @media (max-width: 700px) {
+    .card.business { display: block; padding: 16px; } .business .show img, .business .show canvas { height: 40vh; margin-bottom: 12px; } .business h2 { font-size: 22px; margin: 0 0 4px; } #cardHow { font-size: 15px; margin: 0 0 10px; }
+    #cardPick { display: flex; overflow-x: auto; padding: 5px; } #cardPick button { flex: 0 0 48px; }
+  }
   .card-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0; }
   a.btn { display: inline-block; padding: 12px 24px; border-radius: 999px; background: var(--pink); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; }
 
@@ -321,9 +331,14 @@
 <!-- ============ The business card ============ -->
 <div id="cardView" class="overlay hidden">
   <div class="card business">
+    <div class="show"><img id="cardImg" alt="Visitekaartje van Angela Delsasso"><canvas id="cardBig" width="1200" height="1790" class="hidden"></canvas></div>
+    <div class="choose">
     <h2>Neem een kaartje mee</h2>
-    <img id="cardImg" alt="Visitekaartje van Angela Delsasso">
+    <p id="cardHow"></p>
+    <div id="cardPick"></div>
+    <input id="cardText" class="hidden" maxlength="90" autocomplete="off" placeholder="Schrijf hier je groet" aria-label="Je groet op de kaart">
     <p class="card-buttons"><a id="cardSave" class="btn primary" download="Visitekaartje Angela Delsasso.jpg">Bewaar het kaartje</a> <button id="cardDone">Verder kijken</button></p>
+    </div>
   </div>
 </div>
 
@@ -470,7 +485,8 @@ const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && 
                   an item is  'id'                      one work
                               ['id', 'id']              works above each other, together as high as the row
                               { col: [ids], w: metres } works above each other, all equally wide
-                              '_'                       an empty place         '|'   a wider gap
+                              '|'                       a wider gap
+     side         two square works above each other that close the wall on the right, together as tall as all rows
      heading      the text above it on the wall   y   the lowest point of the works   gap   space between the frames
 
    Works with a fixed place (boards, games, step-in paintings) are in WORKS_FIXED:
@@ -751,10 +767,10 @@ const HANGINGS = [
     { h: 1.08, items: S('studie', [34, 35, 36, 38, 37, 47]) }, { h: 1.08, items: S('studie', [43, 44, 41, 40, 42, 39, 46]) }, { h: 1.08, items: S('studie', [45, 49, 48, 51, 50, 52, 53]) }] },
 
   /* Abstract, in her order: small cloths in groups of nine, same height (square first), black, other sizes, yupo */
-  { room: 'abstract', wall: 'W', from: -34.4, to: -21.7, gap: 0.06, rows: [
-    { h: 0.9, items: ['doekje-g11', 'doekje-g12', 'doekje-g13', '|', 'doekje-g21', 'doekje-g22', 'doekje-g23', '|', 'doekje-01', 'doekje-02', 'doekje-03', '|', 'doekje-11', 'doekje-13'] },
-    { h: 0.9, items: ['doekje-g14', 'doekje-14', 'doekje-g16', '|', 'doekje-g24', 'doekje-g25', 'doekje-07', '|', 'doekje-04', 'doekje-05', 'doekje-06', '|', 'doekje-15', 'doekje-16'] },
-    { h: 0.9, items: ['doekje-g17', 'doekje-g18', 'doekje-g19', '|', 'doekje-g27', 'doekje-12', 'doekje-g29', '|', 'doekje-08', 'doekje-09', 'doekje-10', '|', 'doekje-17', '_'] }] },
+  { room: 'abstract', wall: 'W', from: -34.4, to: -21.7, gap: 0.06, side: ['doekje-17', 'doekje-15'], rows: [
+    { h: 0.9, items: ['doekje-g11', 'doekje-g12', 'doekje-g13', '|', 'doekje-g21', 'doekje-g22', 'doekje-g23', '|', 'doekje-01', 'doekje-02', 'doekje-03', '|', 'doekje-11'] },
+    { h: 0.9, items: ['doekje-g14', 'doekje-14', 'doekje-g16', '|', 'doekje-g24', 'doekje-g25', 'doekje-07', '|', 'doekje-04', 'doekje-05', 'doekje-06', '|', 'doekje-13'] },
+    { h: 0.9, items: ['doekje-g17', 'doekje-g18', 'doekje-g19', '|', 'doekje-g27', 'doekje-12', 'doekje-g29', '|', 'doekje-08', 'doekje-09', 'doekje-10', '|', 'doekje-16'] }] },
   { room: 'abstract', wall: 'N', from: -5.4, to: 5.4, gap: 0.12, rows: [
     { h: 1.14, items: S('abstract', [40, 2, 42, 3, 4, 5, 6, 7]) }, { h: 1.14, items: S('abstract', [9, 10, 11, 12, 13, 14, 15, 16]) }, { h: 1.14, items: S('abstract', [17, 18, 20, 21, 22, 23, 24, 25]) }] },
   { room: 'abstract', wall: 'E', from: -34.4, to: -21.7, gap: 0.12, rows: [
@@ -1857,9 +1873,10 @@ function pickRay() {   // what the raycaster touches first, and which work or ob
       const dx = hit.point.x - it.pos.x, dy = hit.point.y - it.pos.y, dz = hit.point.z - it.pos.z, [w, h] = it.work.size;
       if (Math.abs(dx * it.normal.x + dz * it.normal.z) > 0.3 || Math.abs(dx * it.normal.z - dz * it.normal.x) > w / 2 + 0.08 || dy > h / 2 + 0.08 || dy < -h / 2 - 0.2) continue;
       reach = 9;
-    } else if (it.normal) reach = 1.1;
+    } else if (it.normal) reach = it.reach || 1.1;
     if (d < reach && d < best) { best = d; item = it; }
   }
+  if (item) item.point = hit.point.clone();
   const normal = hit.ground ? new THREE.Vector3(0, 1, 0) : hit.way ? hit.way : hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
   return { point: hit.point, normal, item };
 }
@@ -2283,7 +2300,9 @@ function layoutWorks() {
   for (const r of ROOMS) r.h = r.h || CONFIG.wallHeight;
   const aspect = id => { const p = (SHEETS.works[id] || {}).px; return p ? p[0] / p[1] : 1; };
   for (const H of HANGINGS) {
-    const room = roomById(H.room), alongX = H.wall === 'N' || H.wall === 'S', plus = H.wall === 'N' || H.wall === 'E', len = H.to - H.from;
+    const room = roomById(H.room), alongX = H.wall === 'N' || H.wall === 'S', plus = H.wall === 'N' || H.wall === 'E', B = frameWidth(1.4), step = 2 * B + LABEL + 0.04, n0 = H.side ? H.rows.length : 0;
+    // `side`: a column of larger works that closes the wall on the right, exactly as tall as all rows together
+    const tallSide = h => ((n0 * h + (n0 - 1) * (2 * frameWidth(h) + LABEL + 0.05) + 2 * frameWidth(h) - 2 * B - (H.side.length - 1) * step) / H.side.length), len = H.to - H.from - (H.side ? tallSide(H.rows[0].h) + 2 * B + H.gap : 0);
     const centre = alongX ? (room.x0 + room.x1) / 2 : (room.z0 + room.z1) / 2;
     const put = (id, u, y, w, h, round = false) => {
       const [title, desc] = TEXTS[id] || [id, ''], uv = (SHEETS.works[id] || {}).uv;
@@ -2293,7 +2312,6 @@ function layoutWorks() {
     const G0 = H.gap ?? 0.15, blocks = (row, h) => row.items.map(it => {
       const b = frameWidth(h), k = h / row.h;
       if (it === '|') return { space: 0.3 };
-      if (it === '_') return { w: h + 2 * b, ids: [] };
       if (typeof it === 'string') return { w: h * aspect(it) + 2 * b, ids: [it], iw: h * aspect(it) };
       const ids = it.col || it, sb = frameWidth(h / ids.length), between = 2 * sb + LABEL + 0.04;
       const iw = it.col ? it.w * k : (h + 2 * b - 2 * sb - (ids.length - 1) * between) / ids.reduce((s, id) => s + 1 / aspect(id), 0);
@@ -2318,6 +2336,7 @@ function layoutWorks() {
       }
       top -= h + 2 * b + LABEL + VG;
     }
+    if (H.side) { const h = tallSide(rows[0].h); let y = H.top - B; for (const id of H.side) { put(id, (len + widest) / 2 + H.gap + B + h / 2, y - h / 2, h, h); y -= h + step; } }
   }
 }
 // The round works in all sizes: the big ones find a free place first, the small ones fill the holes.
@@ -3222,7 +3241,7 @@ function buildGallery() {
       const tw = makeTower(which, 0.00178); tw.position.set(x, 0.12, z); tw.rotation.y = -0.5; add(tw);
       addObjectInfo(new THREE.Vector3(x, 1.35, z), null, { title, desc: which === 'left' ? 'Een toren van bollen, schalen en een kandelaar, in paars, roze, turquoise en appelgroen. Bovenop staat een bol vol uitsteeksels: wie durft hem aan te raken?' : 'Deze toren eindigt in een gouden punt. Kijk goed naar de grote lila bol: die staat vol kleine tekeningen. En wie woont er achter de rode kantelen?' }, { category: 'Torens', label: 'Bekijk de toren', range: 3.2 });
     }
-    bench(4.2, 9.3, false);
+    bench(4.2, 9.3, false); bench(-3.5, 9.3, false); bench(0, 1.2, false);   // beside the front door, under the dunes, and at the window of the courtyard
     { // a chandelier with glowing globes in the colours of the house
       const ch = new THREE.Group(); ch.position.set(0, 0, 5.2); add(ch);
       [[1.45, 4.75, 12], [0.9, 5.2, 8]].forEach(([r, y, n], tier) => {
@@ -3328,7 +3347,7 @@ function buildGallery() {
 
   /* ---- Children's drawings: a low table with crayons ---- */
   inRoom('kinder', () => {
-    bench(-12.4, 5, true);
+    bench(-12.4, 5, true); bench(-12.4, 7.1, false);
     const tx = -9.0, tz = 6.5; add(cyl(0.72, 0.72, 0.05, M.std('#FFE9F3', { roughness: 0.5 }), tx, 0.52, tz, true, 40)); solid(tx, tz, 0.62, 0.62);
     for (let k = 0; k < 4; k++) add(cyl(0.035, 0.03, 0.5, M.std(BRIGHTS[k * 2 + 1 === 1 ? 2 : k * 2], { roughness: 0.5 }), tx + Math.cos(k * TAU / 4 + 0.8) * 0.5, 0.25, tz + Math.sin(k * TAU / 4 + 0.8) * 0.5, true, 12));
     for (const [x, z, c] of [[-10.05, 6.3, '#1FB5AC'], [-8.9, 5.4, '#E84A8A'], [-8.0, 6.8, '#8BC34A']]) { add(cyl(0.2, 0.17, 0.32, M.std(c, { roughness: 0.5 }), x, 0.16, z, true)); solid(x, z, 0.17, 0.17); }
@@ -3343,9 +3362,9 @@ function buildGallery() {
 
   /* ---- Pencil, model and portrait, abstract, neuro-art: a bench to sit on and some green ---- */
   inRoom('potlood', () => { bench(-13.4, -5, true); bench(-7.1, -5, true); });
-  inRoom('portret', () => { bench(-14.6, -16.8, false); });
-  inRoom('abstract', () => { bench(0, -29.2, true); bench(0, -26, true); bench(0, -14.2, true); });
-  inRoom('neuro', () => { bench(15.4, -17.2, false); });
+  inRoom('portret', () => { bench(-14.6, -16.8, false); bench(-18.2, -16.8, true); bench(-11, -16.8, true); });
+  inRoom('abstract', () => { bench(0, -29.2, true); bench(0, -26, true); bench(0, -14.2, true); bench(0, -11.2, false); });
+  inRoom('neuro', () => { bench(15.4, -17.2, false); bench(10.6, -17.2, false); });
   /* ---- The leaf that fell out of its frame: pick it up from the floor and hang it back ---- */
   inRoom('neuro', () => {
     const { work, item } = W.works['neuro-klein-09'], [fw, fh] = work.size, lw = fw * 0.95, spot = new THREE.Vector3(17.7, 0.02, -13.9);
@@ -3405,7 +3424,7 @@ function buildGallery() {
     // a bicycle with one of the bells on its handlebar
     const bike = makeBike('#E84A8A', 6); bike.position.set(17.2, 0, -0.62); bike.rotation.x = 0.1; add(bike); solid(17.2, -0.5, 0.8, 0.32);
     addObjectInfo(new THREE.Vector3(17.2, 1.0, -0.75), null, { title: 'Een fiets met een bel van Angela', desc: 'Daar zijn ze voor gemaakt: op het stuur van deze fiets zit een van de handbeschilderde fietsbellen.', extra: '★ Druk nog een keer op E: trrring!' }, { category: 'Fietsbellen', label: 'Bekijk de fiets', range: 2.8, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-    bench(7.1, -5, true);
+    bench(7.1, -5, true); bench(9.4, -7.4, false);
     { // a glass front: you see the market, and the door stands open
       const { x, z, w, door } = FRONT, g = shopFront(FRONT, { trim: trimMat, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: glassMat, brass }), go = () => enterWorld('markt', { title: 'De markt' }); g.position.set(x - T / 2, 0, z); g.rotation.y = Math.PI / 2; add(g);
       for (const s of [-1, 1]) { const a = z + s * door / 2, b = z + s * w / 2; W.colliders.push({ x0: x - 0.2, x1: x + 0.1, z0: Math.min(a, b), z1: Math.max(a, b) }, { x0: x, x1: x + 1.2, z0: Math.min(a, a + s * 0.2), z1: Math.max(a, a + s * 0.2) }); }
@@ -3425,7 +3444,7 @@ function buildGallery() {
 
   /* ---- Interactive room ---- */
   inRoom('doen', room => {
-    bench(14, 4.35, false);
+    bench(14, 4.35, false); bench(10.6, 7.5, false);
     { // the easel with the visitor's own bicycle bell, and a plinth where that bell comes to lie
       const ex = 20.75, ez = 9.1, rotY = Math.PI * 1.2, eg = new THREE.Group(); eg.position.set(ex, 0, ez); eg.rotation.y = rotY; add(eg);
       for (const s of [-1, 1]) { const leg = box(0.05, 2.0, 0.05, woodMat, s * 0.38, 0.98, 0.05, true); leg.rotation.z = -s * 0.1; leg.rotation.x = -0.12; eg.add(leg); }
@@ -3455,7 +3474,7 @@ function buildGallery() {
       const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 10, 0, TAU, Math.PI / 2, Math.PI / 2), M.std('#E84A8A', { roughness: 0.35, side: THREE.DoubleSide })); bowl.scale.y = 0.34; bowl.position.set(tx, 0.91, tz); bowl.castShadow = true; add(bowl);
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3, r = 0.13 + (i % 2) * 0.05, st = makeStone(300 + i, 0.07); st.position.set(tx + Math.cos(a) * r, 0.86 + (i % 3) * 0.008, tz + Math.sin(a) * r); add(st); }
       // places where a stone can lie: [x, height, z] – on the floor, on a bench, on a window sill, on top of a door or a frame
-      const L = DH + 0.17, SPOTS = [[1.0, 0, 9.5], [-4.5, 0, 9.5], [1.6, 0.62, 0.27], [-16.4, 0, 9.5], [-12.4, 0.56, 4.4], [-15.5, 0, -9.4], [-13.4, 0.56, -5.6], [-6.27, 0.62, -4.2], [-21.4, 0, -10.6], [-14.1, 0.56, -16.8],
+      const L = DH + 0.17, SPOTS = [[1.0, 0, 9.5], [-4.1, 0.56, 9.3], [1.6, 0.62, 0.27], [-16.4, 0, 9.5], [-12.4, 0.56, 4.4], [-15.5, 0, -9.4], [-13.4, 0.56, -5.6], [-6.27, 0.62, -4.2], [-21.4, 0, -10.6], [-14.1, 0.56, -16.8],
         [-5.5, 0, -34.4], [5.5, 0, -12.0], [0, 0.56, -26.5], [-1.6, 0.62, -10.27], [19.4, 0, -21.3], [15.9, 0.56, -17.2], [10.3, 0.89, -0.45], [19.5, 0, -1.8], [7.4, 0, 9.5], [-5.75, L, 5.8], [5.75, L, 4.3], [-11.8, L, -0.25], [12.3, L, -10.25], [12.3, L, 0.25]];
       for (const id of ['potlood-04', 'potlood-07', 'potlood-03']) { const w = W.works[id].work, A = w.anchor; SPOTS.push([A.pos.x + A.normal.x * 0.07, w.y + w.size[1] / 2 + w.frameW, A.pos.z + A.normal.z * 0.07]); }
       const N = 10, stones = [], glintTex = glowTexture('rgba(255,255,255,0.95)'); let count = 0, round = 0;
@@ -3490,15 +3509,28 @@ function buildGallery() {
         { category: 'Art Stones Beverwijk', label: 'Bekijk de vondsten-tafel', range: 2.9, keepPanel: true, enterLabel: 'Laat ze opnieuw reizen',
           enter: () => { if (count < N) return toast(`Je hebt er ${count} van de ${N}. Er liggen er nog ${N - count} verstopt in de galerij.`, 3600); hide(); remember(); audio.chord([783.99, 659.25, 523.25], 0.07, 100); toast('De stenen zijn weer op reis! Ze liggen nu op nieuwe plekken.', 4200); } });
     }
-    { // the business cards, next to the door to the hall: take one home
-      const A = wallAnchor(room, 'W', 2.35, 1.72), g = new THREE.Group(), cw = 0.62, ch = cw * 1790 / 1200; g.position.copy(A.pos); g.rotation.y = A.rotY; add(g);
-      const at0 = { pos: new THREE.Vector3(), rotY: 0, normal: new THREE.Vector3(0, 0, 1) }, fr = new Batch().wall(at0); fr.frame(cw, ch, 0.045, 0.06); g.add(fr.mesh(frameMat)); const sh = new Batch().wall(at0); sh.shadow(cw + 0.09, ch + 0.09); g.add(sh.mesh(shadowMat));
-      const mat = picture(null); if (CAN_LOAD_IMAGES) loader.load(IMG + 'visitekaartje.jpg', tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; mat.map = tex; mat.needsUpdate = true; });
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch), mat); pic.position.z = 0.012; g.add(pic);
-      const sign = textPlane('Neem een kaartje mee', 1.35, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.15, px: 768 }); sign.position.set(0, ch / 2 + 0.2, 0.03); g.add(sign);
-      g.add(box(0.8, 0.035, 0.26, trimMat, 0, -ch / 2 - 0.2, 0.13, true));   // a shelf with three small stacks of cards
-      for (let i = 0; i < 3; i++) { const s = 0.11, stack = box(s, 0.035 + i * 0.008, s * 1790 / 1200, trimMat, -0.24 + i * 0.24, -ch / 2 - 0.16, 0.13), top = new THREE.Mesh(new THREE.PlaneGeometry(s, s * 1790 / 1200), mat); top.rotation.x = -Math.PI / 2; top.position.set(-0.24 + i * 0.24, -ch / 2 - 0.141 + i * 0.004, 0.13); g.add(stack, top); }
-      W.interactables.push({ pos: A.pos.clone().addScaledVector(A.normal, 0.06), normal: A.normal, range: 3.2, label: 'Neem een visitekaartje mee', action: () => openCard() }); W.stars.push({ x: A.pos.x, z: A.pos.z });
+    { // the cards, next to the door to the hall: an oak rack with Angela's own card in the middle and postcards of twelve works around it
+      const A = wallAnchor(room, 'W', 3.1, 1.55), g = new THREE.Group(), at = new THREE.Object3D(); g.position.copy(A.pos); g.rotation.y = A.rotY; add(g);
+      const oak = M.std('#e3bd8b', { roughness: 0.55 }), tray = M.std(FUCHSIA, { roughness: 0.5 }), COLS = [-0.98, -0.64, 0.64, 0.98], ROWS = [0.53, 0.03, -0.47], CW = 0.28, CH = CW * 1790 / 1200, P = [], N = [], T = [], I = [];
+      const lay = (i, w, x, y, z, rx, rz = 0) => {   // postcard i (0..11) of the sheet, w wide, on a thin piece of white card
+        const h = w * 1790 / 1200, k = P.length / 3; at.position.set(x, y, z); at.rotation.set(rx, 0, rz); at.updateMatrix(); const back = box(w + 0.012, h + 0.012, 0.005, trimMat, 0, 0, 0); back.position.set(x, y, z); back.rotation.set(rx, 0, rz); g.add(back);
+        const n = new THREE.Vector3(0, 0, 1).transformDirection(at.matrix), v = new THREE.Vector3(); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((a - 0.5) * w, (b - 0.5) * h, 0.0035).applyMatrix4(at.matrix); P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); T.push((i % 4 + a) / 4, 1 - ((i >> 2) + 1 - b) / 3); } I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+      };
+      const board = new THREE.Mesh(new RoundedBoxGeometry(2.62, 1.78, 0.05, 3, 0.02), oak); board.position.z = 0.03; board.castShadow = true; g.add(board);
+      for (const y of ROWS) for (const s of [-1, 1]) { g.add(box(0.76, 0.028, 0.075, oak, s * 0.81, y - CH / 2 - 0.018, 0.09, true)); g.add(box(0.76, 0.03, 0.01, tray, s * 0.81, y - CH / 2 - 0.022, 0.128)); }
+      CARDS.forEach((c, i) => lay(i, CW, COLS[i % 4], ROWS[i >> 2], 0.088, -0.1));
+      // three colourful little piles on a tray, a bit untidy as if somebody has just taken one
+      g.add(box(0.72, 0.03, 0.34, oak, 0, -0.66, 0.22, true)); g.add(box(0.72, 0.05, 0.012, tray, 0, -0.65, 0.392)); [[1, -0.22], [6, 0], [10, 0.22]].forEach(([i, x], n) => { for (let k = 0; k < 4; k++) lay((i + k * 5) % 12, 0.16, x + Math.sin(k * 5 + n) * 0.008, -0.64 + k * 0.008, 0.215, -Math.PI / 2, Math.sin(k * 3.1 + n * 2) * 0.1 + (k === 3 ? (n - 1) * -0.16 : 0)); });
+      const own = 0.6, oh = own * 1790 / 1200, mat = picture(null), sheet = picture(null); g.add(box(own + 0.05, oh + 0.05, 0.02, tray, 0, 0.26, 0.065, true));
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setIndex(I);
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(own, oh), mat), cards = new THREE.Mesh(geo, sheet); pic.position.set(0, 0.26, 0.077); pic.userData.live = cards.userData.live = true; g.add(pic, cards);
+      if (CAN_LOAD_IMAGES) for (const [file, m] of [['visitekaartje.jpg', mat], ['kaarten.webp', sheet]]) loader.load(IMG + file, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; m.map = tex; m.needsUpdate = true; });
+      const sign = textPlane('Neem een kaartje mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); sign.position.set(0, 1.08, 0.03); g.add(sign);
+      const item = { pos: A.pos.clone().addScaledVector(A.normal, 0.1), normal: A.normal, range: 3.4, reach: 1.6, label: 'Kies een kaartje', action: () => {   // the card that was pointed at lies on top
+        const p = item.point; item.point = null; if (!p) return openCard(); const x = (p.x - A.pos.x) * A.normal.z - (p.z - A.pos.z) * A.normal.x, y = p.y - A.pos.y;
+        if (Math.abs(x) < 0.45) return openCard(); let c = 0, r = 0; COLS.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(COLS[c] - x)) c = i; }); ROWS.forEach((v, i) => { if (Math.abs(v - y) < Math.abs(ROWS[r] - y)) r = i; }); openCard(r * 4 + c);
+      } };
+      W.interactables.push(item); W.stars.push({ x: A.pos.x, z: A.pos.z }); W.cardRack = item;
     }
   });
 
@@ -4931,14 +4963,40 @@ function openTitles(focus = null) {
   if (focusRow) setTimeout(() => { focusRow.scrollIntoView({ block: 'center' }); focusRow.querySelector('input').focus(); }, 60); else $('#titles .card').scrollTop = 0;
 }
 $('#titlesDone').onclick = () => startPlaying();
-// The business card, large, with a button to keep it.
-function openCard() {
-  const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src; $('#cardImg').src = url; $('#cardSave').href = url;
-  closePanel(); overlayId = 'card'; setMode('minigame'); audio.note(880, 0.04, 0.35);
+// The cards to take home: Angela's own card, or a postcard of one of twelve works with a greeting of the visitor on it.
+const CARDS = [['formaat-02', '#12857d'], ['abstract-02', '#7a45c7'], ['abstract-22', '#c4500f'], ['neuro-12', '#cf1a80'], ['doekje-11', '#2873b0'], ['yupo-01', '#12857d'], ['abstract-13', '#cf1a80'], ['neuro-09', '#7a45c7'], ['doekje-15', '#2873b0'], ['yupo-03', '#c4500f'], ['doekje-17', '#12857d'], ['neuro-05', '#cf1a80']];
+const cards = { now: -1, img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
+// One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in white.
+function drawPostcard(ctx, i, art, logo, greeting) {
+  const W = 1200, H = 1790, [, color] = CARDS[i], M = 56; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
+  let bottom = 1200; if (art) { const s = Math.min((W - 2 * M) / art.width, 1150 / art.height), w = art.width * s, h = art.height * s; ctx.fillStyle = '#ffffff'; ctx.fillRect((W - w) / 2 - 12, M - 12, w + 24, h + 24); ctx.drawImage(art, (W - w) / 2, M, w, h); bottom = M + h; }
+  const lw = 400, lh = logo ? lw * logo.height / logo.width : 0, ly = H - 84 - lh;
+  if (logo) { const [cv, c] = makeCanvas(800, Math.round(800 * logo.height / logo.width)); c.drawImage(logo, 0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(cv, (W - lw) / 2, ly, lw, lh); }
+  const text = (greeting || '').trim() || 'Vrolijk en kleurrijk', room = ly - bottom - 60, lines = size => { ctx.font = `700 ${size}px Caveat, cursive`; const out = []; let line = ''; for (const word of text.split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > W - 2 * M - 30) { out.push(line); line = word; } else line = next; } out.push(line); return out; };
+  let size = 124, L = lines(size); while (size > 40 && (L.length * size * 0.95 > room || L.some(x => ctx.measureText(x).width > W - 2 * M - 30))) L = lines(size -= 4);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + ly) / 2 - (L.length - 1) * size * 0.95 / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * 0.95)); ctx.textBaseline = 'alphabetic';
+}
+async function cardSheet() {   // for tools/make_cards.mjs
+  await document.fonts.load('700 100px Caveat'); const [cv, ctx] = makeCanvas(1536, Math.round(384 * 1790 / 1200) * 3), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
+  for (let i = 0; i < CARDS.length; i++) { drawPostcard(c, i, await cards.load(IMG + CARDS[i][0] + '.webp'), logo, ''); ctx.drawImage(one, i % 4 * 384, (i >> 2) * cv.height / 3, 384, cv.height / 3); } return cv.toDataURL('image/webp', 0.86);
+}
+async function showCard(i) {
+  cards.now = i; const own = i < 0; for (const b of $('#cardPick').children) b.classList.toggle('on', +b.dataset.i === i);
+  $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardHow').textContent = own ? 'Dit is het visitekaartje van Angela. Kies hieronder een ansichtkaart als je liever een schilderij meeneemt.' : 'Schrijf er een groet op en bewaar je kaart. Je mag hem opsturen naar wie je maar wilt.';
+  if (own) return; const [art, logo] = await Promise.all([cards.load(IMG + CARDS[i][0] + '.webp'), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value);
+}
+function openCard(i = -1) {
+  const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src, pick = $('#cardPick'), sheet = (EMBEDDED && EMBEDDED[IMG + 'kaarten.webp']) || IMG + 'kaarten.webp'; $('#cardImg').src = url; $('#cardSave').href = url;
+  if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = '400% 300%'; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / 2 * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
+  closePanel(); overlayId = 'card'; setMode('minigame'); if (vr.on) return; audio.note(880, 0.04, 0.35); showCard(i); $('#cardView .card').scrollTop = 0;
   if (document.pointerLockElement) document.exitPointerLock();
 }
+$('#cardText').oninput = () => showCard(cards.now);
 $('#cardDone').onclick = () => startPlaying();
-$('#cardSave').addEventListener('click', () => { track('kaartje-bewaard', 'Visitekaartje bewaard'); toast('Het kaartje staat in je map Downloads.', 3600); });
+$('#cardSave').addEventListener('click', e => {
+  if (cards.now < 0) { track('kaartje-bewaard', 'Visitekaartje bewaard'); return toast('Het kaartje staat in je map Downloads.', 3600); }
+  e.preventDefault(); track('ansichtkaart-bewaard', 'Ansichtkaart bewaard'); saveCanvas($('#cardBig'), 'Kaart van Angela Delsasso'); toast('Je kaart staat in je map Downloads.', 3600);
+});
 $('#titlesSave').onclick = () => {
   const all = store.get('titles', {}), n = Object.keys(all).length;
   if (!n) return toast('Je hebt nog niets aangepast, dus er valt nog niets te bewaren.', 3400);
@@ -5255,7 +5313,7 @@ window.gallery = {
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
-  enterWorld, returnToGallery, openCard, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
+  enterWorld, returnToGallery, openCard, cardSheet, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
   photo() { wantPhoto = true; },
 };
 </script>
