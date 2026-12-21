@@ -77,6 +77,10 @@ def main():
               'window.GALLERY_TITLES = ' + json.dumps(titles, ensure_ascii=False) + ';</script>\n')
     out = html.replace(link, '<script>\n' + sheets + '</script>').replace(MARKER, script + MARKER)
     out = embed_vendor(out)
+    # a phone shows this file without running it, so the page itself has to say where to go
+    wait = 'De galerij wordt geladen…</div>'
+    assert out.count(wait) == 1, 'loading text in index.html changed'
+    out = out.replace(wait, 'De galerij wordt geladen… Blijft dit staan? Open het bestand dan op een laptop of pc: sla het op en dubbelklik erop. Op een telefoon of tablet kijk je op jbtieb.github.io/delsasso-galerij.</div>')
     # the visitor counter is only for the online version
     counter = '<script data-goatcounter="https://jbtieb.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>\n'
     assert out.count(counter) == 1, 'visitor counter line in index.html changed'

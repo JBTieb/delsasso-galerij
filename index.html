@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="Loop door de 3D-galerij van Angela Delsasso: vrolijk en kleurrijk werk, stap in de schilderijen en ontwerp je eigen fietsbel.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="delsasso art &amp; design – 3D-galerij">
+<meta property="og:title" content="Delsasso Art &amp; Design – 3D-galerij">
 <meta property="og:description" content="Loop door de galerij van Angela Delsasso, stap in de schilderijen en ontwerp je eigen fietsbel. Vrolijk en kleurrijk!">
 <meta property="og:url" content="https://jbtieb.github.io/delsasso-galerij/">
 <meta property="og:image" content="https://jbtieb.github.io/delsasso-galerij/preview.jpg">
@@ -14,8 +14,7 @@
 <meta property="og:locale" content="nl_NL">
 <meta name="twitter:card" content="summary_large_image">   <!-- only for people who get the link; not in search engines for now -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff6e6'/%3E%3Ccircle cx='22' cy='24' r='8' fill='%23FF6B5E'/%3E%3Ccircle cx='42' cy='22' r='7' fill='%231FB5AC'/%3E%3Ccircle cx='44' cy='42' r='8' fill='%23E84A8A'/%3E%3Ccircle cx='24' cy='44' r='7' fill='%238E5BD9'/%3E%3C/svg%3E">
-<title>delsasso art &amp; design – 3D-galerij</title>
-<meta name="description" content="Loop door de vrolijke en kleurrijke 3D-galerij van Angela Delsasso.">
+<title>Delsasso Art &amp; Design – 3D-galerij</title>
 <link href="vendor/fonts/fonts.css" rel="stylesheet">   <!-- Fredoka + Caveat, kept next to the gallery so it works without internet -->
 <style>
   :root {
@@ -55,11 +54,13 @@
   #area { left: 16px; top: 16px; padding: 9px 18px; font-weight: 600; font-size: 17px; max-width: 46vw; }
   #area small { display: block; font-weight: 400; font-size: 13px; opacity: .8; }
   #area small:empty { display: none; }
+  #backBtn { position: fixed; right: 16px; top: 16px; z-index: 6; } body:not(.playing) #backBtn, body.scheme-lock #backBtn { display: none; }   /* only inside a painting or outdoors; with a locked mouse it is the H key */
   #counter { left: 50%; top: 16px; transform: translateX(-50%); padding: 9px 20px; font-weight: 600; font-size: 17px; }
 
   #minimapWrap { right: 16px; top: 16px; padding: 8px 8px 4px; background: rgba(255,246,230,.93); border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.2); text-align: center; pointer-events: auto; cursor: pointer; }   /* click the map to walk there */
   #minimap { display: block; margin: 0 auto; width: 230px; height: 216px; border-radius: 8px; }
   #minimapWrap small { font-size: 11px; opacity: .75; }
+  #minimapWrap.large { z-index: 7; width: 246px; background: var(--cream); } #minimapWrap.large small { display: block; line-height: 1.3; padding: 2px 0 4px; }   /* on a phone: the first tap makes the map large enough to read */
 
   #crosshair { left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 0 0 2px rgba(58,33,64,.45); transition: transform .15s, background .15s, opacity .4s; }
   #crosshair.active { transform: scale(2.2); background: var(--sun); }
@@ -98,6 +99,7 @@
   #bigText { text-align: center; padding: 4px 24px calc(16px + env(safe-area-inset-bottom)); max-height: 38vh; overflow: auto; }
   #bigTitle { font: 600 24px/1.2 Arial, Helvetica, sans-serif; color: #151515; } #bigTitle:empty { display: none; }
   #bigDesc { font-size: 16px; line-height: 1.45; margin: 5px auto 0; max-width: 760px; }
+  #bigWhere { font-size: 13px; opacity: .85; margin-bottom: 3px; } #bigWhere:empty { display: none; }
   #bigHow { font-size: 13px; opacity: .9; margin-top: 7px; }
   #bigEnter { margin: 10px 0 2px; } #bigEnter:empty { display: none; }
   #big .round { position: absolute; width: 50px; height: 50px; padding: 0; font-size: 28px; line-height: 46px; background: rgba(255,255,255,.94); }
@@ -120,7 +122,7 @@
   .card p { font-size: 16px; line-height: 1.5; margin: 8px 0; }
   .controls { list-style: none; margin: 14px auto; padding: 0; text-align: left; display: inline-block; font-size: 17px; line-height: 1.95; }
   .controls kbd, .keys kbd { color: var(--ink); display: inline-block; min-width: 30px; text-align: center; background: #fff; border: 2px solid var(--ink); border-bottom-width: 4px; border-radius: 8px; padding: 0 7px; margin: 0 2px; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.5; }
-  .controls .what { display: inline-block; width: 152px; font-weight: 600; }
+  .controls .what { display: inline-block; width: 176px; font-weight: 600; white-space: nowrap; }
   button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; padding: 11px 22px; font-size: 16px; font-weight: 500; background: #fff; color: var(--ink); box-shadow: 0 3px 0 rgba(58,33,64,.25); transition: transform .1s, filter .15s; }
   button:hover { filter: brightness(1.05); transform: translateY(-1px); }
   button:active { transform: translateY(2px); }
@@ -139,7 +141,7 @@
   #lookChoice button.chosen { border-color: #cf1a80; background: #fdeaf4; }
   #loadMsg { font-size: 14px; opacity: .7; min-height: 20px; }
   #loadBar { width: min(360px, 80%); height: 12px; margin: 12px auto 6px; border-radius: 999px; background: rgba(58,33,64,.12); overflow: hidden; transition: opacity .6s .5s; }
-  #loadBar.done { opacity: 0; }
+  #loadBar.done, #loadMsg.done { display: none; }
   #loadFill { height: 100%; width: 3%; border-radius: inherit; background: linear-gradient(90deg, var(--turq), var(--pink), var(--coral)); transition: width .4s; }
 
   #menuBtn { position: fixed; left: 16px; bottom: 16px; z-index: 6; width: 52px; height: 52px; padding: 0; font-size: 24px; display: none; }
@@ -160,7 +162,7 @@
   #joy.held #joyKnob { transition: none; }
   #joy.intro::after { content: 'duim hier = lopen'; position: absolute; left: 0; right: 0; bottom: -24px; white-space: nowrap; text-align: center; color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
   body.scheme-touch #menuBtn { left: auto; right: 16px; bottom: calc(30px + env(safe-area-inset-bottom)); }
-  body.scheme-touch #hint { left: 16px; right: 16px; bottom: calc(240px + env(safe-area-inset-bottom)); }
+  body.scheme-touch #hint { left: 16px; top: 72px; bottom: auto; max-width: calc(100vw - 172px); font-size: 13px; line-height: 1.5; }   /* below the name of the room, beside the map: not across the view */
   body.scheme-touch #prompt { bottom: calc(182px + env(safe-area-inset-bottom)); }   /* above the walk circle */
 
   /* ---------- Dot-painting mini-game ---------- */
@@ -201,13 +203,14 @@
     .tools .actions button { flex: 1 1 auto; padding: 8px 12px; font-size: 14px; }
     .tools .actions button.primary { flex-basis: 100%; order: -1; font-size: 17px; padding: 11px; }
   }
-  @media (max-height: 500px) { #minimapWrap { transform: scale(.5); transform-origin: top right; } #minimapWrap small { display: none; } body.scheme-touch #prompt { bottom: 18px; } }   /* a phone on its side */
+  @media (max-height: 500px) { #minimapWrap { transform: scale(.5); transform-origin: top right; } #minimapWrap:not(.large) small { display: none; } body.scheme-touch #prompt { bottom: 18px; } }   /* a phone on its side */
   @media (max-width: 700px) {
     #minimapWrap { transform: scale(.72); transform-origin: top right; }
-    @media (max-width: 480px) { #minimapWrap { transform: scale(.5); } #minimapWrap small { display: none; } #hint { font-size: 13px; line-height: 1.5; } }
+    @media (max-width: 480px) { #minimapWrap { transform: scale(.5); } #minimapWrap:not(.large) small { display: none; } #backBtn .long { display: none; } }
+    #counter { left: auto; right: 16px; top: 72px; transform: none; max-width: 142px; font-size: 14px; padding: 8px 14px; border-radius: 18px; text-align: center; }
     .card { padding: 20px 18px; } .card h1 { font-size: 26px; } .slogan { font-size: 36px; }
     .controls { font-size: 15px; line-height: 1.45; display: block; } .controls li { display: flex; gap: 10px; margin: 7px 0; } .controls .what { flex: none; width: 42%; }
-    #toast { top: 150px; font-size: 15px; }
+    #toast { top: 184px; font-size: 15px; } #bigEnter { white-space: nowrap; font-size: 17px; padding: 13px 20px; }
     #panel { top: auto; bottom: 90px; transform: translate(115%, 0); padding: 14px 18px 12px; } body.scheme-touch #panel { bottom: calc(234px + env(safe-area-inset-bottom)); } #panel.open { transform: translate(0, 0); }
     #bigPrev, #bigNext { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); } #bigText { padding-left: 70px; padding-right: 70px; min-height: 84px; } #bigTitle { font-size: 20px; } #bigDesc { font-size: 15px; }
     .painter-card { padding: 14px 12px 0; } .painter-card h2 { font-size: 22px; margin: 0; } .painter-card > p { font-size: 13px; line-height: 1.35; margin: 4px 0 6px; }
@@ -234,6 +237,7 @@
 <div id="area" class="hud pill"><span id="areaName">Hal</span><small id="areaSub"></small></div>
 <div id="counter" class="hud pill hidden"></div>
 <div id="minimapWrap" class="hud"><canvas id="minimap"></canvas><small>Klik op de kaart om erheen te lopen · ★ = stap erin of speel mee</small></div>
+<button id="backBtn" class="hidden">← Terug<span class="long"> naar de galerij</span></button>
 <div id="crosshair" class="hud"></div>
 <div id="prompt" class="hud"><kbd>E</kbd><span id="promptText"></span></div>
 <div id="hint" class="hud keys"></div>
@@ -247,19 +251,19 @@
 </aside>
 <div id="big" role="dialog" aria-label="Kunstwerk groot bekijken">
   <div id="bigArt"></div>
-  <div id="bigText"><div id="bigTitle"></div><p id="bigDesc"></p><button id="bigEnter" class="primary"></button><div id="bigHow"></div></div>
+  <div id="bigText"><div id="bigWhere"></div><div id="bigTitle"></div><p id="bigDesc"></p><button id="bigEnter" class="primary"></button><div id="bigHow"></div></div>
   <button id="bigPrev" class="round" title="Vorige werk" aria-label="Vorige werk">‹</button><button id="bigNext" class="round" title="Volgende werk" aria-label="Volgende werk">›</button><button id="bigClose" class="round" title="Sluiten" aria-label="Sluiten">×</button>
 </div>
 <div id="toast"></div>
 <div id="fade"></div>
 <div id="flash"></div>
-<button id="menuBtn" title="Menu">☰</button>
+<button id="menuBtn" title="Menu" aria-label="Menu">☰</button>
 <div id="joy" class="intro"><span class="arrow up"></span><span class="arrow down"></span><span class="arrow left"></span><span class="arrow right"></span><div id="joyKnob"><svg viewBox="0 0 30 36" fill="none" stroke="#3a2140" stroke-width="1.6" stroke-linecap="round"><path d="M15 3c-6.5 0-11 5-11 12v6"/><path d="M15 7c-4.4 0-7.5 3.4-7.5 8.5v8"/><path d="M15 11c-2.4 0-4 1.9-4 4.6v10"/><path d="M15 3c6.5 0 11 5 11 12v8"/><path d="M15 7c4.4 0 7.5 3.4 7.5 8.5v10"/><path d="M15 11c2.4 0 4 1.9 4 4.6v13"/><path d="M15 15v18"/></svg></div></div>
 
 <!-- ============ Intro / instructions ============ -->
 <div id="intro" class="overlay">
   <div class="card">
-    <h1>delsasso art &amp; design</h1>
+    <h1>Delsasso Art &amp; Design</h1>
     <div class="slogan" id="slogan">Vrolijk en kleurrijk</div>
     <p id="introText">Welkom in de 3D-galerij van Angela Delsasso.<br>Loop rustig rond en bekijk de kunst van dichtbij.</p>
     <div id="lookChoice" role="group" aria-label="Hoe wil je rondkijken?">
@@ -269,7 +273,7 @@
     <p><button id="startBtn" class="primary" disabled>Even geduld…</button> <button class="vrBtn hidden">Bekijk met de VR-bril</button></p>
     <p class="vrTip">Heb je een VR-bril, zoals de Quest 3? Open deze pagina dan in de browser van de bril.</p>
     <div id="loadBar"><div id="loadFill"></div></div>
-    <div id="loadMsg">De galerij wordt geladen… Blijft dit staan? Open het bestand dan op een laptop of pc: sla het op en dubbelklik erop. Op een telefoon of tablet werkt het losse bestand niet, daar is straks de online versie voor.</div>
+    <div id="loadMsg">De galerij wordt geladen…</div>
     <ul class="controls" id="controlsList">
       <li><span class="what">Lopen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li>
       <li><span class="what">Rondkijken</span>beweeg de muis</li>
@@ -295,7 +299,7 @@
       <button id="homeBtn">Terug naar de hal</button>
       <button id="photoBtn">Maak een foto</button>
       <button id="nightBtn">Avondlicht: uit</button>
-      <button id="dotsBtn">Binnentuin: verfdruppels</button>
+      <button id="dotsBtn">Binnenruimte: verfdruppels</button>
       <button id="titlesBtn">Titels en verhalen aanpassen</button>
       <button id="soundBtn">Geluid: aan</button>
       <button id="musicBtn">Muziek: aan</button>
@@ -804,7 +808,7 @@ const WORKS_FIXED = [
     title: 'Van 1964 tot nu', desc: 'Loop met de klok mee langs haar kindertekeningen en volg daarna de stippen op de vloer.' },
   { id: 'plan', room: 'entree', wall: 'E', at: 3.3, size: [1.9, 1.5], y: 1.85, board: 'plan', category: 'Plattegrond',
     title: 'Plattegrond', label: 'Bekijk de plattegrond',
-    desc: 'Begin links bij de kindertekeningen en loop met de klok mee om de binnenruimte heen. Aan het einde kom je in de interactieve ruimte: daar mag je zelf aan de slag. Klik op het kaartje in beeld om direct ergens heen te lopen.' },
+    desc: 'Begin links bij de kindertekeningen en loop met de klok mee om de binnenruimte heen. Aan het einde kom je in de interactieve ruimte: daar mag je zelf aan de slag. Klik of tik op het kaartje in beeld om direct ergens heen te lopen.' },
 
   // the leaf (neuro-klein-09) lies on the floor; the visitor hangs it back in this frame
   { id: 'neuro-klein-09', room: 'neuro', wall: 'S', at: 2.75, size: [0.86, 1.04], y: 1.65, image: IMG + 'blad.webp', leaf: true },
@@ -871,7 +875,7 @@ function updateImgLoad() {
   if (!loading.built || !CAN_LOAD_IMAGES) return;
   const total = loading.imgTotal + loading.tmTotal, done = loading.imgDone + loading.tmLoaded;
   showLoad(0.85 + 0.15 * (total ? done / total : 1), done < total ? `Schilderijen ophangen… ${done} van ${total}` : 'Klaar! Stap maar binnen.');
-  if (done >= total) document.getElementById('loadBar').classList.add('done');
+  if (done >= total) for (const id of ['loadBar', 'loadMsg']) document.getElementById(id).classList.add('done');   // the button says enough then
 }
 const nextFrame = () => new Promise(r => setTimeout(r, 30));   // lets the browser show the bar before the next heavy step
 
@@ -1611,7 +1615,9 @@ renderer.shadowMap.autoUpdate = false;   // the gallery is static: render the sh
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 800);   // far enough for the sky domes of the outdoor worlds
 // A phone held upright gets a wider view, otherwise you only see a narrow strip of the room.
 let zoom = 1;   // > 1 = zoomed out (a wider view), < 1 = zoomed in
-function fitCamera() { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = clamp((camera.aspect < 0.8 ? 90 : camera.aspect < 1.2 ? 78 : 70) * zoom, 35, 105); camera.updateProjectionMatrix(); }
+function fitCamera() { camera.aspect = window.innerWidth / window.innerHeight; camera.fov = clamp((camera.aspect < 0.8 ? 96 : camera.aspect < 1.2 ? 78 : 70) * zoom, 35, 110); camera.updateProjectionMatrix(); }
+const spawnPitch = s => (camera.aspect < 0.8 ? -0.03 : s.pitch || 0);   // upright you already see enough of the ceiling
+const pressHow = () => (scheme === 'lock' ? 'druk op E' : (scheme === 'touch' ? 'tik' : 'klik') + ' op de knop');
 function setZoom(z) { zoom = clamp(z, 0.6, 1.45); fitCamera(); }
 fitCamera();
 camera.rotation.order = 'YXZ';
@@ -1636,6 +1642,8 @@ let mode = 'intro';
 let scheme = (window.matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window) ? 'touch' : (store.get('controls') === 'lock' ? 'lock' : 'drag');
 if (new URLSearchParams(location.search).has('nolock')) scheme = 'drag';   // ?nolock = drag with the mouse instead
 let lockEverWorked = false, firstStart = true, transitioning = false;
+// The spot to go back to after the page had to start again by itself (see startAgain).
+const cameBack = (() => { try { const p = JSON.parse(sessionStorage.getItem('delsasso-terug')); return p && Date.now() - p.at < 600000 && Number.isFinite(p.x + p.z + p.yaw) ? p : null; } catch (e) { return null; } })();
 let bigItem = null;            // the work that fills the screen right now
 let overlayId = 'painter';   // which overlay is open: 'painter', 'game' or 'titles'
 let world = null;           // the world that is currently shown
@@ -1745,7 +1753,7 @@ function setMode(m) {
   mode = m;
   document.body.classList.toggle('playing', m === 'play');
   $('#intro').classList.toggle('hidden', m !== 'intro');
-  $('#pause').classList.toggle('hidden', m !== 'pause');
+  $('#pause').classList.toggle('hidden', m !== 'pause'); $('#homeBtn').textContent = !world || world.id === 'gallery' ? 'Terug naar de hal' : 'Terug naar de galerij'; if (m !== 'play') largeMap(false);
   $('#painter').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'painter'));
   $('#game').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'game'));
   $('#titles').classList.toggle('hidden', !(m === 'minigame' && overlayId === 'titles'));
@@ -1778,10 +1786,10 @@ function startPlaying() {
   track('binnengestapt', 'Galerij binnengestapt');
   audio.init();
   if (firstStart) {
-    firstStart = false; player.yaw = world.spawn.yaw; player.pitch = world.spawn.pitch || 0;
+    firstStart = false; player.yaw = world.spawn.yaw; player.pitch = spawnPitch(world.spawn); if (cameBack) placePlayer(cameBack.x, cameBack.z, cameBack.yaw);
     if (store.get('hintClosed', false)) $('#hint').classList.add('gone'); else setTimeout(() => $('#hint').classList.add('gone'), 20000);
   }
-  $('#pauseMsg').textContent = 'Klik op “Verder kijken” om weer rond te lopen.';
+  $('#pauseMsg').textContent = (scheme === 'touch' ? 'Tik' : 'Klik') + ' op “Verder kijken” om weer rond te lopen.';
   if (scheme === 'lock') {
     for (const id of ['#intro', '#pause', '#painter', '#game', '#titles', '#cardView']) $(id).classList.add('hidden');
     requestLock();
@@ -1802,7 +1810,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') return browse(e.code === 'ArrowRight' ? 1 : -1);
     if (e.code === 'KeyE' || e.code === 'Enter') return interact();
     if (e.code === 'Escape') return closePanel();
-    if (e.code === 'KeyT') return openTitles(bigItem.work);
+    if (e.code === 'KeyT' && mayEdit()) return openTitles(bigItem.work);
     if (!e.code.startsWith('Shift')) closePanel();
   }
   keys[e.code] = true;
@@ -1816,7 +1824,7 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(zoom * 1.12);   // zoom out
     else if (e.code === 'Equal' || e.code === 'NumpadAdd') setZoom(zoom / 1.12);        // zoom in
     else if (e.code === 'KeyL') setNight(!night.on);
-    else if (e.code === 'KeyT') openTitles((panelItem && panelItem.work) || (target && target.work) || null);
+    else if (e.code === 'KeyT' && mayEdit()) openTitles((panelItem && panelItem.work) || (target && target.work) || null);
     else if (e.code === 'Escape' && scheme !== 'lock') setMode('pause');
   } else if (mode === 'minigame' && e.code === 'Escape') { setMode('pause'); }
 });
@@ -1928,7 +1936,9 @@ function walkAround(from, pts) {
 function walkTo(x, z, opt = {}) {
   if (vr.on) return vr.jump(x, z, opt.then ? opt.face ?? null : null, opt.then);   // with a headset: straight there
   turnTo = null;
-  const pts = walkAround([player.pos.x, player.pos.z], world.id === 'gallery' ? galleryRoute(player.pos.x, player.pos.z, x, z) : [[x, z]]);
+  const free = (px, pz) => { const p = { x: px, z: pz }; if (world.id === 'gallery') resolveCollisions(p, world.colliders, CONFIG.playerRadius + 0.07); return [p.x, p.z]; };   // a spot against a pedestal: stand just beside it
+  [x, z] = free(x, z);
+  const pts = walkAround(free(player.pos.x, player.pos.z), world.id === 'gallery' ? galleryRoute(player.pos.x, player.pos.z, x, z) : [[x, z]]);
   auto = { pts, face: opt.face ?? null, pitch: opt.pitch ?? 0, then: opt.then || null, turn: opt.turn !== false, lookAt: opt.lookAt || null, best: Infinity, since: performance.now() };
   if (auto.lookAt && auto.face !== null) auto.turnSign = Math.sign(angleDiff(auto.face, player.yaw));   // the view only turns this way, never back
   if (opt.marker !== false) showMarker(x, z);
@@ -2071,6 +2081,7 @@ function joyCentre() { const r = $('#joy').getBoundingClientRect(); return { x: 
 const startTouch = e => {
   e.preventDefault(); if (mode !== 'play') return;
   if (scheme !== 'touch') setScheme('touch');
+  if (largeMap(false)) return;   // a tap beside the large map only closes it
   const text = e.currentTarget === canvas ? null : e.currentTarget;
   for (const t of e.changedTouches) {
     const c = joyCentre(), on = Math.hypot(t.clientX - c.x, t.clientY - c.y) < c.r + 12, f = { x: t.clientX, y: t.clientY, t0: performance.now(), moved: 0, text };
@@ -2673,7 +2684,7 @@ function galleryBannerCanvas() {
   const [nc, nctx] = makeCanvas(1024, 280);
   nctx.fillStyle = '#fffaf0'; nctx.fillRect(0, 0, 1024, 280); nctx.strokeStyle = '#1FB5AC'; nctx.lineWidth = 14; nctx.strokeRect(7, 7, 1010, 266);
   const rnd = mulberry32(58); for (let i = 0; i < 40; i++) dot(nctx, 30 + rnd() * 964, rnd() > 0.5 ? 30 + rnd() * 26 : 224 + rnd() * 26, 5 + rnd() * 7, pick(BRIGHTS, rnd));
-  nctx.textAlign = 'center'; nctx.fillStyle = INK; nctx.font = '600 76px Fredoka, sans-serif'; nctx.fillText('delsasso art & design', 512, 132);
+  nctx.textAlign = 'center'; nctx.fillStyle = INK; nctx.font = '600 76px Fredoka, sans-serif'; nctx.fillText('Delsasso Art & Design', 512, 132);
   nctx.font = '700 66px Caveat, cursive'; rainbowText(nctx, 'Galerij · Vrolijk en kleurrijk', 512, 206, ['#e8423a', '#d9408a', '#7a45c7', '#e0641a', '#2e8b57']);
   return nc;
 }
@@ -3340,7 +3351,7 @@ function buildGallery() {
     const put = (m, i, x, y, z, w, h = w) => { const a = m.instanceMatrix.array; i *= 16; a[i] = a[i + 10] = w; a[i + 5] = h; a[i + 12] = x; a[i + 13] = y; a[i + 14] = z; a[i + 15] = 1; };
     const wet = k => { bubble.value = k * k * (3 - 2 * k); paint.transparent = k > 0; paint.depthWrite = k <= 0; W.bubbleKnob(bubble.value); }; let bk = 0;
     W.setBubbles = (on, quiet = false) => {
-      W.bubbles = on; store.set('bubbles', on); $('#dotsBtn').textContent = 'Binnentuin: ' + (on ? 'zeepbellen' : 'verfdruppels'); if (quiet) return wet(bk = on ? 1 : 0);
+      W.bubbles = on; store.set('bubbles', on); $('#dotsBtn').textContent = 'Binnenruimte: ' + (on ? 'zeepbellen' : 'verfdruppels'); if (quiet) return wet(bk = on ? 1 : 0);
       audio.chord(on ? [784, 988, 1175, 1568] : [1175, 988, 784, 587], 0.07, 110);
     };
     W.setBubbles(!!store.get('bubbles', false), true);
@@ -4076,7 +4087,7 @@ function buildOutsideWorld() {
       st1.position.set(0, 0.22, s * 0.0162); st2.position.set(0, -0.08, s * 0.0162); if (s < 0) st1.rotation.y = st2.rotation.y = Math.PI; b.add(st1, st2);
     }
     solid(8.0, -0.35, 0.4, 0.3);
-    info(new THREE.Vector3(8.0, 0.8, -0.2), 2.8, 'Bekijk het bord', { category: 'Galerij', title: 'delsasso art & design', desc: 'Achter deze deur hangt de galerij van Angela Delsasso: schilderijen, tekeningen, neuro-art, fietsbellen en de Art Stones. Loop maar weer naar binnen als je klaar bent met wandelen.', extra: 'Meer werk en de workshops: angeladelsasso.nl' });
+    info(new THREE.Vector3(8.0, 0.8, -0.2), 2.8, 'Bekijk het bord', { category: 'Galerij', title: 'Delsasso Art & Design', desc: 'Achter deze deur hangt de galerij van Angela Delsasso: schilderijen, tekeningen, neuro-art, fietsbellen en de Art Stones. Loop maar weer naar binnen als je klaar bent met wandelen.', extra: 'Meer werk en de workshops: angeladelsasso.nl' });
   }
   add(cyl(0.05, 0.07, 3.4, M.std('#2b2630'), 11.2, 1.7, 5.1, false, 8)); add(ball(0.16, bulbMat, 11.2, 3.5, 5.1)); streetLamp.position.set(11.2, 3.3, 4.8);
   // A bicycle leaning against a wall (lean > 0: the wall is on the +z side). The one by the gallery has one of Angela's bells.
@@ -4221,16 +4232,16 @@ function buildOutsideWorld() {
     if (x < SEA + 0.6 || W.colliders.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) return toast('Hier kan hij niet liggen. Zoek een plekje op het zand, in de duinen of op straat.', 3400);
     spot = { x, z, r: Math.random() * TAU }; store.set('stoneSpot', spot); layMine();
     burst.fire(new THREE.Vector3(x, height(x, z) + 0.3, z), ['#ffffff', '#FFC93C', '#E84A8A', '#1FB5AC'], 0.6); audio.chord([523.25, 659.25, 783.99, 1046.5], 0.08, 110);
-    toast('Daar ligt hij! Wie zou jouw Art Stone vinden? Druk op F voor een foto, dan kun je hem laten zien.', 6500);
+    toast('Daar ligt hij! Wie zou jouw Art Stone vinden? ' + (scheme === 'touch' ? 'Maak een foto via het menu' : 'Druk op F voor een foto') + ', dan kun je hem laten zien.', 6500);
   };
-  pickUp.action = () => { spot = null; store.set('stoneSpot', null); layMine(); audio.note(880, 0.05, 0.4); toast('Je hebt je Art Stone weer bij je. Kijk naar de grond en druk op E om hem ergens anders neer te leggen.', 5000); };
+  pickUp.action = () => { spot = null; store.set('stoneSpot', null); layMine(); audio.note(880, 0.05, 0.4); toast('Je hebt je Art Stone weer bij je. Kijk naar de grond en druk op E om hem ergens anders neer te leggen.'.replace('druk op E', pressHow()), 5000); };
   W.interactables.push(drop, pickUp);
 
   W.onEnter = () => {
     layMine(); showCount();
     toast(!own.visible ? 'Welkom in Wijk aan Zee! Volg het duinpad naar het strand. Onderweg liggen vijf Art Stones van anderen. Tip: beschilder binnen een eigen steen, dan kun je die hier neerleggen.'
       : spot ? 'Je Art Stone ligt nog waar je hem hebt neergelegd. Onderweg naar het strand liggen ook vijf stenen van anderen.'
-        : 'Je hebt je eigen Art Stone bij je! Zoek een mooi plekje, kijk naar de grond en druk op E om hem neer te leggen.', 7500);
+        : 'Je hebt je eigen Art Stone bij je! Zoek een mooi plekje, kijk naar de grond en druk op E om hem neer te leggen.'.replace('druk op E', pressHow()), 7500);
   };
   let waveT = 3, gullT = 7; const aim = new THREE.Vector3();
   W.update = (dt, t) => {
@@ -4388,6 +4399,7 @@ function switchWorld(W) {
   world = W; auto = turnTo = null; hideMarker();
   const inGallery = W.id === 'gallery'; renderer.toneMapping = inGallery || W.id === 'markt' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
   $('#minimapWrap').style.visibility = inGallery ? 'visible' : 'hidden';
+  $('#backBtn').classList.toggle('hidden', inGallery);
   $('#counter').classList.toggle('hidden', !W.total);   // worlds with something to collect show a counter
   renderHint(); W.onEnter?.();
 }
@@ -4420,7 +4432,7 @@ function returnToGallery() {
 // H key / menu button: back to the gallery when inside a painting, otherwise back to the entrance.
 function goHome() {
   if (world.id !== 'gallery') return returnToGallery();
-  fade(() => { const s = world.spawn; placePlayer(s.x, s.z, s.yaw); player.pitch = s.pitch || 0; toast('Je staat weer bij de ingang.', 2200); });
+  fade(() => { const s = world.spawn; placePlayer(s.x, s.z, s.yaw); player.pitch = spawnPitch(s); toast('Je staat weer bij de ingang.', 2200); });
 }
 
 /* =========================================================================================
@@ -4942,9 +4954,10 @@ function showBig(it) {
   if (w.canvas || !CAN_LOAD_IMAGES) { const from = w.canvas || placeholderCanvas(w); el = makeCanvas(from.width, from.height)[0]; el.getContext('2d').drawImage(from, 0, 0); size = [from.width, from.height]; }
   else { el = new Image(); el.alt = w.title || 'Schilderij van Angela Delsasso'; el.draggable = false; el.onload = () => { if (bigItem === it) { art._size = [el.naturalWidth, el.naturalHeight]; fitBig(); } }; el.src = (EMBEDDED && EMBEDDED[w.image]) || w.image; size = (SHEETS.works[w.id] || {}).px || [w.size[0] * 1000, w.size[1] * 1000]; }
   if (w.round) el.style.borderRadius = '50%';
+  const list = roomWorks(w), nr = list.indexOf(w); $('#bigWhere').textContent = nr >= 0 && list.length > 1 ? `${roomById(w.room).name} · ${nr + 1} van ${list.length}` : '';
   $('#bigTitle').textContent = it.info.title; $('#bigDesc').textContent = it.info.desc; $('#bigEnter').textContent = it.enter ? it.enterLabel : '';
-  const name = editable(w) && scheme !== 'touch' ? (w.title ? ' · T = titel aanpassen' : ' · T = zelf een titel geven') : '';
-  $('#bigHow').textContent = scheme === 'touch' ? 'Tik op het werk om te sluiten · veeg voor het volgende' : scheme === 'drag' ? 'Klik op het werk om te sluiten · pijltjes = volgende werk' + name : (it.enter ? 'E = ' + it.enterLabel.toLowerCase() + ' · lopen = sluiten' : 'E of lopen = sluiten') + ' · ← → = volgende werk' + name;
+  const name = editable(w) && mayEdit() && scheme !== 'touch' ? (w.title ? ' · T = titel aanpassen' : ' · T = zelf een titel geven') : '';
+  $('#bigHow').textContent = scheme === 'touch' ? 'Tik op het werk om te sluiten · veeg voor het volgende' : scheme === 'drag' ? 'Klik op het werk of druk op Esc om te sluiten · pijltjes = volgende werk' + name : (it.enter ? 'E = ' + it.enterLabel.toLowerCase() + ' · lopen = sluiten' : 'E of lopen = sluiten') + ' · ← → = volgende werk' + name;
   art.replaceChildren(el); art._size = size; $('#big').classList.add('open'); fitBig();
 }
 function fitBig() {
@@ -4952,8 +4965,9 @@ function fitBig() {
   const el = art.firstChild; el.style.boxSizing = 'content-box'; el.style.setProperty('--rim', rim + 'px'); el.style.width = Math.round(w * k) + 'px'; el.style.height = Math.round(h * k) + 'px';
 }
 window.addEventListener('resize', fitBig);
+const roomWorks = w => WORKS.filter(o => o.room === w.room && !o.board && worlds.gallery.works[o.id]);
 function browse(way) {   // the next or the previous work in the same room
-  const list = WORKS.filter(w => w.room === bigItem.work.room && !w.board && worlds.gallery.works[w.id]), i = list.indexOf(bigItem.work), next = worlds.gallery.works[list[(i + way + list.length) % list.length].id].item;
+  const list = roomWorks(bigItem.work), i = list.indexOf(bigItem.work), next = worlds.gallery.works[list[(i + way + list.length) % list.length].id].item;
   closePanel(); openPanel(next);
 }
 {
@@ -4991,9 +5005,9 @@ function updateArea() {
     const room = roomAt(player.pos.x, player.pos.z); name = zone ? zone.name : room ? room.name : lastArea;
   } else {   // inside a painting, or upstairs in the workshop attic
     name = world.label || (world.id === 'lines' ? 'In het schilderij' : `In het schilderij “${activeWork ? activeWork.title : ''}”`);
-    sub = scheme === 'touch' ? (world.label ? 'Tik op de deur om terug te gaan' : 'Loop door de gouden poort om terug te gaan') : world.back || 'H = terug naar de galerij';
+    sub = scheme === 'touch' ? '' : world.back || 'H = terug naar de galerij';
   }
-  if (name !== lastArea) { lastArea = name; $('#areaName').textContent = name; $('#areaSub').textContent = sub; }
+  if (name !== lastArea) { lastArea = name; $('#areaName').textContent = name; $('#areaSub').textContent = sub; $('#hint').style.top = scheme === 'touch' ? $('#area').getBoundingClientRect().bottom + 10 + 'px' : ''; }
   // every room and every world has its own sound
   const zone = world.id === 'gallery' ? ((roomAt(player.pos.x, player.pos.z) || {}).id || 'entree') : world.id === 'neuro' ? 'neuroWorld' : world.id;
   if (zone !== audio.zone) audio.setZone(zone);
@@ -5057,7 +5071,7 @@ function saveCanvas(cv, name) {
 function signature(ctx, w, h) {   // the name of the studio in the corner of every saved picture
   const s = Math.max(w / 1280, 0.62), bw = 330 * s, bh = 76 * s, x = w - bw - 20 * s, y = h - bh - 20 * s;
   ctx.fillStyle = 'rgba(255,246,230,0.93)'; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 18 * s); ctx.fill();
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = `600 ${24 * s}px Fredoka, sans-serif`; ctx.fillText('delsasso art & design', x + bw / 2, y + 30 * s);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = INK; ctx.font = `600 ${24 * s}px Fredoka, sans-serif`; ctx.fillText('Delsasso Art & Design', x + bw / 2, y + 30 * s);
   ctx.font = `700 ${31 * s}px Caveat, cursive`; rainbowText(ctx, 'Vrolijk en kleurrijk', x + bw / 2, y + 61 * s, ['#e8423a', '#d9408a', '#7a45c7', '#e0641a', '#2e8b57']);
 }
 function takePhoto() {   // called right after a frame was drawn, while the picture is still in the canvas
@@ -5072,6 +5086,10 @@ function takePhoto() {   // called right after a frame was drawn, while the pict
    Three layers: the texts in this file, then the list that comes with the gallery (titels.json, see
    build_standalone.py), then what was typed on this computer. */
 const lookLabel = title => (title ? `Bekijk “${title}”` : 'Bekijk dit werk');   // some works have no title (yet)
+// The list of titles is for Angela: in the double-click file it is always there, online only after opening the address once with ?bewerk behind it
+// (this device remembers it), or when somebody already typed titles here. Other visitors do not see it.
+if (new URLSearchParams(location.search).has('bewerk')) store.set('bewerk', true);
+const mayEdit = () => location.protocol === 'file:' || store.get('bewerk', false) || Object.keys(store.get('titles', {})).length > 0;
 const editable = w => !!w.image && w.credit === undefined && !w.board;
 function useTitles(map) {
   for (const w of WORKS) { const t = map && map[w.id]; if (!t || !editable(w)) continue; if (t.title) w.title = String(t.title); if (t.desc) w.desc = String(t.desc); }
@@ -5195,11 +5213,19 @@ function restoreVisit() {
   if (night.on) { setNight(true, true); night.k = 1; }
 }
 
+// On a phone the map is too small to read: the first tap makes it large, the second one chooses where to go.
+function largeMap(on) {
+  const m = $('#minimapWrap'), was = m.classList.contains('large'); if (was === on) return false;
+  const k = Math.min(1.5, (innerWidth - 24) / 250, (innerHeight - 90) / 262); m.classList.toggle('large', on);
+  m.style.transform = on ? `scale(${k})` : ''; m.style.right = on ? Math.max(8, (innerWidth - m.offsetWidth * k) / 2) + 'px' : ''; return true;
+}
 // Clicking (or tapping) the map: walk to that spot, through the doors; on a star, walk up to that work.
 $('#minimapWrap').addEventListener('click', e => {
   if (mode !== 'play' || transitioning || world.id !== 'gallery') return;
   e.stopPropagation();
+  if (mm.cv.getBoundingClientRect().width < 180 && !$('#minimapWrap').classList.contains('large')) { audio.note(660, 0.02, 0.2); return largeMap(true); }
   const r = mm.cv.getBoundingClientRect(), x = mm.x0 + (e.clientX - r.left) / r.width * 230 / mm.s, z = mm.z0 + (e.clientY - r.top) / r.height * 216 / mm.s;
+  largeMap(false);
   const star = worlds.gallery.stars.find(st => Math.hypot(st.x - x, st.z - z) * mm.s < 7);
   if (star) {
     let best = null, bestD = 1.6;
@@ -5221,11 +5247,12 @@ function toast(msg, ms = 3200) {
 }
 function renderHint() {
   const inside = world && world.id !== 'gallery', home = inside ? 'terug naar de galerij' : 'terug naar de hal';
+  $('#minimapWrap small').textContent = (scheme === 'touch' ? 'Tik op een zaal om erheen te lopen' : 'Klik op de kaart om erheen te lopen') + ' · ★ = stap erin of speel mee';
   $('#hint').innerHTML = '<button id="hintClose" title="Tips sluiten" aria-label="Tips sluiten">×</button>' + (scheme === 'touch'
-    ? '<b>Duim linksonder</b> = lopen · <b>veeg</b> = rondkijken<br><b>Tik</b> op de vloer om erheen te gaan · <b>tik</b> op een schilderij om het groot te zien · <b>knijp</b> met twee vingers om uit te zoomen'
+    ? '<b>Duim linksonder</b> = lopen<br><b>Veeg</b> = rondkijken' + (inside ? '<br><b>Tik</b> op de grond = erheen' : '<br><b>Tik</b> op een schilderij = groot zien')
     : scheme === 'drag'
-      ? `<b>Klik</b> op de vloer of op de kaart om erheen te lopen · <b>klik</b> op een schilderij om het groot te zien<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
-      : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / pijltjes lopen · <b>muis</b> rondkijken · <kbd>E</kbd> bekijken · <kbd>Spatie</kbd> springen<br><kbd>H</kbd> ${home} · <kbd>F</kbd> foto · <kbd>L</kbd> avondlicht · <kbd>M</kbd> kaart · <kbd>G</kbd> geluid · <kbd>Esc</kbd> pauze`);
+      ? (inside ? '<b>Klik</b> op de grond om erheen te lopen · <b>klik</b> op iets om het te bekijken' : '<b>Klik</b> op de vloer of op de kaart om erheen te lopen · <b>klik</b> op een schilderij om het groot te zien') + `<br><b>Muis ingedrukt slepen</b> = rondkijken · <b>wieltje</b> = stapje · <kbd>−</kbd> <kbd>+</kbd> uit- en inzoomen · of <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · <kbd>H</kbd> ${home} · <kbd>Esc</kbd> menu`
+      : `<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / pijltjes lopen · <b>muis</b> rondkijken · <kbd>E</kbd> bekijken · <kbd>Spatie</kbd> springen<br><kbd>H</kbd> ${home} · <kbd>F</kbd> foto · <kbd>L</kbd> avondlicht${inside ? '' : ' · <kbd>M</kbd> kaart'} · <kbd>G</kbd> geluid · <kbd>Esc</kbd> pauze`);
 }
 const CONTROLS = {
   drag: '<li><span class="what">Lopen</span>klik op de vloer waar je heen wilt</li><li><span class="what">Schilderij groot zien</span>klik erop</li><li><span class="what">Rondkijken</span>houd de muis ingedrukt en sleep</li><li><span class="what">Een stapje</span>het wieltje van de muis</li><li><span class="what">Uit- en inzoomen</span><kbd>−</kbd> en <kbd>+</kbd></li><li><span class="what">Met toetsen</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> of de pijltjes</li><li><span class="what">Menu</span><kbd>Esc</kbd> of de knop linksonder</li>',
@@ -5242,7 +5269,7 @@ $('#resumeBtn').onclick = () => startPlaying();
 $('#homeBtn').onclick = () => { startPlaying(); setTimeout(goHome, 60); };
 $('#soundBtn').onclick = () => { audio.init(); audio.toggle(); syncSoundButton(); };
 $('#musicBtn').onclick = () => { audio.init(); audio.setMusic(!audio.musicOn); store.set('music', audio.musicOn); syncSoundButton(); };
-$('#helpBtn').onclick = () => { $('#startBtn').textContent = 'Begrepen – verder kijken'; setMode('intro'); };
+$('#helpBtn').onclick = () => { $('#startBtn').textContent = 'Verder kijken'; setMode('intro'); };
 $('#menuBtn').onclick = () => setMode('pause');
 $('#hint').addEventListener('click', e => { e.stopPropagation(); $('#hint').classList.add('gone'); store.set('hintClosed', true); });   // tips away with one tap or click
 $('#helpBtn').addEventListener('click', () => { store.set('hintClosed', false); $('#hint').classList.remove('gone'); });                 // 'Uitleg besturing' brings them back
@@ -5256,7 +5283,8 @@ $('#controlsBtn').onclick = () => {
 $('#photoBtn').onclick = () => { startPlaying(); setTimeout(() => { wantPhoto = true; }, 350); };
 $('#dotsBtn').onclick = () => { audio.init(); worlds.gallery.setBubbles(!worlds.gallery.bubbles); };
 $('#nightBtn').onclick = () => { audio.init(); setNight(!night.on); };
-$('#titlesBtn').onclick = () => openTitles();
+$('#titlesBtn').onclick = () => openTitles(); $('#titlesBtn').classList.toggle('hidden', !mayEdit());
+$('#backBtn').onclick = () => { $('#backBtn').blur(); if (!transitioning) returnToGallery(); };
 
 /* =========================================================================================
    10b. VR – the same gallery through a headset such as the Quest 3 (its own browser, nothing to install)
@@ -5450,7 +5478,7 @@ restoreVisit();
 renderer.shadowMap.needsUpdate = true;
 setScheme(scheme);
 if (scheme === 'touch') $('#introText').innerHTML += '<br><small>Op een laptop of pc is de galerij het mooist.</small>';
-$('#startBtn').disabled = false; $('#startBtn').textContent = 'Begrepen – stap binnen!'; if (!CAN_LOAD_IMAGES) $('#loadMsg').textContent = 'Let op: als los bestand zie je voorbeeldplaatjes. Online of via een webserver hangen de echte werken er.';
+$('#startBtn').disabled = false; $('#startBtn').textContent = cameBack ? 'Verder kijken' : 'Stap binnen'; if (!CAN_LOAD_IMAGES) $('#loadMsg').textContent = 'Let op: als los bestand zie je voorbeeldplaatjes. Online of via een webserver hangen de echte werken er.';
 window.__galleryReady = true;
 loading.built = true; showLoad(0.85, 'Schilderijen ophangen…'); updateImgLoad();
 
@@ -5465,10 +5493,25 @@ function watchQuality(dt) {
   if (qualityLevel === 1) renderer.setPixelRatio(1); else worlds.gallery.lowQuality();
 }
 
+// The graphics chip can stop (a phone that goes to another app for a while). Its pictures are gone then, so the page starts again and brings the visitor back to the same spot.
+function startAgain() {
+  const KEY = 'delsasso-terug', p = world.id === 'gallery' ? { x: player.pos.x, z: player.pos.z, yaw: player.yaw } : returnPoint || worlds.gallery.spawn; let last = 0;
+  try { last = (JSON.parse(sessionStorage.getItem(KEY)) || {}).at || 0; sessionStorage.setItem(KEY, JSON.stringify({ x: p.x, z: p.z, yaw: p.yaw, at: Date.now() })); } catch (e) { last = Date.now(); }
+  if (Date.now() - last > 20000) return location.reload();
+  $('#pauseMsg').textContent = 'De 3D-weergave is gestopt. Ververs de pagina om verder te kijken.'; setMode('pause');   // twice in a row: do not keep on reloading
+}
+let lostTimer = 0;
+canvas.addEventListener('webglcontextlost', () => { clearInterval(lostTimer); let n = 0; lostTimer = setInterval(() => { if (!document.hidden && ++n > 3) { clearInterval(lostTimer); startAgain(); } }, 1000); });
+canvas.addEventListener('webglcontextrestored', () => { clearInterval(lostTimer); startAgain(); });
+document.addEventListener('visibilitychange', () => { if (audio.ctx && !vr.on) audio.ctx[document.hidden ? 'suspend' : 'resume']().catch(() => {}); });   // no music from a tab nobody looks at
+
 const clock = new THREE.Clock();
-let frameCount = 0;
+let frameCount = 0, lastDrawn = 0;
+window.addEventListener('resize', () => { lastDrawn = 0; });
 function frame(now) {   // once per picture, for the screen as well as for the headset
-  const raw = clock.getDelta(), t = clock.elapsedTime; let dt = Math.min(raw, 0.05);
+  const resting = !vr.on && !transitioning && !wantPhoto && (bigItem || (mode !== 'play' && mode !== 'intro'));   // behind a menu, a game or a large picture four pictures a second are enough: saves battery and heat
+  if (resting && performance.now() - lastDrawn < 250) return; lastDrawn = performance.now();
+  const raw = clock.getDelta(), t = clock.elapsedTime; let dt = Math.min(raw, resting ? 0.25 : 0.05);
   if (vr.on) dt = vr.step(now); else {
   watchQuality(raw);
   if (mode === 'play' && !transitioning) updatePlayer(dt);
