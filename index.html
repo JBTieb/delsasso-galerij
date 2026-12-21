@@ -33,9 +33,9 @@
 
   .card.business { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 28px; align-items: center; max-width: 900px; width: calc(100% - 32px); }
   .business .show img, .business .show canvas { display: block; margin: 0 auto; max-width: 100%; height: min(72vh, 600px); width: auto; border-radius: 8px; box-shadow: 0 6px 22px rgba(58,33,64,.3); }
-  #cardPick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 0 0 14px; }
+  #cardPick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0 0 14px; }
   #cardPick button { padding: 0; aspect-ratio: 1200 / 1790; min-width: 0; border-radius: 5px; border: 0; background-color: #fff; background-size: cover; box-shadow: 0 2px 6px rgba(58,33,64,.3); cursor: pointer; }
-  #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of six */
+  #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of four */
   #cardPick button.on { outline: 3px solid var(--pink); outline-offset: 2px; }
   #cardText { width: 100%; margin: 0 0 14px; padding: 11px 16px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--pink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
   @media (max-width: 700px) {
@@ -165,6 +165,7 @@
   .painter-card { width: min(900px, 100%); border-top-color: var(--turq); padding: 22px 26px; }
   .painter-body { display: flex; gap: 22px; align-items: flex-start; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
   #paintCanvas { width: min(54vh, 480px); height: min(54vh, 480px); border-radius: 18px; background: #f3e4c8; cursor: crosshair; touch-action: none; box-shadow: inset 0 0 0 3px rgba(58,33,64,.12); }
+  .painter-body #gameCanvas { margin-bottom: 18px; }
   #gameCanvas { width: min(54vh, 480px); height: auto; border-radius: 14px; background: #fffaf0; touch-action: none; box-shadow: 0 0 0 3px rgba(58,33,64,.15); }
   .tools .label.big { font-size: 18px; color: var(--pink); }
   .tools { display: flex; flex-direction: column; gap: 12px; text-align: left; width: 250px; }
@@ -337,7 +338,7 @@
     <p id="cardHow"></p>
     <div id="cardPick"></div>
     <input id="cardText" class="hidden" maxlength="90" autocomplete="off" placeholder="Schrijf hier je groet" aria-label="Je groet op de kaart">
-    <p class="card-buttons"><a id="cardSave" class="btn primary" download="Visitekaartje Angela Delsasso.jpg">Bewaar het kaartje</a> <button id="cardDone">Verder kijken</button></p>
+    <p class="card-buttons"><a id="cardSave" class="btn primary" download="Visitekaartje Angela Delsasso.jpg">Bewaar het kaartje</a> <button id="cardSend" class="hidden">Versturen</button> <button id="cardDone">Verder kijken</button></p>
     </div>
   </div>
 </div>
@@ -818,7 +819,7 @@ const WORKS_FIXED = [
   { id: 'spel-puzzel', room: 'doen', wall: 'E', at: -2.9, size: [1.45, 1.45], image: IMG + 'abstract-02.webp', game: 'puzzle', category: 'Doe mee', title: 'Krioelende kleuren',
     desc: 'Vissen, slangen, krullen en stippen: alles beweegt door elkaar. Maar wacht eens… de stukjes liggen door de war! Schuif jij ze weer op hun plek?', doneDesc: 'Dankzij jou zit elk stukje weer op zijn plek! Nog een keer puzzelen mag altijd.' },
   { id: 'mijn-neuroart', room: 'doen', wall: 'E', at: 0, size: [1.45, 1.45], game: 'lines', blank: ['Dit lijstje is', 'nog leeg…', 'voor jou!'], category: 'Doe mee', title: 'Jouw eigen neuro-art', label: 'Bekijk het lege lijstje',
-    desc: 'Dit lijstje is speciaal voor jou vrijgehouden. Trek lijnen van rand tot rand, laat ze elkaar kruisen en kleur de vlakken in. Jouw werk komt hier in de galerij te hangen.' },
+    desc: 'Dit lijstje is speciaal voor jou vrijgehouden. Trek slingerende lijnen, maak de kruisingen rond en laat de kleuren van vakje naar vakje lopen. Jouw werk komt hier in de galerij te hangen.' },
   { id: 'spel-gum', room: 'doen', wall: 'E', at: 2.9, size: [1.45, 1.45], image: IMG + 'potlood-06.jpg', game: 'eraser', category: 'Doe mee', title: 'Drie op een rij',
     desc: 'Drie langnekken kijken nieuwsgierig om zich heen. Alleen… iemand heeft er met grijs potlood overheen gekrast! Pak de gum en maak de tekening weer schoon.', doneDesc: 'Jij hebt de drie langnekken netjes schoongegumd!' },
   { id: 'mijn-steen', room: 'doen', wall: 'N', at: -4.2, size: [1.5, 1.5], game: 'stonepaint', blank: ['Schilder hier', 'je eigen', 'steen!'], category: 'Doe mee', title: 'Schilder een steen', label: 'Bekijk het lege lijstje',
@@ -1701,6 +1702,7 @@ function updatePlayer(dt) {
   const speed = ((keys.ShiftLeft || keys.ShiftRight) ? CONFIG.runSpeed : CONFIG.walkSpeed) * (world.speed || 1);
   const sin = Math.sin(player.yaw), cos = Math.cos(player.yaw);
   let tx = (-sin * f + cos * s) * speed, tz = (-cos * f - sin * s) * speed;
+  if ((f || s) && scheme !== 'lock' && player.pitch > 0 && performance.now() - lookedAt > 350) player.pitch *= 1 - Math.min(1, dt * 2.2);   // whoever walks on looks straight ahead again
   const steer = autoSteer(dt, !!(f || s || turn)); if (steer) [tx, tz] = steer;   // walking to where the visitor clicked
   const k = Math.min(1, dt * 12);
   player.vel.x += (tx - player.vel.x) * k; player.vel.z += (tz - player.vel.z) * k;
@@ -1724,9 +1726,14 @@ function applyCamera() {
   camera.position.set(player.pos.x, CONFIG.eyeHeight + player.ground + player.jump + Math.sin(player.bob) * 0.02 * moving + drift, player.pos.z);
   camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
 }
-function look(dx, dy, sens) {
-  player.yaw -= dx * sens;
-  player.pitch = clamp(player.pitch - dy * sens, -1.25, 1.25);
+// Looking around by hand. Up and down goes slower than left and right with a drag or a swipe, and never as far as the ceiling: one swipe used to end
+// there, and nothing brought the view back.
+const LOOK_UP = 0.42, LOOK_UP_PHONE = 0.3, LOOK_UP_OUTSIDE = 0.75, LOOK_DOWN = -1.15;   // an upright phone shows much more above the middle
+const lookUp = () => world.id !== 'gallery' ? LOOK_UP_OUTSIDE : camera.aspect < 0.8 ? LOOK_UP_PHONE : LOOK_UP;
+let lookedAt = -9999;   // the last time the visitor looked around by hand
+function look(dx, dy, sens, upDown = 1) {
+  player.yaw -= dx * sens; lookedAt = performance.now();
+  player.pitch = clamp(player.pitch - dy * sens * upDown, LOOK_DOWN, lookUp());
 }
 
 /* ---- Mode switching and pointer lock ---- */
@@ -1876,7 +1883,7 @@ function pickRay() {   // what the raycaster touches first, and which work or ob
     } else if (it.normal) reach = it.reach || 1.1;
     if (d < reach && d < best) { best = d; item = it; }
   }
-  if (item) item.point = hit.point.clone();
+  item?.aim?.(hit.point);
   const normal = hit.ground ? new THREE.Vector3(0, 1, 0) : hit.way ? hit.way : hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
   return { point: hit.point, normal, item };
 }
@@ -1927,7 +1934,7 @@ function enterItem(it) { if (it.enter) { if (!it.keepPanel) closePanel(); it.ent
 // How far to stand from a work: big works and works that hang high or low need more room.
 function viewDistance(it) {
   if (!it.work || !it.work.size) return 1.7;
-  return clamp(Math.max(Math.hypot(...it.work.size) * 0.95, Math.abs(it.pos.y - CONFIG.eyeHeight) * 1.25, 1.35), 1.35, 3.9);
+  return clamp(Math.max(Math.hypot(...it.work.size) * 0.95, Math.abs(it.pos.y - CONFIG.eyeHeight) * 1.7, 1.35), 1.35, 3.9);
 }
 function goToItem(it, walk = false) {   // walk: go and stand in front of it first (from the map)
   if (panelItem === it) return enterItem(it);   // a second click on a work that is open: step in, play, ring the bell...
@@ -1940,7 +1947,7 @@ function goToItem(it, walk = false) {   // walk: go and stand in front of it fir
     const dx = player.pos.x - it.pos.x, dz = player.pos.z - it.pos.z, d = Math.hypot(dx, dz) || 1;
     back = Math.min(d, Math.max(1.0, (it.range || CONFIG.interactDistance) * 0.5)); x = it.pos.x + dx / d * back; z = it.pos.z + dz / d * back;
   }
-  const face = Math.atan2(x - it.pos.x, z - it.pos.z), pitch = clamp(Math.atan2(it.pos.y - CONFIG.eyeHeight - player.ground, back), -0.75, 0.8);
+  const face = Math.atan2(x - it.pos.x, z - it.pos.z), pitch = clamp(Math.atan2(it.pos.y - CONFIG.eyeHeight - player.ground, back), -0.75, lookUp());
   const then = () => { if (it.action) it.action(); else openPanel(it); };
   if (vr.on && Math.hypot(it.pos.x - player.pos.x, it.pos.z - player.pos.z) < Math.max(2.6, viewDistance(it) * 1.35)) return then();   // already close enough
   if (Math.hypot(x - player.pos.x, z - player.pos.z) < 0.35) { turnTo = { yaw: face, pitch, then }; return; }
@@ -2012,7 +2019,8 @@ function autoSteer(dt, manual) {
     const lx = auto.lookAt.x - player.pos.x, lz = auto.lookAt.z - player.pos.z;
     const step = angleDiff(Math.atan2(-lx, -lz), player.yaw) * Math.min(1, dt * 5);
     if (Math.hypot(lx, lz) > 0.3 && (!auto.turnSign || Math.sign(step) === auto.turnSign)) player.yaw += step;
-    player.pitch += (auto.pitch - player.pitch) * Math.min(1, dt * 2);
+    const slope = Math.atan2(auto.lookAt.y - CONFIG.eyeHeight - player.ground, Math.max(0.5, Math.hypot(lx, lz)));   // as high as the work really is from here: not staring at the ceiling from a room away
+    player.pitch += (Math.sign(auto.pitch) * Math.min(Math.abs(auto.pitch), Math.max(0, slope * Math.sign(auto.pitch))) - player.pitch) * Math.min(1, dt * 2.5);
   } else if (auto.turn && d > 0.8) { player.yaw += angleDiff(Math.atan2(-dx, -dz), player.yaw) * Math.min(1, dt * 4); player.pitch *= 1 - Math.min(1, dt * 2.5); }   // not in the last stretch: no wobble at the end
   const speed = CONFIG.walkSpeed * (world.speed || 1) * Math.min(1, 0.35 + d / 1.2);
   return [dx / d * speed, dz / d * speed];
@@ -2025,8 +2033,9 @@ document.addEventListener('mousemove', e => {
   if (document.pointerLockElement === canvas) {
     if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return;   // ignore rare browser glitches
     look(e.movementX, e.movementY, CONFIG.mouseSensitivity);
-  } else if (drag) {
-    look(e.clientX - drag.x, e.clientY - drag.y, 0.004);   // drag right = look right
+  } else if (drag && !(e.buttons & 1)) { drag = null; canvas.style.cursor = ''; }   // the button was let go without the page noticing (outside the window, or on a touchpad)
+  else if (drag) {
+    look(e.clientX - drag.x, e.clientY - drag.y, 0.004, 0.5);   // drag right = look right
     drag.moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y);
     drag.x = e.clientX; drag.y = e.clientY;
     if (drag.moved > 6) { canvas.style.cursor = 'grabbing'; hideMarker(); }
@@ -2084,7 +2093,7 @@ const moveTouch = e => {
     if (t.identifier === touch.moveId) { moveJoy(t); continue; }
     const f = touch.looks.get(t.identifier); if (!f) continue;
     const dx = t.clientX - f.x, dy = t.clientY - f.y; f.x = t.clientX; f.y = t.clientY; f.moved += Math.abs(dx) + Math.abs(dy);
-    if (touch.looks.size === 1) look(dx, dy, 0.005);
+    if (touch.looks.size === 1) look(dx, dy, 0.005, 0.45);
   }
   if (touch.looks.size >= 2) {   // pinch: fingers apart = zoom in, together = zoom out (a wider view)
     const [a, b] = [...touch.looks.values()], dist = Math.hypot(a.x - b.x, a.y - b.y);
@@ -3509,28 +3518,50 @@ function buildGallery() {
         { category: 'Art Stones Beverwijk', label: 'Bekijk de vondsten-tafel', range: 2.9, keepPanel: true, enterLabel: 'Laat ze opnieuw reizen',
           enter: () => { if (count < N) return toast(`Je hebt er ${count} van de ${N}. Er liggen er nog ${N - count} verstopt in de galerij.`, 3600); hide(); remember(); audio.chord([783.99, 659.25, 523.25], 0.07, 100); toast('De stenen zijn weer op reis! Ze liggen nu op nieuwe plekken.', 4200); } });
     }
-    { // the cards, next to the door to the hall: an oak rack with Angela's own card in the middle and postcards of twelve works around it
-      const A = wallAnchor(room, 'W', 3.1, 1.55), g = new THREE.Group(), at = new THREE.Object3D(); g.position.copy(A.pos); g.rotation.y = A.rotY; add(g);
-      const oak = M.std('#e3bd8b', { roughness: 0.55 }), tray = M.std(FUCHSIA, { roughness: 0.5 }), COLS = [-0.98, -0.64, 0.64, 0.98], ROWS = [0.53, 0.03, -0.47], CW = 0.28, CH = CW * 1790 / 1200, P = [], N = [], T = [], I = [];
-      const lay = (i, w, x, y, z, rx, rz = 0) => {   // postcard i (0..11) of the sheet, w wide, on a thin piece of white card
-        const h = w * 1790 / 1200, k = P.length / 3; at.position.set(x, y, z); at.rotation.set(rx, 0, rz); at.updateMatrix(); const back = box(w + 0.012, h + 0.012, 0.005, trimMat, 0, 0, 0); back.position.set(x, y, z); back.rotation.set(rx, 0, rz); g.add(back);
-        const n = new THREE.Vector3(0, 0, 1).transformDirection(at.matrix), v = new THREE.Vector3(); for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((a - 0.5) * w, (b - 0.5) * h, 0.0035).applyMatrix4(at.matrix); P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); T.push((i % 4 + a) / 4, 1 - ((i >> 2) + 1 - b) / 3); } I.push(k, k + 1, k + 2, k, k + 2, k + 3);
-      };
-      const board = new THREE.Mesh(new RoundedBoxGeometry(2.62, 1.78, 0.05, 3, 0.02), oak); board.position.z = 0.03; board.castShadow = true; g.add(board);
-      for (const y of ROWS) for (const s of [-1, 1]) { g.add(box(0.76, 0.028, 0.075, oak, s * 0.81, y - CH / 2 - 0.018, 0.09, true)); g.add(box(0.76, 0.03, 0.01, tray, s * 0.81, y - CH / 2 - 0.022, 0.128)); }
-      CARDS.forEach((c, i) => lay(i, CW, COLS[i % 4], ROWS[i >> 2], 0.088, -0.1));
-      // three colourful little piles on a tray, a bit untidy as if somebody has just taken one
-      g.add(box(0.72, 0.03, 0.34, oak, 0, -0.66, 0.22, true)); g.add(box(0.72, 0.05, 0.012, tray, 0, -0.65, 0.392)); [[1, -0.22], [6, 0], [10, 0.22]].forEach(([i, x], n) => { for (let k = 0; k < 4; k++) lay((i + k * 5) % 12, 0.16, x + Math.sin(k * 5 + n) * 0.008, -0.64 + k * 0.008, 0.215, -Math.PI / 2, Math.sin(k * 3.1 + n * 2) * 0.1 + (k === 3 ? (n - 1) * -0.16 : 0)); });
-      const own = 0.6, oh = own * 1790 / 1200, mat = picture(null), sheet = picture(null); g.add(box(own + 0.05, oh + 0.05, 0.02, tray, 0, 0.26, 0.065, true));
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setIndex(I);
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(own, oh), mat), cards = new THREE.Mesh(geo, sheet); pic.position.set(0, 0.26, 0.077); pic.userData.live = cards.userData.live = true; g.add(pic, cards);
+    { // the cards, next to the door to the hall: a turning stand with postcards of eight works, Angela's own card on the wall and a letter box
+      const A = wallAnchor(room, 'W', 3.1, 1.55), g = new THREE.Group(), stand = new THREE.Group(), at = new THREE.Object3D(); g.position.copy(A.pos); g.rotation.y = A.rotY; add(g); stand.position.set(0, -1.55, 0.86); g.add(stand);
+      const pink = M.std(FUCHSIA, { roughness: 0.45 }), white = M.std('#ffffff', { roughness: 0.4 }), CW = 0.33, CH = CW * 1790 / 1200, R = 0.235, TIERS = [1.68, 1.05], P = [], N = [], T = [], I = [], sheet = picture(null), mat = picture(null);
+      stand.add(cyl(0.3, 0.33, 0.05, pink, 0, 0.025, 0, true, 40), cyl(0.028, 0.028, 2.0, white, 0, 1.0, 0, true, 16), ball(0.055, pink, 0, 2.2, 0));
+      stand.add(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.15, 0.46, 3, 0.03), pink)); stand.children[stand.children.length - 1].position.y = 2.085;
+      for (const y of [1.97, 1.37, 0.77]) stand.add(cyl(0.21, 0.21, 0.014, white, 0, y, 0, false, 28));
+      for (let n = 0; n < CARDS.length; n++) {   // card n on side n % 4, upper or lower tier; each stands in a little basket of pink wire
+        const a = (n % 4) * TAU / 4, s = Math.sin(a), c = Math.cos(a), y = TIERS[n >> 2], piece = (w, h, d, m, across, up, out) => { const b = box(w, h, d, m, 0, 0, 0, d > 0.004); b.position.set(s * (R + out) + c * across, y + up, c * (R + out) - s * across); b.rotation.y = a; stand.add(b); };
+        piece(CW + 0.012, CH + 0.012, 0.004, white, 0, 0, -0.003); for (const [up, out] of [[-CH / 2 - 0.014, 0.004], [-CH / 2 - 0.014, 0.03], [-CH / 2 + 0.022, 0.03]]) piece(CW + 0.06, 0.01, 0.01, pink, 0, up, out); for (const e of [-1, 1]) { piece(0.01, CH + 0.03, 0.01, white, e * (CW / 2 + 0.022), 0, -0.004); piece(0.01, 0.046, 0.01, pink, e * (CW / 2 + 0.025), -CH / 2 + 0.004, 0.03); }
+        at.position.set(s * (R + 0.002), y, c * (R + 0.002)); at.rotation.set(0, a, 0); at.updateMatrix(); const k = P.length / 3, v = new THREE.Vector3(); for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((u - 0.5) * CW, (w - 0.5) * CH, 0).applyMatrix4(at.matrix); P.push(v.x, v.y, v.z); N.push(s, 0, c); T.push((n % 4 + u) / 4, 1 - ((n >> 2) + 1 - w) / CARD_ROWS); } I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+        if (n < 4) { const t = textPlane('Vrolijk en kleurrijk', 0.42, { font: '700 $px Caveat, cursive', color: '#ffffff', bg: FUCHSIA, ratio: 0.26, px: 512 }); t.position.set(s * 0.2315, 2.085, c * 0.2315); t.rotation.y = a; stand.add(t); }
+      }
+      fuse(stand); stand.userData.live = true;   // one thing that turns
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setIndex(I); const cardMesh = new THREE.Mesh(geo, sheet); stand.add(cardMesh);
+      const X = A.pos.x + 0.86, Z = A.pos.z; solid(X, Z, 0.3, 0.3);
+      // It turns slowly by itself. For whoever stands in front of it, it stops with one side towards them, and goes on to the next side every few seconds.
+      let turn = 0.5, speed = 0.3, side = null, hold = 0; W.cardStand = { get turn() { return turn; }, push() { speed = 5.5; side = null; audio.chord([1175, 1319, 1568], 0.05, 70); } };
+      W.animated.push(dt => {
+        if (!groups.doen.visible) return; const dx = player.pos.x - X, dz = player.pos.z - Z, Q = TAU / 4;
+        if (Math.hypot(dx, dz) < 3.6 && speed < 1.4) {
+          const to = Math.atan2(dx, dz) - A.rotY - 0.3; if (side === null) { side = Math.ceil((turn - to) / Q); hold = 0; } if ((hold += dt) > 5) { side++; hold = 0; }
+          speed = lerp(speed, clamp((to + side * Q - turn) * 2.6, -1.3, 1.3), Math.min(1, dt * 5));
+        } else { side = null; speed = lerp(speed, 0.3, Math.min(1, dt * 1.1)); }
+        turn += speed * dt; stand.rotation.y = turn;
+      });
+      // her own card on the wall
+      const own = 0.56, oh = own * 1790 / 1200, pic = new THREE.Mesh(new THREE.PlaneGeometry(own, oh), mat); g.add(box(own + 0.05, oh + 0.05, 0.03, pink, -0.98, 0, 0.018, true)); pic.position.set(-0.98, 0, 0.035); pic.userData.live = true; g.add(pic);
+      // a letter box for whoever wants to send a card
+      const lb = new THREE.Group(); lb.position.set(0.98, -0.08, 0); g.add(lb); const body = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.6, 0.26, 4, 0.05), pink); body.position.z = 0.135; body.castShadow = true; lb.add(body, box(0.36, 0.035, 0.012, M.std('#5d0a38'), 0, 0.15, 0.266), box(0.4, 0.02, 0.05, white, 0, 0.18, 0.285, true), box(0.2, 0.13, 0.008, white, 0, -0.02, 0.267));
+      for (const s of [-1, 1]) { const fold = box(0.118, 0.007, 0.004, pink, s * 0.049, 0.012, 0.272); fold.rotation.z = s * 0.52; lb.add(fold); }
+      const post = textPlane('Verstuur een kaart', 0.4, { font: '500 $px Arial, Helvetica, sans-serif', color: '#ffffff', bg: FUCHSIA, ratio: 0.17, px: 512 }); post.position.set(0, -0.18, 0.267); lb.add(post);
       if (CAN_LOAD_IMAGES) for (const [file, m] of [['visitekaartje.jpg', mat], ['kaarten.webp', sheet]]) loader.load(IMG + file, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; m.map = tex; m.needsUpdate = true; });
-      const sign = textPlane('Neem een kaartje mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); sign.position.set(0, 1.08, 0.03); g.add(sign);
-      const item = { pos: A.pos.clone().addScaledVector(A.normal, 0.1), normal: A.normal, range: 3.4, reach: 1.6, label: 'Kies een kaartje', action: () => {   // the card that was pointed at lies on top
-        const p = item.point; item.point = null; if (!p) return openCard(); const x = (p.x - A.pos.x) * A.normal.z - (p.z - A.pos.z) * A.normal.x, y = p.y - A.pos.y;
-        if (Math.abs(x) < 0.45) return openCard(); let c = 0, r = 0; COLS.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(COLS[c] - x)) c = i; }); ROWS.forEach((v, i) => { if (Math.abs(v - y) < Math.abs(ROWS[r] - y)) r = i; }); openCard(r * 4 + c);
+      const sign = textPlane('Neem een kaartje mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); sign.position.set(0, 1.24, 0.03); g.add(sign);
+      const spot = (x, y, z) => new THREE.Vector3(A.pos.x + z, A.pos.y + y, A.pos.z - x);
+      // the card the pointer is on is remembered at the moment of pointing, because the stand turns
+      const item = { pos: spot(0, -0.15, 0.9), normal: A.normal, range: 3.2, reach: 1.42, chosen: 0, label: 'Kies een kaartje', aim(p) {
+        const h = raycaster.intersectObject(cardMesh)[0]; item.chosen = h ? h.faceIndex >> 1 : -1; if (h || !p) return;
+        const v = stand.worldToLocal(p.clone()); if (v.y < 0.76 || v.y > 1.97) return;   // the foot and the top: no card
+        item.chosen = (((Math.round(Math.atan2(v.x, v.z) / (TAU / 4)) % 4) + 4) % 4) + (v.y > 1.37 ? 0 : 4);   // between the cards or on the wire: the nearest card
+      }, action() {
+        if (document.pointerLockElement) { raycaster.setFromCamera(_ndc.set(0, 0), camera); item.aim(raycaster.intersectObject(stand, true)[0]?.point); } if (item.chosen >= 0) openCard(item.chosen); else W.cardStand.push();   // beside the cards: give the stand a push
       } };
-      W.interactables.push(item); W.stars.push({ x: A.pos.x, z: A.pos.z }); W.cardRack = item;
+      W.interactables.push(item, { pos: spot(-0.98, 0, 0.05), normal: A.normal, range: 3.2, reach: 0.5, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length)) });
+      W.stars.push({ x: A.pos.x + 0.5, z: A.pos.z });
     }
   });
 
@@ -4585,73 +4616,174 @@ const FANFARE = [523.25, 659.25, 783.99, 1046.5, 1318.51];
 // Hangs the visitor's own neuroart in its frame.
 function hangNeuro(work, picture) {
   work.userArt = picture; work.refresh();
-  const hung = worlds.gallery.works[work.id].item; hung.label = 'Bekijk jouw eigen neuro-art'; hung.info.desc = 'Dit heb jij gemaakt! Lijnen, kruisingen en kleur: precies zoals neuro-art bedoeld is. Je mag er altijd aan verder werken.';
+  const hung = worlds.gallery.works[work.id].item; hung.label = 'Bekijk jouw eigen neuro-art'; hung.info.desc = 'Dit heb jij gemaakt! Lijnen van rand tot rand, ronde kruisingen en kleur die doorloopt: precies zoals neuro-art bedoeld is. Je mag er altijd aan verder werken.';
 }
 
-/* ---- Neuro-atelier: draw lines, then colour the areas between them ---- */
+/* ---- Neuro-atelier: neuro-art by its own rules ----
+   What the technique asks (and what the works of Angela show), and how the game takes care of it:
+   - a line wanders freely, without straight pieces or sharp bends      -> every line is smoothed, a dead straight one gets a gentle wave
+   - it runs from edge to edge and never stops halfway                  -> loose ends grow on until they leave the paper; a line that meets itself becomes a ring
+   - EVERY crossing is rounded off, so the lines grow together as one   -> roundNet()
+   - circles belong to the net                                          -> a circle moves to the nearest line and grows together with it
+   - a colour runs on through several cells                             -> drag over the cells
+   - a few bold lines at the end hold everything together ("veldlijnen") -> the fourth step */
+const NEURO = 800, NEURO_INK = '#1c1420';
+// Squared distance to the nearest point of a set, or to the edge of the nearest disc: f = 0 or -r² in the set, 1e9 elsewhere. In place.
+function distanceField(f, w, h) {
+  const n = Math.max(w, h), g = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const line = (start, step, len) => {
+    let k = -1; for (let q = 0; q < len; q++) { const c = f[start + q * step]; g[q] = c; if (c > 9e8) continue; let s = -Infinity; while (k >= 0) { const p = v[k]; s = (c + q * q - g[p] - p * p) / (2 * (q - p)); if (s > z[k]) break; k--; } if (k < 0) s = -Infinity; v[++k] = q; z[k] = s; z[k + 1] = Infinity; }
+    if (k < 0) return; for (let q = 0, m = 0; q < len; q++) { while (z[m + 1] < q) m++; const d = q - v[m]; f[start + q * step] = d * d + g[v[m]]; }
+  };
+  for (let x = 0; x < w; x++) line(x, w, h); for (let y = 0; y < h; y++) line(y * w, 1, w);
+}
+// Rounds every corner between the lines: a cell keeps only the places where a disc fits, so its corners become curves and the ink there grows thicker.
+// The disc is as large as `size`, but smaller in a small cell and in a narrow lane between two lines, so that those stay open.
+function roundNet(base, out, size = 0.04) {
+  const W = base.width, H = base.height, N = W * H, R = size * W, ink = base.getContext('2d').getImageData(0, 0, W, H).data, d1 = new Float32Array(N); let any = false;
+  for (let i = 0; i < N; i++) { if (ink[i * 4 + 3] > 127) any = true; else d1[i] = 1e9; }
+  const octx = out.getContext('2d'); if (!any) return octx.clearRect(0, 0, W, H);
+  distanceField(d1, W, H); for (let i = 0; i < N; i++) d1[i] = Math.sqrt(d1[i]);
+  const cell = new Int32Array(N), stack = new Int32Array(N), most = [0]; let count = 0;   // the cells, and the largest disc that fits in each
+  for (let s = 0; s < N; s++) if (!cell[s] && d1[s] > 0) {
+    let n = 0, m = 0; cell[s] = ++count; stack[n++] = s;
+    while (n) { const p = stack[--n], x = p % W; if (d1[p] > m) m = d1[p]; for (const q of [x ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < N && !cell[q] && d1[q] > 0) { cell[q] = count; stack[n++] = q; } }
+    most.push(m);
+  }
+  const f = new Float32Array(N).fill(1e9), reach = new Float32Array(count + 1); for (let c = 1; c <= count; c++) reach[c] = Math.min(R, most[c] * 0.66);
+  for (let i = 0; i < N; i++) {
+    const d = d1[i]; if (!d) continue; const r = reach[cell[i]]; if (d >= r) { f[i] = -r * r; continue; }
+    const x = i % W, y = (i / W) | 0; if (d < 3 || !x || !y || x > W - 2 || y > H - 2) continue;   // the middle of a lane of even width stays open as well
+    if (!((d >= d1[i - 1] && d >= d1[i + 1]) || (d >= d1[i - W] && d >= d1[i + W]))) continue;
+    let even = true; for (let a = 0; a < 16 && even; a++) for (let k = 1; k <= 5; k++) { const u = Math.round(x + Math.cos(a * TAU / 16) * d * k * 0.5), t = Math.round(y + Math.sin(a * TAU / 16) * d * k * 0.5); if (u < 0 || t < 0 || u >= W || t >= H) break; const e = d1[u + t * W]; if (e < 1) break; if (e > d * 1.13) { even = false; break; } }
+    if (even) f[i] = -d * d * 0.9;
+  }
+  distanceField(f, W, H);
+  const img = octx.createImageData(W, H), o = img.data, [r, g, b] = [1, 3, 5].map(k => parseInt(NEURO_INK.slice(k, k + 2), 16));
+  for (let i = 0; i < N; i++) { const c = reach[cell[i]] || 1, k = d1[i] ? clamp(f[i] / (2 * c) + 0.15, 0, 1) * 255 : 0; o[i * 4] = r; o[i * 4 + 1] = g; o[i * 4 + 2] = b; o[i * 4 + 3] = Math.max(ink[i * 4 + 3], k); }
+  octx.putImageData(img, 0, 0);
+}
+// Turns what a hand drew into a line that belongs in neuro-art. pts: [[x, y], …]; `closed` tells whether it became a ring.
+function neuroLine(pts, S, rnd = Math.random) {
+  const even = (p, step) => { const out = [p[0]]; let left = step; for (let i = 1; i < p.length; i++) { let [x0, y0] = p[i - 1]; const [x1, y1] = p[i]; let d = Math.hypot(x1 - x0, y1 - y0); while (d >= left) { const t = left / d; x0 += (x1 - x0) * t; y0 += (y1 - y0) * t; out.push([x0, y0]); d -= left; left = step; } left -= d; } return out; };
+  const step = S * 0.0125; let p = even(pts, step); if (p.length < 5) return null;
+  const a = p[0], z = p[p.length - 1], length = p.length * step, closed = length > S * 0.16 && Math.hypot(a[0] - z[0], a[1] - z[1]) < Math.max(S * 0.05, length * 0.14);
+  if (!closed) {
+    { const straight = Math.hypot(a[0] - z[0], a[1] - z[1]) > length * 0.96, nx = -(z[1] - a[1]) / length, ny = (z[0] - a[0]) / length, f1 = rnd() * TAU, f2 = rnd() * TAU, amp = Math.min(S * 0.03, length * 0.07) * (straight ? 1 : 0.25); p = p.map(([x, y], i) => { const s = i * step / S * TAU, k = (Math.sin(s * 2.1 + f1) + 0.6 * Math.sin(s * 3.7 + f2)) * amp; return [x + nx * k, y + ny * k]; }); }   // no rulers here
+    const grow = q => {   // on from the last point, in the same direction, with a slow swing, until it has left the paper
+      const n = Math.min(6, q.length - 1), e = q[q.length - 1], b = q[q.length - 1 - n]; let [x, y] = e, dir = Math.atan2(e[1] - b[1], e[0] - b[0]), w = 0; const out = [...q];
+      for (let i = 0; i < 260 && x > -step && y > -step && x < S + step && y < S + step; i++) { w = w * 0.9 + (rnd() - 0.5) * 0.06; if (i > 90) w *= 0.6; dir += w; x += Math.cos(dir) * step; y += Math.sin(dir) * step; out.push([x, y]); } return out; };
+    p = grow(p); p = grow(p.reverse());
+  }
+  for (let k = 0; k < 11; k++) p = p.map((c, i) => { const n = p.length, l = p[i - 1] || (closed ? p[n - 1] : null), r = p[i + 1] || (closed ? p[0] : null); return l && r ? [(l[0] + 2 * c[0] + r[0]) / 4, (l[1] + 2 * c[1] + r[1]) / 4] : c; });
+  return { pts: p, closed };
+}
+function strokeNeuro(ctx, { pts, closed }, width) {
+  ctx.strokeStyle = NEURO_INK; ctx.lineWidth = width; ctx.lineCap = ctx.lineJoin = 'round';
+  if (!closed) smoothPath(ctx, pts); else { const n = pts.length, mid = i => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2]; ctx.beginPath(); ctx.moveTo(...mid(n - 1)); for (let i = 0; i < n; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], ...mid(i)); ctx.closePath(); }
+  ctx.stroke();
+}
+// A circle by hand: never quite round.
+const neuroRing = (x, y, r) => { const a = Math.random() * TAU, b = Math.random() * TAU, pts = []; for (let i = 0; i < 40; i++) { const t = i / 40 * TAU, k = r * (1 + 0.07 * Math.sin(2 * t + a) + 0.035 * Math.sin(3 * t + b)); pts.push([x + Math.cos(t) * k, y + Math.sin(t) * k]); } return { pts, closed: true }; };
+const neuroLayers = () => ({ base: makeCanvas(NEURO, NEURO)[0], lines: makeCanvas(NEURO, NEURO)[0], fills: makeCanvas(NEURO, NEURO)[0] });   // the lines as drawn, the same lines with round crossings, the colours
+const neuroPicture = (L, ctx) => { ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, NEURO, NEURO); ctx.drawImage(L.fills, 0, 0); ctx.drawImage(L.lines, 0, 0); };
+
 games.lines = work => {
-  const S = 640, { cv, ctx, tools, at } = gameShell('Neuro-atelier', 'Trek lijnen van rand tot rand en laat ze elkaar kruisen. Kies daarna een kleur en klik de vakjes vol.', S, S);
-  const L = work._layers || (work._layers = { lines: makeCanvas(S, S)[0], fills: makeCanvas(S, S)[0] });   // kept, so you can continue later
-  const lctx = L.lines.getContext('2d'), fctx = L.fills.getContext('2d');
-  const st = { mode: 'draw', color: BRIGHTS[0], undo: [], down: false, last: null, mid: null };
-  const render = () => { ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, S, S); ctx.drawImage(L.fills, 0, 0); ctx.drawImage(L.lines, 0, 0); };
-  const snapshot = () => { st.undo.push([copyCanvas(L.lines), copyCanvas(L.fills)]); if (st.undo.length > 12) st.undo.shift(); };
-  const pen = () => { lctx.strokeStyle = lctx.fillStyle = '#1c1420'; lctx.lineWidth = 9; lctx.lineCap = 'round'; lctx.lineJoin = 'round'; };
+  const S = NEURO, { cv, ctx, tools, at } = gameShell('Neuro-atelier', '', S, S), THIN = S * 0.0105, BOLD = S * 0.027;
+  const L = work._layers || (work._layers = neuroLayers());   // kept, so you can continue later
+  const bctx = L.base.getContext('2d', { willReadFrequently: true }), fctx = L.fills.getContext('2d', { willReadFrequently: true });
+  const st = { mode: 'draw', color: BRIGHTS[0], flow: true, undo: [], pts: null, ring: null, swept: null, run: 0 };
+  const STEPS = {
+    draw: ['1 Lijnen', 'Trek rustig slingerende lijnen over het hele doek. Laat ze elkaar kruisen: elke kruising wordt vanzelf rond, en een los eind loopt door tot de rand.'],
+    ring: ['2 Cirkels', 'Klik voor een cirkel, of sleep om hem groter te maken. Hij groeit vast aan de dichtstbijzijnde lijn.'],
+    fill: ['3 Kleuren', 'Klik een vakje vol, of sleep over een paar buurvakjes. In neuro-art loopt een kleur graag door.'],
+    bold: ['4 Dikke lijnen', 'Trek als laatste twee of drie dikke lijnen dwars over je werk. Die houden alles bij elkaar.'],
+  };
+  const render = () => {
+    neuroPicture(L, ctx);
+    if (st.pts && st.pts.length > 1) { ctx.strokeStyle = NEURO_INK; ctx.lineWidth = st.mode === 'bold' ? BOLD : THIN; ctx.lineCap = ctx.lineJoin = 'round'; smoothPath(ctx, st.pts); ctx.stroke(); }
+    if (st.ring) { ctx.strokeStyle = NEURO_INK; ctx.lineWidth = THIN; ctx.beginPath(); ctx.arc(st.ring.x, st.ring.y, st.ring.r, 0, TAU); ctx.stroke(); }
+  };
+  const snapshot = () => { st.undo.push([copyCanvas(L.base), copyCanvas(L.fills)]); if (st.undo.length > 8) st.undo.shift(); };
+  // The corners of the crossings fill up before your eyes.
+  const round = (show = true) => {
+    const run = ++st.run; if (!show) { roundNet(L.base, L.lines); return render(); }
+    const before = inkNow(), old = copyCanvas(L.lines); old.getContext('2d').drawImage(L.base, 0, 0); roundNet(L.base, L.lines); flowIn(before); const t0 = performance.now();
+    const frame = () => { if (run !== st.run || st.pts || st.ring) return; const k = clamp((performance.now() - t0) / 420, 0, 1); if (k === 1) return render(); neuroPicture({ fills: L.fills, lines: old }, ctx); ctx.globalAlpha = k * k; ctx.drawImage(L.lines, 0, 0); ctx.globalAlpha = 1; requestAnimationFrame(frame); }; frame();
+  };
+  // Where the ink gives way (a new line makes the cells smaller, and with them the corners), the colour next to it flows into the free spot.
+  const inkNow = () => { const d = L.lines.getContext('2d').getImageData(0, 0, S, S).data, a = new Uint8Array(S * S); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return a; };
+  const flowIn = before => {
+    const now = inkNow(), img = fctx.getImageData(0, 0, S, S), d = img.data, q = []; const free = p => p >= 0 && p < S * S && before[p] > 100 && now[p] < 250 && !d[p * 4 + 3], near = p => [p % S ? p - 1 : -1, p % S < S - 1 ? p + 1 : -1, p - S, p + S];
+    for (let p = 0; p < S * S; p++) if (free(p) && near(p).some(n => n >= 0 && n < S * S && d[n * 4 + 3] && now[n] < 250)) q.push(p);
+    for (let i = 0; i < q.length; i++) { const p = q[i]; if (d[p * 4 + 3]) continue; const n = near(p).find(n => n >= 0 && n < S * S && d[n * 4 + 3] && now[n] < 250); if (n === undefined) continue; for (let k = 0; k < 4; k++) d[p * 4 + k] = d[n * 4 + k]; for (const m of near(p)) if (free(m)) q.push(m); }
+    if (q.length) fctx.putImageData(img, 0, 0);
+  };
+  const add = (shape, width) => { strokeNeuro(bctx, shape, width); round(); };
   // Flood fill: the colour spreads from the clicked spot until it meets a line.
   const fill = (x, y) => {
-    x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= S || y >= S) return;
-    const wall = lctx.getImageData(0, 0, S, S).data, img = fctx.getImageData(0, 0, S, S), d = img.data;
-    if (wall[(x + y * S) * 4 + 3] > 110) return;
-    const R = parseInt(st.color.slice(1, 3), 16), G = parseInt(st.color.slice(3, 5), 16), B = parseInt(st.color.slice(5, 7), 16);
-    const seen = new Uint8Array(S * S), stack = [x + y * S];
+    x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= S || y >= S || st.swept[x + y * S]) return false;
+    const wall = L.lines.getContext('2d').getImageData(0, 0, S, S).data; if (wall[(x + y * S) * 4 + 3] > 110) return false;
+    const img = fctx.getImageData(0, 0, S, S), d = img.data, seen = st.swept, stack = [x + y * S], hit = []; let lo = Infinity, hi = -Infinity;
     while (stack.length) {
-      const p = stack.pop(); if (seen[p]) continue; seen[p] = 1;
-      const i = p * 4; d[i] = R; d[i + 1] = G; d[i + 2] = B; d[i + 3] = 255;
-      if (wall[i + 3] > 110) continue;   // the colour runs under the edge of a line, but never across it
-      const px = p % S;
+      const p = stack.pop(); if (seen[p]) continue; seen[p] = 1; hit.push(p); const px = p % S, py = (p / S) | 0; lo = Math.min(lo, px + py * 1.6); hi = Math.max(hi, px + py * 1.6);
+      if (wall[p * 4 + 3] > 200) { seen[p] = 0; continue; }   // the colour runs under the edge of a line, but never across it
       if (px > 0) stack.push(p - 1); if (px < S - 1) stack.push(p + 1); if (p >= S) stack.push(p - S); if (p < S * (S - 1)) stack.push(p + S);
     }
-    fctx.putImageData(img, 0, 0);
+    // "verlopend": the colour flows towards its neighbour, as in Angela's own cells
+    const rgb = c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), A = rgb(st.color), B = rgb(st.flow ? { '#FF6B5E': '#ffb347', '#FFC93C': '#ff8f3f', '#1FB5AC': '#8bdc6a', '#E84A8A': '#ffa9cf', '#FF8F3F': '#ffd84f', '#8E5BD9': '#ee7fc4', '#8BC34A': '#ffe45c', '#4AA8E0': '#7fe3d8' }[st.color] || st.color : st.color), span = Math.max(1, hi - lo);
+    for (const p of hit) { const k = clamp(((p % S) + ((p / S) | 0) * 1.6 - lo) / span * 1.25 - 0.2, 0, 1), i = p * 4; d[i] = lerp(A[0], B[0], k); d[i + 1] = lerp(A[1], B[1], k); d[i + 2] = lerp(A[2], B[2], k); d[i + 3] = 255; }
+    fctx.putImageData(img, 0, 0); audio.note(pick(PENTA), 0.05, 0.6); return true;
+  };
+  // Moves a circle so that it touches the nearest line: in neuro-art nothing floats about on its own.
+  const attach = ring => {
+    const d = bctx.getImageData(0, 0, S, S).data; let best = Infinity, bx = 0, by = 0;
+    for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) if (d[(x + y * S) * 4 + 3] > 127) { const e = Math.abs(Math.hypot(x - ring.x, y - ring.y) - ring.r); if (e < best) { best = e; bx = x; by = y; } }
+    if (best < Infinity && best > 1) { const q = Math.hypot(bx - ring.x, by - ring.y) || 1, k = (q - ring.r * 0.96) / q; ring.x += (bx - ring.x) * k; ring.y += (by - ring.y) * k; } return ring;
   };
   const surprise = () => {   // a few wandering lines and circles to get started
-    snapshot(); pen();
-    for (let i = 0; i < 3; i++) {
-      let x, y, a; const e = Math.floor(Math.random() * 4);
-      if (e === 0) { x = 0; y = Math.random() * S; a = 0; } else if (e === 1) { x = S; y = Math.random() * S; a = Math.PI; }
-      else if (e === 2) { x = Math.random() * S; y = 0; a = Math.PI / 2; } else { x = Math.random() * S; y = S; a = -Math.PI / 2; }
-      let da = 0; const pts = [[x, y]];
-      for (let s = 0; s < 140; s++) { da = da * 0.8 + (Math.random() - 0.5) * 0.5; a += da; x += Math.cos(a) * 22; y += Math.sin(a) * 22; pts.push([x, y]); if (x < -22 || x > S + 22 || y < -22 || y > S + 22) break; }
-      smoothPath(lctx, pts); lctx.stroke();
+    snapshot();
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2, x0 = side ? S * (0.12 + Math.random() * 0.76) : 0, y0 = side ? 0 : S * (0.12 + Math.random() * 0.76); let x = x0, y = y0, a = side ? Math.PI / 2 : 0, home = a, w = 0; const pts = [[x, y]], f = Math.random() * TAU;
+      for (let s = 0; s < 220 && x > -9 && y > -9 && x < S + 9 && y < S + 9; s++) { w = w * 0.86 + (Math.random() - 0.5) * 0.24; a += w + (home + Math.sin(s * 0.09 + f) * 0.95 - a) * 0.09; x += Math.cos(a) * 11; y += Math.sin(a) * 11; pts.push([x, y]); }
+      const line = neuroLine(pts, S); if (line) strokeNeuro(bctx, line, THIN);
     }
-    for (let i = 0; i < 2; i++) { lctx.beginPath(); lctx.arc(80 + Math.random() * (S - 160), 80 + Math.random() * (S - 160), 28 + Math.random() * 40, 0, TAU); lctx.stroke(); }
-    audio.scratch(0.04); render();
+    for (let i = 0; i < 5; i++) { const r = attach({ x: S * (0.1 + Math.random() * 0.8), y: S * (0.1 + Math.random() * 0.8), r: S * (0.028 + Math.random() * 0.055) }); strokeNeuro(bctx, neuroRing(r.x, r.y, r.r), THIN); }
+    audio.scratch(0.04); round();
   };
   cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture?.(e.pointerId); const p = at(e); snapshot();
-    if (st.mode === 'fill') { fill(p.x, p.y); audio.note(pick(PENTA), 0.05, 0.6); render(); return; }
-    st.down = true; st.last = st.mid = p; pen(); lctx.beginPath(); lctx.arc(p.x, p.y, 4.5, 0, TAU); lctx.fill(); render();
+    if (st.pts || st.ring) return; cv.setPointerCapture?.(e.pointerId); const p = at(e);
+    if (st.mode === 'fill') { snapshot(); st.swept = new Uint8Array(S * S); if (!fill(p.x, p.y)) st.idle = true; else st.idle = false; return render(); }
+    if (st.mode === 'ring') st.ring = { x: p.x, y: p.y, r: S * 0.04 }; else st.pts = [[p.x, p.y]]; render();
   });
   cv.addEventListener('pointermove', e => {
-    if (!st.down) return; const p = at(e); if (Math.hypot(p.x - st.last.x, p.y - st.last.y) < 3) return;
-    const mid = { x: (st.last.x + p.x) / 2, y: (st.last.y + p.y) / 2 };
-    pen(); lctx.beginPath(); lctx.moveTo(st.mid.x, st.mid.y); lctx.quadraticCurveTo(st.last.x, st.last.y, mid.x, mid.y); lctx.stroke();
-    st.last = p; st.mid = mid; if (Math.random() < 0.06) audio.scratch(0.02); render();
+    const p = at(e);
+    if (st.swept) { if (fill(p.x, p.y)) { st.idle = false; render(); } return; }
+    if (st.ring) { st.ring.r = clamp(Math.hypot(p.x - st.ring.x, p.y - st.ring.y), S * 0.022, S * 0.24); return render(); }
+    if (!st.pts) return; for (const q of e.getCoalescedEvents?.().map(at) || [p]) { const l = st.pts[st.pts.length - 1]; if (Math.hypot(q.x - l[0], q.y - l[1]) > 3) st.pts.push([q.x, q.y]); }
+    if (Math.random() < 0.06) audio.scratch(0.02); render();
   });
-  const up = () => { if (st.down) { pen(); lctx.beginPath(); lctx.moveTo(st.mid.x, st.mid.y); lctx.lineTo(st.last.x, st.last.y); lctx.stroke(); render(); } st.down = false; };
+  const up = () => {
+    if (st.swept) { st.swept = null; if (st.idle) st.undo.pop(); return; }
+    if (st.ring) { const r = attach(st.ring); st.ring = null; snapshot(); audio.note(pick(PENTA), 0.05, 0.4); return add(neuroRing(r.x, r.y, r.r), THIN); }
+    if (!st.pts) return; const line = neuroLine(st.pts, S), bold = st.mode === 'bold'; st.pts = null; if (!line) { render(); return toast('Houd de knop of je vinger ingedrukt en sleep: zo trek je een lijn.', 3000); }
+    snapshot(); add(line, bold ? BOLD : THIN);
+  };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const build = () => {
-    tools.innerHTML = '';
-    const modes = toolGroup(tools, 'Wat wil je doen?');
-    [['draw', 'Lijnen tekenen'], ['fill', 'Vlakken kleuren']].forEach(([m, t]) => toolButton(modes, t, () => { st.mode = m; build(); }, 'opt' + (st.mode === m ? ' sel' : '')));
+    tools.innerHTML = ''; $('#gameText').textContent = STEPS[st.mode][1];
+    const modes = toolGroup(tools, 'Zo maak je neuro-art');
+    for (const m in STEPS) toolButton(modes, STEPS[m][0], () => { st.mode = m; build(); }, 'opt' + (st.mode === m ? ' sel' : ''));
     const sw = toolGroup(tools, 'Kleur voor de vlakken');
-    [...BRIGHTS, '#fffaf0'].forEach(c => { toolButton(sw, '', () => { st.color = c; st.mode = 'fill'; build(); }, 'swatch' + (st.mode === 'fill' && st.color === c ? ' sel' : '')).style.background = c; });
+    [...BRIGHTS, '#fffaf0'].forEach(c => { const b = toolButton(sw, '', () => { st.color = c; st.mode = 'fill'; build(); }, 'swatch' + (st.mode === 'fill' && st.color === c ? ' sel' : '')); b.style.background = c; });
+    if (st.mode === 'fill') for (const [v, name] of [[true, 'Verlopend'], [false, 'Effen']]) toolButton(sw, name, () => { st.flow = v; build(); }, 'opt' + (st.flow === v ? ' sel' : ''));
     const act = toolActions(tools);
     toolButton(act, 'Verras me met lijnen', surprise);
-    toolButton(act, '↶ Stap terug', () => { const u = st.undo.pop(); if (!u) return; lctx.clearRect(0, 0, S, S); lctx.drawImage(u[0], 0, 0); fctx.clearRect(0, 0, S, S); fctx.drawImage(u[1], 0, 0); render(); });
-    toolButton(act, 'Opnieuw beginnen', () => { snapshot(); lctx.clearRect(0, 0, S, S); fctx.clearRect(0, 0, S, S); render(); });
+    toolButton(act, '↶ Stap terug', () => { const u = st.undo.pop(); if (!u) return; bctx.clearRect(0, 0, S, S); bctx.drawImage(u[0], 0, 0); fctx.clearRect(0, 0, S, S); fctx.drawImage(u[1], 0, 0); round(false); });
+    toolButton(act, 'Opnieuw beginnen', () => { snapshot(); bctx.clearRect(0, 0, S, S); fctx.clearRect(0, 0, S, S); st.mode = 'draw'; build(); round(false); });
     toolButton(act, 'Klaar! Hang op in de zaal', () => {
-      hangNeuro(work, copyCanvas(cv)); store.set('neuroart', { lines: L.lines.toDataURL('image/png'), fills: L.fills.toDataURL('image/png') }); startPlaying();
-      track('neuroart-gemaakt', 'Eigen neuroart gemaakt'); toast('Prachtig! Jouw neuroart hangt nu in de zaal.', 4500); audio.chord(FANFARE, 0.08, 110);
+      st.run++; roundNet(L.base, L.lines); render(); hangNeuro(work, copyCanvas(cv)); store.set('neuroart', { base: L.base.toDataURL('image/png'), fills: L.fills.toDataURL('image/png') }); startPlaying();
+      track('neuroart-gemaakt', 'Eigen neuroart gemaakt'); toast('Prachtig! Jouw neuro-art hangt nu in de zaal.', 4500); audio.chord(FANFARE, 0.08, 110);
     }, 'primary');
     toolButton(act, 'Bewaar als plaatje', () => { const pc = copyCanvas(cv); signature(pc.getContext('2d'), S, S); saveCanvas(pc, 'mijn-neuroart'); toast('Het plaatje staat in je map Downloads.', 3400); });
     toolButton(act, 'Sluiten zonder ophangen', () => startPlaying());
@@ -4963,8 +5095,9 @@ function openTitles(focus = null) {
   if (focusRow) setTimeout(() => { focusRow.scrollIntoView({ block: 'center' }); focusRow.querySelector('input').focus(); }, 60); else $('#titles .card').scrollTop = 0;
 }
 $('#titlesDone').onclick = () => startPlaying();
-// The cards to take home: Angela's own card, or a postcard of one of twelve works with a greeting of the visitor on it.
-const CARDS = [['formaat-02', '#12857d'], ['abstract-02', '#7a45c7'], ['abstract-22', '#c4500f'], ['neuro-12', '#cf1a80'], ['doekje-11', '#2873b0'], ['yupo-01', '#12857d'], ['abstract-13', '#cf1a80'], ['neuro-09', '#7a45c7'], ['doekje-15', '#2873b0'], ['yupo-03', '#c4500f'], ['doekje-17', '#12857d'], ['neuro-05', '#cf1a80']];
+// The cards to take home: Angela's own card, or a postcard of one of eight works with a greeting of the visitor on it.
+const CARDS = [['zwart-06', '#12857d'], ['abstract-09', '#7a45c7'], ['neuro-07', '#cf1a80'], ['zwart-02', '#2873b0'], ['potlood-01', '#c4500f'], ['abstract-02', '#cf1a80'], ['potlood-03', '#7a45c7'], ['abstract-03', '#12857d']];   // four in a row on the sheet
+const CARD_ROWS = CARDS.length / 4, cardArt = i => IMG + CARDS[i][0] + (CARDS[i][0].startsWith('potlood') ? '.jpg' : '.webp');
 const cards = { now: -1, img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
 // One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in white.
 function drawPostcard(ctx, i, art, logo, greeting) {
@@ -4977,22 +5110,28 @@ function drawPostcard(ctx, i, art, logo, greeting) {
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + ly) / 2 - (L.length - 1) * size * 0.95 / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * 0.95)); ctx.textBaseline = 'alphabetic';
 }
 async function cardSheet() {   // for tools/make_cards.mjs
-  await document.fonts.load('700 100px Caveat'); const [cv, ctx] = makeCanvas(1536, Math.round(384 * 1790 / 1200) * 3), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
-  for (let i = 0; i < CARDS.length; i++) { drawPostcard(c, i, await cards.load(IMG + CARDS[i][0] + '.webp'), logo, ''); ctx.drawImage(one, i % 4 * 384, (i >> 2) * cv.height / 3, 384, cv.height / 3); } return cv.toDataURL('image/webp', 0.86);
+  await document.fonts.load('700 100px Caveat'); const [cv, ctx] = makeCanvas(1920, Math.round(480 * 1790 / 1200) * CARD_ROWS), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
+  for (let i = 0; i < CARDS.length; i++) { drawPostcard(c, i, await cards.load(cardArt(i)), logo, ''); ctx.drawImage(one, i % 4 * 480, (i >> 2) * cv.height / CARD_ROWS, 480, cv.height / CARD_ROWS); } return cv.toDataURL('image/webp', 0.86);
 }
 async function showCard(i) {
   cards.now = i; const own = i < 0; for (const b of $('#cardPick').children) b.classList.toggle('on', +b.dataset.i === i);
   $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardHow').textContent = own ? 'Dit is het visitekaartje van Angela. Kies hieronder een ansichtkaart als je liever een schilderij meeneemt.' : 'Schrijf er een groet op en bewaar je kaart. Je mag hem opsturen naar wie je maar wilt.';
-  if (own) return; const [art, logo] = await Promise.all([cards.load(IMG + CARDS[i][0] + '.webp'), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value);
+  if (own) return; const [art, logo] = await Promise.all([cards.load(cardArt(i)), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value);
 }
 function openCard(i = -1) {
   const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src, pick = $('#cardPick'), sheet = (EMBEDDED && EMBEDDED[IMG + 'kaarten.webp']) || IMG + 'kaarten.webp'; $('#cardImg').src = url; $('#cardSave').href = url;
-  if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = '400% 300%'; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / 2 * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
+  if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = `400% ${CARD_ROWS * 100}%`; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / (CARD_ROWS - 1) * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
   closePanel(); overlayId = 'card'; setMode('minigame'); if (vr.on) return; audio.note(880, 0.04, 0.35); showCard(i); $('#cardView .card').scrollTop = 0;
   if (document.pointerLockElement) document.exitPointerLock();
 }
 $('#cardText').oninput = () => showCard(cards.now);
 $('#cardDone').onclick = () => startPlaying();
+// "Versturen": the phone or tablet asks itself how and to whom (WhatsApp, mail, …). Only there when the device can do it.
+const canSend = (() => { try { return !!navigator.canShare?.({ files: [new File([''], 'kaart.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } })(); $('#cardSend').classList.toggle('hidden', !canSend);
+$('#cardSend').onclick = async () => {
+  let cv = $('#cardBig'); if (cards.now < 0) { const im = await cards.load(IMG + 'visitekaartje.jpg'); if (!im) return; cv = copyCanvas(im); }
+  cv.toBlob(async blob => { if (!blob) return; try { await navigator.share({ files: [new File([blob], 'kaart-angela-delsasso.jpg', { type: 'image/jpeg' })] }); track('kaart-verstuurd', 'Kaart verstuurd'); toast('Je kaart is onderweg!', 3200); } catch (e) { if (e.name !== 'AbortError') toast('Versturen lukt hier niet. Bewaar de kaart en stuur hem dan zelf door.', 4200); } }, 'image/jpeg', 0.92);
+};
 $('#cardSave').addEventListener('click', e => {
   if (cards.now < 0) { track('kaartje-bewaard', 'Visitekaartje bewaard'); return toast('Het kaartje staat in je map Downloads.', 3600); }
   e.preventDefault(); track('ansichtkaart-bewaard', 'Ansichtkaart bewaard'); saveCanvas($('#cardBig'), 'Kaart van Angela Delsasso'); toast('Je kaart staat in je map Downloads.', 3600);
@@ -5011,11 +5150,9 @@ function restoreVisit() {
   for (const id of store.get('done', [])) G.finishWork(id);
   const na = store.get('neuroart'), work = G.works['mijn-neuroart'] && G.works['mijn-neuroart'].work;
   if (na && work) {
-    const S = 640, L = work._layers = { lines: makeCanvas(S, S)[0], fills: makeCanvas(S, S)[0] };
-    const put = (src, cv) => new Promise(res => { const im = new Image(); im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0); res(); }; im.onerror = res; im.src = src; });
-    Promise.all([put(na.lines, L.lines), put(na.fills, L.fills)]).then(() => {
-      const [cv, ctx] = makeCanvas(S, S); ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, S, S); ctx.drawImage(L.fills, 0, 0); ctx.drawImage(L.lines, 0, 0); hangNeuro(work, cv);
-    });
+    const L = work._layers = neuroLayers();   // `lines` was the name before the crossings were rounded
+    const put = (src, cv) => new Promise(res => { const im = new Image(); im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, NEURO, NEURO); res(); }; im.onerror = res; im.src = src; });
+    Promise.all([put(na.base || na.lines, L.base), put(na.fills, L.fills)]).then(() => { const [cv, ctx] = makeCanvas(NEURO, NEURO); roundNet(L.base, L.lines); neuroPicture(L, ctx); hangNeuro(work, cv); });
   }
   if (night.on) { setNight(true, true); night.k = 1; }
 }
@@ -5313,7 +5450,7 @@ window.gallery = {
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
-  enterWorld, returnToGallery, openCard, cardSheet, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
+  enterWorld, returnToGallery, openCard, cardSheet, roundNet, openGame, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
   photo() { wantPhoto = true; },
 };
 </script>
