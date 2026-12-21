@@ -3521,7 +3521,7 @@ function buildGallery() {
         { category: 'Art Stones Beverwijk', label: 'Bekijk de vondsten-tafel', range: 2.9, keepPanel: true, enterLabel: 'Laat ze opnieuw reizen',
           enter: () => { if (count < N) return toast(`Je hebt er ${count} van de ${N}. Er liggen er nog ${N - count} verstopt in de galerij.`, 3600); hide(); remember(); audio.chord([783.99, 659.25, 523.25], 0.07, 100); toast('De stenen zijn weer op reis! Ze liggen nu op nieuwe plekken.', 4200); } });
     }
-    { // the cards, next to the door to the hall: a turning stand with postcards of eight works, Angela's own card on the wall and a letter box
+    { // the cards, next to the door to the hall: a turning stand with postcards of eight works, and a letter box; Angela's own card hangs on the other side of the door
       const A = wallAnchor(room, 'W', 3.1, 1.55), g = new THREE.Group(), stand = new THREE.Group(), at = new THREE.Object3D(); g.position.copy(A.pos); g.rotation.y = A.rotY; add(g); stand.position.set(0, -1.55, 0.86); g.add(stand);
       const pink = M.std(FUCHSIA, { roughness: 0.45 }), white = M.std('#ffffff', { roughness: 0.4 }), CW = 0.33, CH = CW * 1790 / 1200, R = 0.235, TIERS = [1.68, 1.05], P = [], N = [], T = [], I = [], sheet = picture(null), mat = picture(null);
       stand.add(cyl(0.3, 0.33, 0.05, pink, 0, 0.025, 0, true, 40), cyl(0.028, 0.028, 2.0, white, 0, 1.0, 0, true, 16), ball(0.055, pink, 0, 2.2, 0));
@@ -3546,14 +3546,16 @@ function buildGallery() {
         } else { side = null; speed = lerp(speed, 0.3, Math.min(1, dt * 1.1)); }
         turn += speed * dt; stand.rotation.y = turn;
       });
-      // her own card on the wall
-      const own = 0.56, oh = own * 1790 / 1200, pic = new THREE.Mesh(new THREE.PlaneGeometry(own, oh), mat); g.add(box(own + 0.05, oh + 0.05, 0.03, pink, -0.98, 0, 0.018, true)); pic.position.set(-0.98, 0, 0.035); pic.userData.live = true; g.add(pic);
+      // her own card, on the other side of the door: nothing stands in front of it there
+      const B = wallAnchor(room, 'W', -3.1, 1.6), card = new THREE.Group(); card.position.copy(B.pos); card.rotation.y = B.rotY; add(card);
+      const own = 1.0, oh = own * 1790 / 1200, pic = new THREE.Mesh(new THREE.PlaneGeometry(own, oh), mat); card.add(box(own + 0.07, oh + 0.07, 0.03, pink, 0, 0, 0.018, true)); pic.position.set(0, 0, 0.035); pic.userData.live = true; card.add(pic);
+      const cardSign = textPlane('Neem een visitekaartje mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); cardSign.position.set(0, 1.19, 0.03); card.add(cardSign);
       // a letter box for whoever wants to send a card
       const lb = new THREE.Group(); lb.position.set(0.98, -0.08, 0); g.add(lb); const body = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.6, 0.26, 4, 0.05), pink); body.position.z = 0.135; body.castShadow = true; lb.add(body, box(0.36, 0.035, 0.012, M.std('#5d0a38'), 0, 0.15, 0.266), box(0.4, 0.02, 0.05, white, 0, 0.18, 0.285, true), box(0.2, 0.13, 0.008, white, 0, -0.02, 0.267));
       for (const s of [-1, 1]) { const fold = box(0.118, 0.007, 0.004, pink, s * 0.049, 0.012, 0.272); fold.rotation.z = s * 0.52; lb.add(fold); }
       const post = textPlane('Verstuur een kaart', 0.4, { font: '500 $px Arial, Helvetica, sans-serif', color: '#ffffff', bg: FUCHSIA, ratio: 0.17, px: 512 }); post.position.set(0, -0.18, 0.267); lb.add(post);
       if (CAN_LOAD_IMAGES) for (const [file, m] of [['visitekaartje.jpg', mat], ['kaarten.webp', sheet]]) loader.load(IMG + file, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; m.map = tex; m.needsUpdate = true; });
-      const sign = textPlane('Neem een kaartje mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); sign.position.set(0, 1.24, 0.03); g.add(sign);
+      const sign = textPlane('Neem een ansichtkaart mee', 1.9, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.13, px: 1024 }); sign.position.set(0, 1.24, 0.03); g.add(sign);
       const spot = (x, y, z) => new THREE.Vector3(A.pos.x + z, A.pos.y + y, A.pos.z - x);
       // the card the pointer is on is remembered at the moment of pointing, because the stand turns
       const item = { pos: spot(0, -0.15, 0.9), normal: A.normal, range: 3.2, reach: 1.42, chosen: 0, label: 'Kies een kaartje', aim(p) {
@@ -3563,7 +3565,7 @@ function buildGallery() {
       }, action() {
         if (document.pointerLockElement) { raycaster.setFromCamera(_ndc.set(0, 0), camera); item.aim(raycaster.intersectObject(stand, true)[0]?.point); } if (item.chosen >= 0) openCard(item.chosen); else W.cardStand.push();   // beside the cards: give the stand a push
       } };
-      W.interactables.push(item, { pos: spot(-0.98, 0, 0.05), normal: A.normal, range: 3.2, reach: 0.5, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length), true) });
+      W.interactables.push(item, { pos: B.pos.clone().addScaledVector(B.normal, 0.05), normal: B.normal, range: 3.4, reach: 0.9, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length), true) });
       W.stars.push({ x: A.pos.x + 0.5, z: A.pos.z });
     }
   });
