@@ -1810,7 +1810,7 @@ function showMarker(x, z, opacity = 0.85) { const m = getMarker(); m.position.se
 function hideMarker() { if (marker) marker.visible = false; }
 function solidHit(o) {   // pools of light, glows, the sky and hidden things are not something you click on
   if (o === marker) return false;
-  for (let p = o; p; p = p.parent) if (!p.visible || p === vr.gear) return false;
+  for (let p = o; p; p = p.parent) if (!p.visible || p === vr.gear || p.userData.held) return false;
   const m = Array.isArray(o.material) ? o.material[0] : o.material;
   return !(m && (m.blending === THREE.AdditiveBlending || m.side === THREE.BackSide || (m.transparent && !m.depthWrite)));
 }
@@ -2015,7 +2015,10 @@ document.addEventListener('mousemove', e => {
 });
 canvas.addEventListener('mousedown', e => {
   if (mode !== 'play' || e.button !== 0) return;
-  if (document.pointerLockElement === canvas) interact();
+  if (document.pointerLockElement === canvas) {   // the work right behind the crosshair comes first, also from further away; otherwise what is near
+    const r = canvas.getBoundingClientRect(), hit = bigItem ? null : pickAt(r.left + r.width / 2, r.top + r.height / 2);
+    if (hit?.item && hit.item !== target) goToItem(hit.item); else interact();
+  }
   else if (scheme === 'drag') drag = { x: e.clientX, y: e.clientY, moved: 0 };
 });
 window.addEventListener('mouseup', e => {
@@ -3310,9 +3313,9 @@ function buildGallery() {
     if (CAN_LOAD_IMAGES) loader.load(IMG + 'blad.webp', tex => { tex.colorSpace = THREE.SRGBColorSpace; mat.map = tex; mat.color.set('#ffffff'); mat.needsUpdate = true; });
     const pale = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), M.basic('#ffffff', { map: glowTexture('rgba(255,255,255,0.95)'), transparent: true, depthWrite: false, toneMapped: false })); pale.rotation.x = -Math.PI / 2; pale.position.set(spot.x, 0.012, spot.z); pale.renderOrder = 1; add(pale);   // a pool of light, so the leaf stands out on the wood
     const glint = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), M.basic('#ffe9a8', { map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); add(glint);
-    const onFloor = { pos: spot.clone(), normal: null, range: 2.8, label: 'Raap het blad op' }; let state = 'floor';
+    const onFloor = { pos: spot.clone(), normal: null, range: 4, label: 'Raap het blad op' }; let state = 'floor';
     const show = s => {
-      state = s; leaf.visible = s !== 'frame'; pale.visible = s === 'floor'; glint.visible = s === 'floor'; onFloor.pos.y = s === 'floor' ? 0.1 : -99; delete item.action; delete item.enter;
+      state = s; leaf.userData.held = s === 'hand'; leaf.visible = s !== 'frame'; pale.visible = s === 'floor'; glint.visible = s === 'floor'; onFloor.pos.y = s === 'floor' ? 0.1 : -99; delete item.action; delete item.enter;
       if (s === 'floor') { leaf.position.copy(spot); leaf.rotation.set(-Math.PI / 2, 0, 0.7); glint.position.set(spot.x, 0.25, spot.z); item.label = 'Bekijk het lege lijstje'; item.info.title = 'Leeg lijstje'; item.info.desc = 'Hier hoort een beschilderd blad te hangen, maar het is uit het lijstje gevallen. Het ligt ergens op de grond in deze zaal. Raap jij het op?'; }
       if (s === 'hand') { item.action = () => { W.finishWork(work.id); audio.chord(FANFARE, 0.08, 120); toast('Het blad hangt weer in zijn lijstje. Dank je wel!', 4200); }; item.label = 'Hang het blad in het lijstje'; }
       if (s === 'frame') { item.label = `Bekijk “${work.title}”`; item.info.title = work.title; item.info.desc = work.desc; item.enter = () => { W.resetWork(work.id); show('floor'); audio.sweep(500, 200, 0.5, 0.03); toast('Daar dwarrelt het blad weer naar beneden…', 3000); }; item.enterLabel = 'Laat het blad nog eens vallen'; }
@@ -4687,10 +4690,10 @@ function looksAt(it) {
 function findTarget() {
   if (mode !== 'play' || transitioning) return null;
   camera.getWorldDirection(_fwd);
-  let best = null, bestScore = -Infinity;
+  let best = null, bestScore = -Infinity; const here = world.id === 'gallery' ? roomAt(player.pos.x, player.pos.z)?.id : null;
   for (const it of world.interactables) {
     _v.subVectors(it.pos, camera.position); const d = _v.length();
-    if (d > (it.range || (it.work ? Math.max(CONFIG.interactDistance, Math.hypot(viewDistance(it), it.pos.y - CONFIG.eyeHeight) + 0.5) : CONFIG.interactDistance))) continue;
+    if (d > (it.range || (it.work ? Math.max(CONFIG.interactDistance, Math.hypot(viewDistance(it), it.pos.y - CONFIG.eyeHeight) + 0.5) : CONFIG.interactDistance)) && !(d < 6 && it.work && it.normal && it.work.room === here && looksAt(it))) continue;   // a work you look straight at may be further away, or a bigger neighbour would win
     const dotp = _v.divideScalar(d).dot(_fwd); if (dotp < 0.7) continue;
     if (it.normal && (player.pos.x - it.pos.x) * it.normal.x + (player.pos.z - it.pos.z) * it.normal.z < 0.2) continue;
     const score = dotp * 2 - d * 0.25 + (it.work && it.normal && looksAt(it) ? 3 : 0); if (score > bestScore) { bestScore = score; best = it; }
