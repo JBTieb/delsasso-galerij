@@ -282,6 +282,7 @@
       <button id="homeBtn">Terug naar de hal</button>
       <button id="photoBtn">Maak een foto</button>
       <button id="nightBtn">Avondlicht: uit</button>
+      <button id="dotsBtn">Binnentuin: verfdruppels</button>
       <button id="titlesBtn">Titels en verhalen aanpassen</button>
       <button id="soundBtn">Geluid: aan</button>
       <button id="musicBtn">Muziek: aan</button>
@@ -1913,6 +1914,7 @@ function viewDistance(it) {
 }
 function goToItem(it, walk = false) {   // walk: go and stand in front of it first (from the map)
   if (panelItem === it) return enterItem(it);   // a second click on a work that is open: step in, play, ring the bell...
+  if (it.remote) return it.action();   // a switch that works from where you stand, so you see what happens
   if (it.work && !it.action && !walk) { auto = turnTo = null; hideMarker(); return openPanel(it); }   // a painting: large on the screen right away
   const n = it.normal;
   let x, z, back;
@@ -3246,6 +3248,13 @@ function buildGallery() {
       const item = { pos: L.pos.clone().addScaledVector(L.normal, 0.05), normal: L.normal, range: 3.0, action: () => setNight(!night.on) };
       Object.defineProperty(item, 'label', { get: () => (night.on ? 'Doe het daglicht weer aan' : 'Doe het licht uit: avond in de galerij') });
       W.interactables.push(item); nightParts.push(k => { knob.rotation.x = lerp(-0.4, 0.4, k); }); }
+    // north wall, next to the window: what floats in the courtyard, drops of paint or soap bubbles
+    { const L = wallAnchor(entree, 'N', 3.12, 1.42), sg = new THREE.Group(); sg.position.copy(L.pos); sg.rotation.y = L.rotY; add(sg);
+      sg.add(box(0.16, 0.24, 0.02, steelMat, 0, 0, 0.012)); const knob = box(0.045, 0.1, 0.03, trimMat, 0, 0, 0.035); knob.userData.live = true; sg.add(knob);
+      const tag = textPlane('Zeepbellen', 0.6, { bg: FUCHSIA, color: '#ffffff', ratio: 0.26, px: 512 }); tag.position.set(0, 0.3, 0.012); sg.add(tag);
+      const item = { pos: L.pos.clone().addScaledVector(L.normal, 0.05), normal: L.normal, range: 3.0, remote: true, action: () => W.setBubbles(!W.bubbles) };
+      Object.defineProperty(item, 'label', { get: () => (W.bubbles ? 'Maak er weer verfdruppels van' : 'Maak er zeepbellen van') });
+      W.interactables.push(item); W.bubbleKnob = k => { knob.rotation.x = lerp(-0.4, 0.4, k); }; }
   });
 
   /* ---- Courtyard: open air, grass, a blue sky and hundreds of floating dots in Angela's colours ---- */
@@ -3265,21 +3274,54 @@ function buildGallery() {
     nightParts.push(k => { dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloudMat.color.lerpColors(DAYLIGHT, DUSK, k); });
     // the dots
     const COLORS = ['#f48fbf', '#ff6fb0', '#e0218a', '#ffe14d', '#ffc928', '#fff08a', '#ff8a1f', '#22c1bd', '#8ccf2f', '#8fd3f7', '#8a4fd0', '#ffffff'], N = PHONE ? 260 : 460, dots = [];
-    const ballMat = M.basic('#ffffff', { map: gradientTexture([[0, '#ffffff'], [0.4, '#fbfbfd'], [0.75, '#d3cfdc'], [1, '#aaa4ba']]), toneMapped: false });   // light from above, in the full colour
-    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), ballMat, N), col = new THREE.Color(), m4 = im.instanceMatrix.array;
-    im.raycast = () => {}; im.frustumCulled = false;
+    // Glossy drops of paint: the light, the shine and the reflection of sky and grass are worked out here, without lamps, so hundreds of them stay cheap. In the evening they glow like lanterns.
+    // A switch in the hall turns them into soap bubbles (bubble 0..1) and back.
+    const night = { value: 0 }, bubble = { value: 0 }, col = new THREE.Color(), soft = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: { night, bubble }, vertexShader, fragmentShader, ...o });
+    const paint = soft(`varying vec3 vN, vP, vC;
+      void main() { vN = normal; vC = instanceColor; vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, `uniform float night, bubble; varying vec3 vN, vP, vC;
+      vec3 around(float y) { return mix(mix(vec3(.30, .52, .16), vec3(1., .97, .95), smoothstep(-.35, .02, y)), mix(vec3(.80, .93, 1.), vec3(.22, .52, .88), smoothstep(.05, .9, y)), smoothstep(0., .2, y)); }   // grass, white walls, sky
+      void main() {
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N), L = vec3(.450, .799, .399); float nv = max(dot(N, V), 0.), rim = .04 + .96 * pow(1. - nv, 5.), sun = max(dot(R, L), 0.);
+        vec3 day = vC * mix(vec3(.40, .36, .52), vec3(1.10, 1.07, 1.02), smoothstep(.08, .95, dot(N, L) * .5 + .5)) + vC * vec3(.14, .23, .07) * max(-N.y, 0.) + around(R.y) * rim * .75 + vec3(1., .98, .94) * (pow(sun, 260.) * 2.2 + pow(sun, 22.) * .22);
+        vec3 glow = vC * mix(vec3(1.), vec3(.92, .74, .50), min(vC.r, min(vC.g, vC.b))), lamp = glow * (.52 + .80 * pow(nv, 1.6)) + vec3(1., .72, .36) * pow(nv, 4.) * .10;   // white gives a warm light
+        vec3 c = mix(day, lamp, night); float a = 1.;
+        if (bubble > 0.) {
+          float edge = pow(1. - nv, 2.2), shine = pow(sun, 260.) * 2. + pow(sun, 22.) * .15 + pow(max(dot(R, -L), 0.), 40.) * .25; vec3 film = .5 + .5 * cos(6.2832 * (nv * 1.4 + vC.r + vC.b * .6 + vec3(0., .33, .67)));
+          vec3 skin = mix(vC, vC * film * 1.6 + .12, .3), sunny = skin * (.72 + .5 * edge) + around(R.y) * (rim + .06) + shine, dusk = glow * (.42 + .75 * edge) + film * edge * .22 + shine * .35;
+          c = mix(c, mix(sunny, dusk, night), bubble); a = mix(1., clamp(mix(.42, .30, night) + edge * .75 + shine * .8, 0., 1.), bubble);
+        }
+        gl_FragColor = vec4(c, a);
+        #include <colorspace_fragment>
+      }`);
+    const BIG = PHONE ? 70 : 130, GLOW = 60;   // the biggest ones are rounder and have a shadow on the grass, the very biggest light up the air around them
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 30, 18), paint, BIG), small = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), paint, N - BIG), quad = new THREE.PlaneGeometry(2, 2);
+    const shade = new THREE.InstancedMesh(quad.clone().rotateX(-Math.PI / 2), soft('varying vec2 vU; varying float vA; void main() { vU = uv * 2. - 1.; vA = instanceMatrix[1][1]; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+      'uniform float night, bubble; varying vec2 vU; varying float vA; void main() { gl_FragColor = vec4(.05, .16, .03, vA * (1. - night) * (1. - .7 * bubble) * pow(max(1. - length(vU), 0.), 1.4)); }', { transparent: true, depthWrite: false }), BIG);
+    const halo = new THREE.InstancedMesh(quad, soft('varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2. - 1.; vC = instanceColor; vec4 p = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); p.xy += position.xy * instanceMatrix[0][0] * 2.6; gl_Position = projectionMatrix * p; }',
+      'uniform float night, bubble; varying vec2 vU; varying vec3 vC; void main() { gl_FragColor = vec4(vC * night * (1. - .45 * bubble) * .34 * pow(max(1. - length(vU), 0.), 2.4), 1.); }', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), GLOW);
+    for (const m of [im, small, shade, halo]) { m.raycast = () => {}; m.frustumCulled = false; m.userData.live = true; } shade.renderOrder = 2; im.renderOrder = small.renderOrder = 2.5; halo.renderOrder = 3; halo.visible = false;
     for (let i = 0; i < N; i++) {
       const s = 0.025 + Math.pow(rnd(), 2.6) * 0.36, ax = 0.2 + rnd() * 0.5, az = 0.2 + rnd() * 0.5, m = s + 0.35;
-      dots.push({ s, x: R.x0 + m + ax + rnd() * (w - 2 * (m + ax)), z: R.z0 + m + az + rnd() * (d - 2 * (m + az)), y: 0.1 + s + Math.pow(rnd(), 1.15) * 5.6, ax, az, ay: Math.min(0.5, 0.08 + rnd() * 0.5), v: 0.18 + rnd() * 0.5, a: rnd() * TAU, b: rnd() * TAU, c: rnd() * TAU });
-      im.setColorAt(i, col.set(COLORS[i % COLORS.length])); m4[i * 16 + 15] = 1;
+      dots.push({ s, color: COLORS[i % COLORS.length], x: R.x0 + m + ax + rnd() * (w - 2 * (m + ax)), z: R.z0 + m + az + rnd() * (d - 2 * (m + az)), y: 0.1 + s + Math.pow(rnd(), 1.15) * 5.6, ax, az, ay: Math.min(0.5, 0.08 + rnd() * 0.5), v: 0.18 + rnd() * 0.5, a: rnd() * TAU, b: rnd() * TAU, c: rnd() * TAU });
     }
-    add(im); nightParts.push(k => { ballMat.color.setScalar(lerp(1, 0.5, k)); });
+    dots.sort((p, q) => q.s - p.s); dots.forEach((o, i) => { col.set(o.color); if (i < BIG) im.setColorAt(i, col); else small.setColorAt(i - BIG, col); if (i < GLOW) halo.setColorAt(i, col); });
+    add(im, small, shade, halo); nightParts.push(k => { night.value = k; halo.visible = k > 0.02; });
+    const put = (m, i, x, y, z, w, h = w) => { const a = m.instanceMatrix.array; i *= 16; a[i] = a[i + 10] = w; a[i + 5] = h; a[i + 12] = x; a[i + 13] = y; a[i + 14] = z; a[i + 15] = 1; };
+    const wet = k => { bubble.value = k * k * (3 - 2 * k); paint.transparent = k > 0; paint.depthWrite = k <= 0; W.bubbleKnob(bubble.value); }; let bk = 0;
+    W.setBubbles = (on, quiet = false) => {
+      W.bubbles = on; store.set('bubbles', on); $('#dotsBtn').textContent = 'Binnentuin: ' + (on ? 'zeepbellen' : 'verfdruppels'); if (quiet) return wet(bk = on ? 1 : 0);
+      audio.chord(on ? [784, 988, 1175, 1568] : [1175, 988, 784, 587], 0.07, 110);
+    };
+    W.setBubbles(!!store.get('bubbles', false), true);
     W.animated.push((dt, t) => {
+      const goal = W.bubbles ? 1 : 0; if (bk !== goal) wet(bk = goal ? Math.min(1, bk + dt * 0.9) : Math.max(0, bk - dt * 0.9));
       if (!groups.tuin.visible) return;
       for (let i = 0; i < N; i++) {
-        const o = dots[i], k = i * 16, q = t * o.v; m4[k] = m4[k + 5] = m4[k + 10] = o.s * (1 + Math.sin(q * 1.7 + o.c) * 0.08);
-        m4[k + 12] = o.x + Math.sin(q + o.a) * o.ax; m4[k + 13] = Math.max(o.s + 0.04, o.y + Math.sin(q * 0.8 + o.b) * o.ay); m4[k + 14] = o.z + Math.cos(q * 0.9 + o.c) * o.az;
+        const o = dots[i], q = t * o.v, s = o.s * (1 + Math.sin(q * 1.7 + o.c) * 0.05), x = o.x + Math.sin(q + o.a) * o.ax, y = Math.max(o.s + 0.04, o.y + Math.sin(q * 0.8 + o.b) * o.ay), z = o.z + Math.cos(q * 0.9 + o.c) * o.az;
+        if (i >= BIG) { put(small, i - BIG, x, y, z, s); continue; }
+        put(im, i, x, y, z, s); put(shade, i, x - y * 0.22, 0.03, z - y * 0.18, o.s * 1.15 + y * 0.14, clamp(0.55 - y * 0.12, 0, 0.55)); if (i < GLOW) put(halo, i, x, y, z, s);
       }
+      small.instanceMatrix.needsUpdate = shade.instanceMatrix.needsUpdate = halo.instanceMatrix.needsUpdate = true;
       im.instanceMatrix.needsUpdate = true; for (const c of clouds) { c.position.x += dt * 0.35; if (c.position.x > 55) c.position.x = -55; }
     });
   });
@@ -4979,6 +5021,7 @@ $('#controlsBtn').onclick = () => {
   toast(next === 'lock' ? 'Besturing als een spel: de muis kijkt rond en W A S D is lopen. Esc geeft de muis terug.' : 'Makkelijke besturing: klik waar je heen wilt, sleep om rond te kijken.', 4500);
 };
 $('#photoBtn').onclick = () => { startPlaying(); setTimeout(() => { wantPhoto = true; }, 350); };
+$('#dotsBtn').onclick = () => { audio.init(); worlds.gallery.setBubbles(!worlds.gallery.bubbles); };
 $('#nightBtn').onclick = () => { audio.init(); setNight(!night.on); };
 $('#titlesBtn').onclick = () => openTitles();
 
