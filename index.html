@@ -130,6 +130,8 @@
   button:disabled { opacity: .55; cursor: wait; }
   .menu { display: flex; flex-direction: column; gap: 10px; align-items: center; margin-top: 14px; }
   .menu button { min-width: 270px; }
+  #musicPick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 430px; } #musicPick button { min-width: 0; padding: 8px 14px; font-size: 14px; } #musicPick button.on { background: var(--pink); color: #fff; }
+  @media (min-width: 701px) { #musicPick { max-width: none; flex-wrap: nowrap; gap: 6px; } #musicPick button { padding: 7px 11px; font-size: 13px; white-space: nowrap; } }
   .menu a { color: var(--turq); font-weight: 600; margin-top: 6px; }
   .tip { font-size: 14px !important; opacity: .8; } #vrReport { font-size: 12px; opacity: .6; margin: 10px 0 0; } #vrReport:empty { display: none; }
   #panelTitle:empty { display: none; }
@@ -302,7 +304,8 @@
       <button id="dotsBtn">Binnenruimte: verfdruppels</button>
       <button id="titlesBtn">Titels en verhalen aanpassen</button>
       <button id="soundBtn">Geluid: aan</button>
-      <button id="musicBtn">Muziek: aan</button>
+      <button id="musicBtn" aria-expanded="false">Muziek: aan</button>
+      <div id="musicPick" class="hidden" role="group" aria-label="Kies de muziek"></div>
       <button id="helpBtn">Uitleg besturing</button>
       <button id="controlsBtn">Besturing: makkelijk (klikken)</button>
       <a href="https://angeladelsasso.nl" target="_blank" rel="noopener">Bezoek angeladelsasso.nl ↗</a>
@@ -1490,6 +1493,85 @@ const SOUND_ZONES = {
   neuroWorld: PENTA, lines: PENTA, garden: [1046.5, 1174.66, 1318.51, 1567.98], markt: [523.25, 659.25, 783.99, 987.77],
   beach: [392, 493.88, 587.33, 783.99], sea: [698.46, 880, 1046.5, 1318.51], buiten: [392, 523.25, 659.25, 783.99],
 };
+/* ---- 5b. The music. Every sound is calculated, so there are no recordings and no rights to clear.
+        Five styles; "mee" is one song that every room plays with its own instruments. ---- */
+// Calculates one note of one instrument. Runs in a worker of its own, so walking stays smooth.
+function noteMaker() {
+  const SR = 32000, TAU = Math.PI * 2, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  // one ringing tone added to d: a turning pointer that gets shorter, so no sine has to be looked up per sample
+  function ring(d, f, a, rate, phase = 0) { const w = TAU * f / SR, k = Math.exp(-rate / SR), cr = Math.cos(w) * k, ci = Math.sin(w) * k, n = Math.min(d.length, Math.ceil(SR * 7.5 / rate)); let x = Math.cos(phase) * a, y = Math.sin(phase) * a; for (let i = 0; i < n; i++) { d[i] += y; const z = x * cr - y * ci; y = x * ci + y * cr; x = z; } }
+  const MAKE = {
+    piano(f, d, s) { const K = Math.min(12, Math.floor(9000 / f)), B = 0.00035; for (let k = 1; k <= K; k++) { const fk = f * k * Math.sqrt(1 + B * k * k), a = Math.pow(k, -1.55) * Math.exp(-k * f / 5200) * (k % 7 === 0 ? 0.3 : 1), r = (0.75 + k * 0.42) * Math.pow(f / 262, 0.45); for (const [cents, g] of [[-0.7, 0.5], [0.8, 0.5]]) { const q = fk * Math.pow(2, cents / 1200), p = k * 1.3 + cents; ring(d, q, a * g * 0.72, r * 1.9, p); ring(d, q, a * g * 0.28, r * 0.55, p); } } let lp = 0; for (let i = 0; i < SR * 0.03; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.12; d[i] += lp * 0.22 * Math.exp(-i / SR * 160); } soft(d, 0.005); },
+    guitar(f, d, s) { pluck(f, d, 0.32, 0.9962, 0.5, 0.17); soft(d, 0.002); },
+    harp(f, d, s) { pluck(f, d, 0.55, 0.9978, 0.36, 0.28); soft(d, 0.002); },
+    bass(f, d, s) { for (const [k, a, r] of [[1, 1, 1.5], [2, 0.42, 2.6], [3, 0.16, 4], [4, 0.07, 6]]) ring(d, f * k, a, r); let lp = 0; for (let i = 0; i < SR * 0.05; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.06; d[i] += lp * 0.7 * Math.exp(-i / SR * 70); } soft(d, 0.012); },
+    marimba(f, d, s) { const q = Math.pow(f / 262, 0.5); for (const [k, a, r] of [[1, 1, 3.4], [3.93, 0.26, 11], [9.3, 0.07, 28]]) if (f * k < 14000) ring(d, f * k, a, r * q); let lp = 0; for (let i = 0; i < SR * 0.012; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.2; d[i] += lp * 0.25 * Math.exp(-i / SR * 300); } soft(d, 0.0025); },
+    keys(f, d, s) { const w = TAU * f / SR; for (let i = 0; i < d.length; i++) { const t = i / SR, I = 1.5 * Math.exp(-t * 3.2) + 0.25; d[i] = (Math.sin(w * i + I * Math.sin(w * i)) * Math.exp(-t * 1.25) + 0.07 * Math.sin(w * 14 * i) * Math.exp(-t * 14)) * (1 + 0.14 * Math.sin(TAU * 4.6 * t)); } soft(d, 0.006); },
+    celesta(f, d, s) { for (const [k, a, r] of [[1, 1, 1.9], [2.0, 0.12, 3], [4.02, 0.24, 5.5], [6.9, 0.05, 12]]) if (f * k < 14500) ring(d, f * k, a, r); soft(d, 0.003); },
+  };
+  const LONG = { piano: 4.2, guitar: 2.4, harp: 3.6, bass: 1.6, marimba: 1.4, keys: 2.8, celesta: 2.6 };
+  function soft(d, attack) { const n = Math.round(SR * attack), e = Math.round(SR * 0.08); let top = 0; for (let i = 0; i < d.length; i++) { if (i < n) d[i] *= i / n; if (i > d.length - e) d[i] *= (d.length - i) / e; top = Math.max(top, Math.abs(d[i])); } for (let i = 0; i < d.length; i++) d[i] /= top || 1; }
+  function pluck(f, d, bright, hold, mix, where) {   // a plucked string: a short noise that keeps running round and gets softer
+    const period = SR / f - mix, N = Math.floor(period), fr = period - N, a = (1 - fr) / (1 + fr), line = new Float32Array(N); let lp = 0, x1 = 0, y1 = 0, last = 0, mean = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * bright; line[i] = lp; mean += lp / N; }
+    const at = Math.max(1, Math.floor(N * where)), src = line.map((v, i) => v - mean - (line[(i - at + N) % N] - mean) * 0.8); line.set(src); const h = Math.pow(hold, 220 / f);
+    for (let i = 0, p = 0; i < d.length; i++) { const v = line[p]; d[i] = v; const y = ((1 - mix) * v + mix * last) * h; last = v; const z = a * y + x1 - a * y1; x1 = y; y1 = z; line[p] = z; p = (p + 1) % N; }
+  }
+  return (name, m) => { const d = new Float32Array(Math.round(SR * LONG[name])); MAKE[name](hz(m), d, m); return d; };
+}
+function makeMusic(c, out) {
+  const SR = 32000, hz = m => 440 * Math.pow(2, (m - 69) / 12), cache = new Map(), offline = typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext;
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, near = (v, d) => v + (rnd() - 0.5) * 2 * d;
+  // ---- the room around the sound
+  const len = Math.round(c.sampleRate * 2.6), ir = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / c.sampleRate, k = 0.55 - 0.42 * Math.min(1, t / 1.6); lp += ((Math.random() * 2 - 1) - lp) * k; d[i] = lp * Math.exp(-t * 2.5) * Math.min(1, t / 0.012); } }
+  const room = c.createConvolver(), roomGain = c.createGain(), glue = c.createDynamicsCompressor(); room.buffer = ir; roomGain.gain.value = 0.9; glue.threshold.value = -20; glue.ratio.value = 2.2; glue.attack.value = 0.02; glue.release.value = 0.3; const level = c.createGain(); level.gain.value = 0.21; room.connect(roomGain); roomGain.connect(glue); glue.connect(level); level.connect(out);
+  let even = 1, dry, wet;   // what is playing now; another style fades the old pair out and gets a new one
+  const fresh = () => { for (const g of dry ? [dry, wet] : []) { g.gain.setTargetAtTime(0, c.currentTime, 0.25); setTimeout(() => g.disconnect(), 3000); } dry = c.createGain(); wet = c.createGain(); dry.connect(glue); wet.connect(room); }; fresh();
+  let make = null, worker = null; const direct = (name, m) => (make ||= noteMaker())(name, m), keep = (k, d) => { const b = c.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); const waiting = cache.get(k); cache.set(k, b); if (Array.isArray(waiting)) for (const start of waiting) start(b); return b; };
+  if (!offline) try { worker = new Worker(URL.createObjectURL(new Blob([`const make = (${noteMaker})(); onmessage = e => { const d = make(...e.data); postMessage([e.data.join(' '), d], [d.buffer]); };`], { type: 'text/javascript' }))); worker.onmessage = e => keep(...e.data); worker.onerror = () => { worker = null; for (const [k, v] of cache) if (Array.isArray(v)) cache.delete(k); }; } catch (e) { worker = null; }
+  const sample = (name, m, start) => { const k = name + ' ' + m, have = cache.get(k); if (Array.isArray(have)) have.push(start); else if (have) start(have); else if (worker) { cache.set(k, [start]); worker.postMessage([name, m]); } else start(keep(k, direct(name, m))); };
+  function play(name, m, t, vol, { room: far = 0.25, pan = null, len = 0 } = {}) {
+    const when = Math.max(0, near(t, 0.007)), rate = Math.pow(2, near(0, 2.5) / 1200), loud = vol * even * near(1, 0.09), to = [dry, wet];
+    sample(name, m, buffer => {
+      if (when < c.currentTime - 0.02) return;   // calculated too late: leave this one out, the next time it is there
+      const s = c.createBufferSource(), g = c.createGain(), p = c.createStereoPanner(), w = c.createGain(); s.buffer = buffer; s.playbackRate.value = rate; g.gain.value = loud; if (len) g.gain.setTargetAtTime(0, when + len, 0.07);
+      p.pan.value = pan ?? Math.max(-0.5, Math.min(0.5, (m - 64) / 50)); w.gain.value = far; s.connect(g); g.connect(p); p.connect(to[0]); p.connect(w); w.connect(to[1]); s.start(when);
+    });
+  }
+  function pad(notes, t, dur, vol) { for (const m of notes) for (const det of [-5, 4]) { const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(), p = c.createStereoPanner(), w = c.createGain(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = det; f.type = 'lowpass'; f.frequency.value = 950; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * even, t + dur * 0.38); g.gain.linearRampToValueAtTime(vol * even * 0.8, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur * 1.25); p.pan.value = det / 8; w.gain.value = 0.7; o.connect(f); f.connect(g); g.connect(p); p.connect(dry); p.connect(w); w.connect(wet); o.start(t); o.stop(t + dur * 1.27); } }
+  const noise = c.createBuffer(1, c.sampleRate, c.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  function shake(t, vol, dur = 0.05, freq = 6500) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = freq; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * even * near(1, 0.15), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012 + dur); p.pan.value = 0.25; s.connect(f); f.connect(g); g.connect(p); p.connect(dry); s.start(t, rnd() * 0.8, dur + 0.1); }
+  const styles = {};
+  // ---- 1. Calm piano: an accompaniment that rolls along, a melody with room to breathe
+  { const Q = 60 / 72, H = [[36, [55, 59, 64]], [45, [55, 60, 64]], [41, [57, 60, 64]], [43, [55, 59, 62]], [40, [55, 59, 62]], [45, [52, 57, 60]], [38, [53, 57, 60]], [43, [53, 57, 60]], [41, [57, 60, 64]], [43, [59, 62, 65]], [40, [55, 59, 64]], [45, [55, 60, 64]], [38, [53, 57, 60]], [43, [55, 59, 62]], [36, [52, 55, 60]], [36, [55, 59, 62]]];
+    const L = [[[0, 76], [2, 74], [2.5, 71]], [[0, 72], [2, 67]], [[0, 69], [1, 72], [2, 76]], [[0, 74]], [[0.5, 71], [1, 74], [2, 79]], [[0, 76], [2, 72]], [[0, 77], [1, 76], [2, 72]], [[0, 74]], [[0, 81], [1.5, 79], [2, 76]], [[0, 77], [1.5, 74]], [[0, 79], [1.5, 76], [2, 71]], [[0, 72]], [[0, 69], [1, 72], [2, 77]], [[0, 76], [1, 74], [2, 71]], [[0, 72]], []];
+    styles.piano = { name: 'Rustige piano', bar(n, t) { const [b, ch] = H[n % 16], quiet = Math.floor(n / 16) % 3 === 2; play('piano', b, t, 0.4, { room: 0.3 }); [ch[0], ch[1], ch[2], ch[1], ch[2]].forEach((m, i) => play('piano', m, t + (i + 1) * Q / 2, 0.2, { room: 0.3 })); for (const [at, m] of L[n % 16]) if (!quiet || rnd() < 0.4) play('piano', m, t + at * Q, 0.36, { room: 0.42 }); return 3 * Q; } }; }
+  // ---- 2. Summer guitar: a soft bossa nova with double bass and electric piano
+  { const E = 60 / 126 / 2, H = [[48, [52, 59, 62, 67]], [48, [52, 57, 62, 67]], [50, [53, 60, 64, 69]], [43, [53, 59, 64, 69]], [52, [55, 62, 66, 71]], [45, [55, 61, 65, 70]], [50, [53, 60, 64, 69]], [43, [53, 57, 62, 68]], [41, [52, 57, 60, 67]], [41, [53, 56, 62, 67]], [52, [55, 59, 62, 67]], [45, [55, 61, 64, 69]], [50, [53, 57, 60, 64]], [43, [53, 59, 64, 69]], [48, [52, 57, 62, 67]], [43, [53, 59, 64, 69]]];
+    const L = [[[2, 79], [5, 76], [6, 74]], [[2, 71]], [[1, 72], [3, 74], [5, 77]], [[0, 76], [6, 74]], [[2, 74], [5, 71]], [[0, 70], [3, 73], [6, 76]], [[1, 77], [4, 76], [6, 72]], [[0, 74]], [[2, 81], [5, 79], [6, 76]], [[2, 80], [5, 77], [6, 74]], [[1, 79], [4, 76]], [[0, 73], [3, 76], [6, 79]], [[1, 77], [3, 76], [5, 72]], [[0, 71], [4, 74]], [[0, 72]], []];
+    styles.gitaar = { name: 'Zomerse gitaar', bar(n, t) { const [b, ch] = H[n % 16], T = E, hits = n % 2 ? [1, 4, 6] : [0, 3, 6]; play('bass', b - 12, t, 0.34, { room: 0.05, pan: 0, len: T * 2.6 }); play("bass", b > 47 ? b - 17 : b - 5, t + 4 * T, 0.28, { room: 0.05, pan: 0, len: T * 2.6 }); for (const h of hits) ch.forEach((m, i) => play('guitar', m, t + h * T + i * 0.011, 0.27, { room: 0.16, pan: -0.3, len: T * (h === 6 ? 1.6 : 2.3) })); for (let i = 0; i < 8; i++) shake(t + i * T, i % 4 === 2 ? 0.05 : i % 2 ? 0.018 : 0.03); if (Math.floor(n / 16) % 2 === 0 || n % 4 < 2) for (const [at, m] of L[n % 16]) play('keys', m, t + at * T, 0.24, { room: 0.32, pan: 0.28 }); return 8 * T; } }; }
+  // ---- 3. Cheerful marimba: light and playful
+  { const E = 60 / 104 / 2, sw = i => (i % 2 ? 0.16 * E : 0), H = [[36, [60, 64, 67]], [41, [60, 65, 69]], [36, [60, 64, 67]], [43, [59, 62, 67]], [45, [60, 64, 69]], [41, [60, 65, 69]], [38, [57, 62, 65]], [43, [59, 62, 65]]];
+    const L = [[[0, 79], [1, 76], [2, 79], [4, 84], [6, 79]], [[0, 81], [2, 77], [3, 79], [4, 81]], [[0, 79], [1, 76], [2, 74], [3, 76], [4, 72]], [[0, 74], [2, 71], [4, 74], [6, 79]], [[0, 76], [1, 79], [2, 81], [4, 84], [6, 81]], [[0, 81], [2, 79], [3, 77], [4, 72]], [[0, 74], [1, 77], [2, 81], [4, 79], [5, 77], [6, 74]], [[0, 71], [2, 74], [4, 79]]];
+    styles.marimba = { name: 'Vrolijke marimba', bar(n, t) { const [b, ch] = H[n % 8], round = Math.floor(n / 8) % 4; play('bass', b, t, 0.31, { room: 0.05, pan: 0, len: E * 1.5 }); play('bass', b + 7 > 48 ? b - 5 : b + 7, t + 4 * E, 0.26, { room: 0.05, pan: 0, len: E * 1.5 }); for (const i of [2, 6]) ch.forEach((m, k) => play('guitar', m, t + i * E + k * 0.009, 0.25, { room: 0.12, pan: -0.35, len: E * 0.9 })); [0, 1, 2, 1, 0, 2, 1, 2].forEach((k, i) => play('marimba', ch[k], t + i * E + sw(i), i % 2 ? 0.13 : 0.18, { room: 0.18, pan: -0.12 })); if (round !== 2) for (const [at, m] of L[n % 8]) play(round === 1 ? 'celesta' : 'marimba', m, t + at * E + sw(at), round === 1 ? 0.2 : 0.34, { room: 0.3, pan: 0.22 }); for (let i = 1; i < 8; i += 2) shake(t + i * E + sw(i), 0.022, 0.035); return 8 * E; } }; }
+  // ---- 4. Dreamy: soft chords that flow into each other, harp and small bells
+  { const Q = 60 / 66, H = [[41, [57, 60, 64, 67]], [45, [55, 60, 64, 71]], [38, [57, 60, 65, 69]], [43, [55, 60, 62, 69]], [36, [55, 59, 64, 67]], [40, [55, 59, 62, 67]], [41, [53, 57, 60, 67]], [43, [55, 57, 62, 67]]];
+    styles.droom = { name: 'Dromerig', bar(n, t) { const [b, ch] = H[n % 8]; pad([b, ...ch.slice(0, 3)], t, 4 * Q, 0.05); play('piano', b, t, 0.24, { room: 0.5 }); const run = [...ch, ch[0] + 12, ch[1] + 12, ch[2] + 12, ch[3] + 12], up = n % 2 ? [7, 5, 4, 3, 2, 3, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7]; up.forEach((k, i) => { if (i < 5 || rnd() < 0.6) play('harp', run[k], t + i * Q / 2, 0.22, { room: 0.55, pan: -0.3 + i * 0.08 }); }); if (n % 2 === 0 || rnd() < 0.35) play('celesta', ch[Math.floor(rnd() * 4)] + 24, t + (1 + Math.floor(rnd() * 5) / 2) * Q, 0.13, { room: 0.8, pan: 0.3 }); return 4 * Q; } }; }
+  // ---- 5. Along with you: one song, and every room lets other instruments play it
+  { const E = 60 / 84 / 2, H = [[36, [55, 59, 64, 67]], [45, [55, 60, 64, 67]], [41, [57, 60, 64, 67]], [43, [55, 59, 62, 69]], [40, [55, 59, 62, 67]], [45, [55, 60, 64, 71]], [38, [57, 60, 65, 69]], [43, [55, 60, 62, 67]]];
+    const L = [[[0, 76], [3, 79], [4, 74]], [[0, 72], [3, 74], [4, 76]], [[0, 72], [3, 69], [4, 72]], [[0, 74]], [[0, 71], [3, 74], [4, 79]], [[0, 76], [4, 72]], [[0, 77], [3, 76], [4, 72]], [[0, 74], [4, 71]]];
+    // for every room: who accompanies, who plays the melody, and how loud
+    const BAND = {
+      entree: ['guitar', 'piano', 0.3], kinder: ['marimba', 'celesta', 0.26], potlood: ['piano', 'piano', 0.34], portret: ['piano', 'keys', 0.22], abstract: ['guitar', 'keys', 0.26], neuro: ['harp', 'celesta', 0.2], bellen: ['marimba', 'celesta', 0.24], doen: ['guitar', 'marimba', 0.3],
+      lines: ['harp', 'celesta', 0.2], neuroWorld: ['harp', 'celesta', 0.2], sea: ['harp', 'keys', 0.2], garden: ['harp', 'piano', 0.3], beach: ['guitar', 'marimba', 0.28], buiten: ['guitar', 'marimba', 0.28], markt: ['marimba', 'piano', 0.3],
+    };
+    styles.mee = { name: 'Loopt met je mee', bar(n, t, room) { const [b, ch] = H[n % 8], [under, lead, vol] = BAND[room] || BAND.entree; if (under === 'harp') pad([b + 12, ...ch.slice(0, 2)], t, 8 * E, 0.035); if (under === 'piano') play('piano', b, t, 0.36, { room: 0.32 }); else play('bass', b, t, 0.32, { room: 0.06, pan: 0, len: E * 5 }); [0, 1, 2, 3, 2, 3, 1, 2].forEach((k, i) => { if (i || under !== 'piano') play(under, ch[k], t + i * E, under === 'piano' ? 0.17 : 0.21, { room: under === 'harp' ? 0.5 : 0.24, pan: -0.25 }); }); for (const [at, m] of L[n % 8]) play(lead, m + (lead === 'celesta' ? 12 : 0), t + at * E, vol, { room: 0.42, pan: 0.2 }); return 8 * E; } }; }
+  // every style and every room equally loud (measured with tools/volume.mjs), and all of it soft enough to hear footsteps and bells
+  const EVEN = { piano: 0.82, gitaar: 0.86, marimba: 0.92, droom: 1.32, mee: { entree: 1.23, kinder: 1.05, potlood: 0.94, portret: 0.98, abstract: 1.08, neuro: 1.15, lines: 1.15, neuroWorld: 1.15, sea: 1.15, bellen: 1.05, doen: 1.45, garden: 1, beach: 1.41, buiten: 1.41, markt: 1 } };
+  const bar = (style, n, t, zone) => { const e = EVEN[style]; even = typeof e === 'number' ? e : e[zone] || 1.23; return styles[style].bar(n, t, zone); };
+  return { bar, fresh };
+}
+
+const MUSIC = { mee: 'Loopt met je mee', piano: 'Rustige piano', gitaar: 'Zomerse gitaar', marimba: 'Vrolijke marimba', droom: 'Dromerig' };   // the order in the menu
 const audio = {
   ctx: null, master: null, on: true, zone: 'entree', noiseBuf: null,
   init() {
@@ -1560,36 +1642,21 @@ const audio = {
     src.connect(f); f.connect(g); g.connect(this.master); src.start(t, Math.random() * 0.5); src.stop(t + 3.3);
   },
   gull(vol = 0.015) { for (let i = 0; i < 3; i++) setTimeout(() => this.sweep(1500 + Math.random() * 300, 950, 0.22, vol, 'triangle'), i * 260); },
-  // Soft piano: a slow broken chord every bar, now and then a high note, with a gentle echo. No sound files.
-  musicOn: true, musicGain: null, musicTimer: 0,
+  // The music (section 5b): plans one bar at a time, a little ahead. In the style "mee" the next bar is for the instruments of the room you are in.
+  musicOn: true, musicStyle: 'mee', music: null, musicGain: null,
   startMusic() {
-    if (!this.ctx || this.musicTimer) return;
-    const c = this.ctx, delay = c.createDelay(1), fb = c.createGain(), wet = c.createGain(), lp = c.createBiquadFilter();
-    this.musicGain = c.createGain(); this.musicGain.gain.value = this.musicOn ? 1 : 0;
-    delay.delayTime.value = 0.41; fb.gain.value = 0.3; wet.gain.value = 0.32; lp.type = 'lowpass'; lp.frequency.value = 2600;
-    this.musicGain.connect(lp); lp.connect(this.master); lp.connect(delay); delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(this.master);
-    const CHORDS = [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 392]];   // C maj7, A min7, F maj7, G
-    const BEAT = 0.66; let bar = 0;
-    const play = () => {
-      if (document.visibilityState === 'visible' && this.on && this.musicOn) {
-        const t0 = c.currentTime + 0.05, ch = CHORDS[bar % CHORDS.length];
-        this.piano(ch[0] / 2, t0, 0.045, 3.6);
-        [0, 1, 2, 3, 2, 1].forEach((k, i) => { if (Math.random() < 0.88) this.piano(ch[k] * (Math.random() < 0.18 ? 2 : 1), t0 + i * BEAT, 0.024 + Math.random() * 0.01, 2.6); });
-        if (Math.random() < 0.45) this.piano(pick(ch) * 2, t0 + Math.floor(Math.random() * 6) * BEAT + BEAT / 2, 0.016, 2.4);
-      }
-      bar++; this.musicTimer = setTimeout(play, BEAT * 6 * 1000);
-    };
-    play();
+    if (!this.ctx || this.music) return; const c = this.ctx; this.musicGain = c.createGain(); this.musicGain.gain.value = this.musicOn ? 1 : 0; this.musicGain.connect(this.master);
+    this.music = makeMusic(c, this.musicGain); this.bar = 0; this.nextBar = 0;
+    setInterval(() => {
+      if (!this.on || !this.musicOn || document.hidden || c.state !== 'running') return;
+      const now = c.currentTime; if (this.nextBar < now + 0.1) this.nextBar = now + 0.6;   // the start, or after a pause
+      if (this.nextBar < now + 1.1) this.nextBar += this.music.bar(this.musicStyle, this.bar++, this.nextBar, this.zone);
+    }, 200);
   },
-  piano(freq, t, vol, dur) {
-    const c = this.ctx;
-    [[1, 1], [2, 0.4], [3, 0.14], [4, 0.06]].forEach(([m, a]) => {
-      const o = c.createOscillator(), g = c.createGain(); o.frequency.value = freq * m * (1 + (Math.random() - 0.5) * 0.002);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * a, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / (1 + m * 0.35));
-      o.connect(g); g.connect(this.musicGain); o.start(t); o.stop(t + dur + 0.05);
-    });
+  setMusic(style) {   // the name of a style, or '' for no music
+    if (style && MUSIC[style] && (style !== this.musicStyle || !this.musicOn)) { this.musicStyle = style; this.music?.fresh(); this.bar = this.nextBar = 0; }
+    this.musicOn = !!style; if (this.musicGain) this.musicGain.gain.setTargetAtTime(this.musicOn ? 1 : 0, this.ctx.currentTime, 0.3);
   },
-  setMusic(on) { this.musicOn = on; if (this.musicGain) this.musicGain.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.3); },
   toggle() {
     this.on = !this.on;
     if (this.master) this.master.gain.setTargetAtTime(this.on ? 1 : 0, this.ctx.currentTime, 0.1);
@@ -5260,15 +5327,17 @@ const CONTROLS = {
   touch: '<li><span class="what">Lopen</span>duim linksonder neerzetten en schuiven, of tik op de vloer</li><li><span class="what">Rondkijken</span>veeg met je andere vinger</li><li><span class="what">Schilderij groot zien</span>tik erop</li><li><span class="what">Uitzoomen</span>knijp met twee vingers</li><li><span class="what">Menu</span>de knop rechtsonder</li>',
 };
 function syncControlsBtn() { $('#controlsBtn').textContent = scheme === 'lock' ? 'Besturing: als een spel (muis vast)' : 'Besturing: makkelijk (klikken)'; $('#controlsBtn').classList.toggle('hidden', scheme === 'touch'); $('#controlsList').innerHTML = CONTROLS[scheme]; for (const b of document.querySelectorAll('#lookChoice button')) { b.classList.toggle('chosen', b.dataset.look === scheme); b.setAttribute('aria-pressed', b.dataset.look === scheme); } }
-function syncSoundButton() { $('#soundBtn').textContent = 'Geluid: ' + (audio.on ? 'aan' : 'uit'); $('#musicBtn').textContent = 'Muziek: ' + (audio.musicOn ? 'aan' : 'uit'); }
-audio.musicOn = store.get('music', true); syncSoundButton();
+function syncSoundButton() { $('#soundBtn').textContent = 'Geluid: ' + (audio.on ? 'aan' : 'uit'); $('#musicBtn').textContent = 'Muziek: ' + (audio.musicOn ? MUSIC[audio.musicStyle].toLowerCase() : 'uit'); for (const b of $('#musicPick').children) b.classList.toggle('on', b.dataset.style === (audio.musicOn ? audio.musicStyle : '')); }
+audio.musicOn = store.get('music', true); if (MUSIC[store.get('musicStyle')]) audio.musicStyle = store.get('musicStyle');
+for (const [style, name] of [...Object.entries(MUSIC), ['', 'Uit']]) { const b = document.createElement('button'); b.dataset.style = style; b.textContent = name; b.onclick = () => { audio.init(); if (style && !audio.on) audio.toggle(); audio.setMusic(style); store.set('music', audio.musicOn); store.set('musicStyle', audio.musicStyle); syncSoundButton(); }; $('#musicPick').appendChild(b); }   // you hear it straight away
+syncSoundButton();
 
 $('#slogan').innerHTML = [...'Vrolijk en kleurrijk'].map(ch => ch === ' ' ? ' ' : `<span>${ch}</span>`).join('');
 $('#startBtn').onclick = () => startPlaying();
 $('#resumeBtn').onclick = () => startPlaying();
 $('#homeBtn').onclick = () => { startPlaying(); setTimeout(goHome, 60); };
 $('#soundBtn').onclick = () => { audio.init(); audio.toggle(); syncSoundButton(); };
-$('#musicBtn').onclick = () => { audio.init(); audio.setMusic(!audio.musicOn); store.set('music', audio.musicOn); syncSoundButton(); };
+$('#musicBtn').onclick = () => { const open = $('#musicPick').classList.toggle('hidden'); $('#musicBtn').setAttribute('aria-expanded', String(!open)); };
 $('#helpBtn').onclick = () => { $('#startBtn').textContent = 'Verder kijken'; setMode('intro'); };
 $('#menuBtn').onclick = () => setMode('pause');
 $('#hint').addEventListener('click', e => { e.stopPropagation(); $('#hint').classList.add('gone'); store.set('hintClosed', true); });   // tips away with one tap or click
@@ -5531,7 +5600,7 @@ window.gallery = {
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
-  enterWorld, returnToGallery, openCard, cardSheet, roundNet, openGame, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
+  enterWorld, returnToGallery, openCard, cardSheet, makeMusic, roundNet, openGame, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
   photo() { wantPhoto = true; },
 };
 </script>
