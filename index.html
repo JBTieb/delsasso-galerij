@@ -52,6 +52,7 @@
   .pill { background: rgba(255,246,230,.93); border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 
   #area { left: 16px; top: 16px; padding: 9px 18px; font-weight: 600; font-size: 17px; max-width: 46vw; }
+  #areaDot { display: inline-block; width: 14px; height: 14px; margin: 0 9px 0 -4px; border-radius: 50%; border: 2px solid rgba(58,33,64,.55); vertical-align: -1px; background: #F6ADCD; } #areaDot:not([style]) { display: none; }
   #area small { display: block; font-weight: 400; font-size: 13px; opacity: .8; }
   #area small:empty { display: none; }
   #backBtn { position: fixed; right: 16px; top: 16px; z-index: 6; } body:not(.playing) #backBtn, body.scheme-lock #backBtn { display: none; }   /* only inside a painting or outdoors; with a locked mouse it is the H key */
@@ -236,7 +237,7 @@
 <canvas id="scene"></canvas>
 
 <!-- ============ HUD ============ -->
-<div id="area" class="hud pill"><span id="areaName">Hal</span><small id="areaSub"></small></div>
+<div id="area" class="hud pill"><i id="areaDot"></i><span id="areaName">Hal</span><small id="areaSub"></small></div>
 <div id="counter" class="hud pill hidden"></div>
 <div id="minimapWrap" class="hud"><canvas id="minimap"></canvas><small>Klik op de kaart om erheen te lopen · ★ = stap erin of speel mee</small></div>
 <button id="backBtn" class="hidden">← Terug<span class="long"> naar de galerij</span></button>
@@ -370,6 +371,9 @@
 <script>
   (function () {
     var msg = document.getElementById('loadMsg'), loadPct = 3;
+    // an iPad says it is a Mac; there every browser is Safari inside, so "open it in Chrome" does not help
+    var apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var again = apple ? 'Sluit Safari helemaal af (veeg de app omhoog weg) en open de galerij opnieuw.' : 'Ververs de pagina met F5, of open het bestand in Google Chrome.';
     var fail = function (text) {
       window.__galleryFailed = true; clearInterval(window.__loadTimer);
       msg.innerHTML = text; msg.style.opacity = 1; msg.style.color = '#b03a2e'; msg.style.fontSize = '15px';
@@ -377,11 +381,11 @@
     };
     window.__loadTimer = setInterval(function () { if (loadPct < 26) { loadPct += 1.2; document.getElementById('loadFill').style.width = loadPct + '%'; } }, 300);
     var gl = null; try { var c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
-    if (!gl) fail('Deze computer of browser kan geen 3D tonen. Open het bestand in <b>Google Chrome</b> of <b>Microsoft Edge</b>. Lukt het daar ook niet, zet dan in de instellingen van de browser “hardwareversnelling” aan.');
-    else if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) fail('Deze browser is te oud voor de galerij. Open het bestand in de nieuwste <b>Google Chrome</b> of <b>Microsoft Edge</b>.');
-    window.addEventListener('error', function (e) { if (!window.__galleryReady) fail('Er ging iets mis bij het opstarten (' + (e.message || 'onbekende fout') + '). Ververs de pagina met F5, of open het bestand in Google Chrome.'); });
+    if (!gl) fail(apple ? 'Dit apparaat kan de 3D-galerij nu niet tonen. ' + again : 'Deze computer of browser kan geen 3D tonen. Open het bestand in <b>Google Chrome</b> of <b>Microsoft Edge</b>. Lukt het daar ook niet, zet dan in de instellingen van de browser “hardwareversnelling” aan.');
+    else if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) fail(apple ? 'De software van dit apparaat is te oud voor de galerij. Werk hem bij via <b>Instellingen → Algemeen → Software-update</b> en probeer het daarna opnieuw. Kan dat niet meer, open de galerij dan op een computer.' : 'Deze browser is te oud voor de galerij. Open het bestand in de nieuwste <b>Google Chrome</b> of <b>Microsoft Edge</b>.');
+    window.addEventListener('error', function (e) { if (!window.__galleryReady) fail('Er ging iets mis bij het opstarten (' + (e.message || 'onbekende fout') + '). ' + again); });
     setTimeout(function () { if (!window.__galleryReady && !window.__galleryFailed) msg.textContent = 'Het laden duurt wat langer dan normaal. Nog even geduld…'; }, 12000);
-    setTimeout(function () { if (!window.__galleryReady && !window.__galleryFailed) fail('De galerij start niet op. Ververs de pagina met F5, of open het bestand in Google Chrome of Microsoft Edge.'); }, 45000);
+    setTimeout(function () { if (!window.__galleryReady && !window.__galleryFailed) fail('De galerij start niet op. ' + (apple ? again : 'Ververs de pagina met F5, of open het bestand in Google Chrome of Microsoft Edge.')); }, 45000);
   })();
 </script>
 
@@ -442,18 +446,19 @@ const CONFIG = {
 
 const BRIGHTS = ['#FF6B5E', '#FFC93C', '#1FB5AC', '#E84A8A', '#FF8F3F', '#8E5BD9', '#8BC34A', '#4AA8E0'];
 const INK = '#3a2140';
-const PINK = '#F6ADCD';   // the wall colour Angela chose: pink, magenta 40% (it was 20%, #FAD2E4, until December 2026)
+const PINK = '#F6ADCD';   // the wall colour Angela chose: pink, magenta 40% (it was 20%, #FAD2E4, until December 2026); the hall and the outside keep it
+// Since 22 December 2026 every room has its own bright wall colour, and the maps use the very same colour, so you always see where you are.
 
 // map = colour on the minimap, sign = edge of the sign above the door, h = height of the room.
 const ROOMS = [
-  { id: 'entree',   name: 'Hal',                         short: 'Hal',             x0: -6,  x1: 6,  z0: 0,   z1: 10,  h: 6.2, wall: PINK, map: '#CFE6F2', sign: '#1FB5AC' },
-  { id: 'kinder',   name: 'Kindertekeningen',            short: 'Kinder\u00ADtekeningen', x0: -16.5, x1: -6, z0: 0, z1: 10, h: 5.3, wall: PINK, map: '#FFE3A8', sign: '#FF8F3F' },
-  { id: 'potlood',  name: 'Potloodtekeningen',           short: 'Potlood',         x0: -16, x1: -6, z0: -10, z1: 0,   h: 4.6, wall: PINK, map: '#CFE0B0', sign: '#8BC34A' },
-  { id: 'portret',  name: 'Model- en portrettekeningen', short: 'Model en portret', x0: -22, x1: -6, z0: -22, z1: -10, h: 5.7, wall: PINK, map: '#F7B9A0', sign: '#FF6B5E' },
-  { id: 'abstract', name: 'Abstract',                    short: 'Abstract',        x0: -6,  x1: 6,  z0: -35, z1: -10, h: 5.8, wall: PINK, map: '#A5E3DA', sign: '#4AA8E0' },
-  { id: 'neuro',    name: 'Neuro-art',                   short: 'Neuro-art',       x0: 6,   x1: 20, z0: -22, z1: -10, h: 5.5, wall: PINK, map: '#CDB6F2', sign: '#8E5BD9' },
-  { id: 'bellen',   name: 'Fietsbellen',                 short: 'Fietsbellen',     x0: 6,   x1: 20, z0: -10, z1: 0,   h: 4.6, wall: PINK, map: '#F3C1A6', sign: '#E84A8A' },
-  { id: 'doen',     name: 'Interactieve ruimte',         short: 'Interactief',     x0: 6,   x1: 22, z0: 0,   z1: 10,  h: 4.8, wall: PINK, map: '#F4A9C4', sign: '#E84A8A' },
+  { id: 'entree',   name: 'Hal',                         short: 'Hal',             x0: -6,  x1: 6,  z0: 0,   z1: 10,  h: 6.2, wall: PINK, map: PINK, sign: '#1FB5AC' },
+  { id: 'kinder',   name: 'Kindertekeningen',            short: 'Kinder\u00ADtekeningen', x0: -16.5, x1: -6, z0: 0, z1: 10, h: 5.3, wall: '#FFD84F', map: '#FFD84F', sign: '#FF8F3F' },
+  { id: 'potlood',  name: 'Potloodtekeningen',           short: 'Potlood',         x0: -16, x1: -6, z0: -10, z1: 0,   h: 4.6, wall: '#A9DC6E', map: '#A9DC6E', sign: '#8BC34A' },
+  { id: 'portret',  name: 'Model- en portrettekeningen', short: 'Model en portret', x0: -22, x1: -6, z0: -22, z1: -10, h: 5.7, wall: '#FF9B7E', map: '#FF9B7E', sign: '#FF6B5E' },
+  { id: 'abstract', name: 'Abstract',                    short: 'Abstract',        x0: -6,  x1: 6,  z0: -35, z1: -10, h: 5.8, wall: '#5FD3C6', map: '#5FD3C6', sign: '#4AA8E0' },
+  { id: 'neuro',    name: 'Neuro-art',                   short: 'Neuro-art',       x0: 6,   x1: 20, z0: -22, z1: -10, h: 5.5, wall: '#B69AFF', map: '#B69AFF', sign: '#8E5BD9' },
+  { id: 'bellen',   name: 'Fietsbellen',                 short: 'Fietsbellen',     x0: 6,   x1: 20, z0: -10, z1: 0,   h: 4.6, wall: '#FFB257', map: '#FFB257', sign: '#E84A8A' },
+  { id: 'doen',     name: 'Interactieve ruimte',         short: 'Interactief',     x0: 6,   x1: 22, z0: 0,   z1: 10,  h: 4.8, wall: '#7CC7F5', map: '#7CC7F5', sign: '#E84A8A' },
   { id: 'tuin',     name: 'Binnenruimte',                short: '',                x0: -6,  x1: 6,  z0: -10, z1: 0,   h: 6.2, wall: '#fff6f0', map: '#BFE9F7', outside: true },
 ];
 const ZONES = [];   // a named corner inside a room could go here: { id, name, short, x0, x1, z0, z1, map }
@@ -865,6 +870,7 @@ const BELLS = { count: 15, px: [420, 360] };   // afbeeldingen/fietsbel-01.webp 
    3. HELPERS
    ========================================================================================= */
 const $ = sel => document.querySelector(sel);
+const APPLE = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);   // an iPad says it is a Mac
 const TAU = Math.PI * 2;
 // A small memory in the browser of this computer, so what the visitor made and found is still there next time.
 // The bar on the start screen: first the building of the rooms, then the photos that come in.
@@ -1670,7 +1676,7 @@ const audio = {
    ========================================================================================= */
 const canvas = $('#scene');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));   // keeps laptops with a simple graphics chip smooth
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, APPLE ? 1.25 : 1.5));   // keeps laptops with a simple graphics chip smooth, and an iPad within its memory
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;   // the gallery shows true colours; the other worlds use a softer film look (see switchWorld)
@@ -1706,7 +1712,7 @@ const touch = { move: { x: 0, y: 0 }, moveId: null, looks: new Map(), pinch: nul
 // mode: 'intro' | 'play' | 'pause' | 'minigame'.  scheme: how the visitor looks around.
 let mode = 'intro';
 // default: the easy mouse controls (click to walk, drag to look); 'lock' = game controls, chosen in the menu
-let scheme = (window.matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window) ? 'touch' : (store.get('controls') === 'lock' ? 'lock' : 'drag');
+let scheme = (APPLE || (window.matchMedia('(pointer: coarse)').matches && 'ontouchstart' in window)) ? 'touch' : (store.get('controls') === 'lock' ? 'lock' : 'drag');
 if (new URLSearchParams(location.search).has('nolock')) scheme = 'drag';   // ?nolock = drag with the mouse instead
 let lockEverWorked = false, firstStart = true, transitioning = false;
 // The spot to go back to after the page had to start again by itself (see startAgain).
@@ -5064,16 +5070,18 @@ function updateInteractionUI() {
 $('#prompt').addEventListener('click', interact);
 
 /* ---- Area name (top left) ---- */
-let lastArea = '';
+let lastArea = '', lastDot = null;
 function updateArea() {
-  let name, sub = '';
+  let name, sub = '', dot = lastDot;
   if (world.id === 'gallery') {
     const zone = ZONES.find(z => player.pos.x >= z.x0 && player.pos.x <= z.x1 && player.pos.z >= z.z0 && player.pos.z <= z.z1);
-    const room = roomAt(player.pos.x, player.pos.z); name = zone ? zone.name : room ? room.name : lastArea;
+    const room = roomAt(player.pos.x, player.pos.z); name = zone ? zone.name : room ? room.name : lastArea; if (room && !room.outside) dot = room.wall; else if (room) dot = '';
   } else {   // inside a painting, or upstairs in the workshop attic
+    dot = '';
     name = world.label || (world.id === 'lines' ? 'In het schilderij' : `In het schilderij “${activeWork ? activeWork.title : ''}”`);
     sub = scheme === 'touch' ? '' : world.back || 'H = terug naar de galerij';
   }
+  if (dot !== lastDot) { lastDot = dot; if (dot) $('#areaDot').style.background = dot; else $('#areaDot').removeAttribute('style'); }   // the colour of the walls around you
   if (name !== lastArea) { lastArea = name; $('#areaName').textContent = name; $('#areaSub').textContent = sub; $('#hint').style.top = scheme === 'touch' ? $('#area').getBoundingClientRect().bottom + 10 + 'px' : ''; }
   // every room and every world has its own sound
   const zone = world.id === 'gallery' ? ((roomAt(player.pos.x, player.pos.z) || {}).id || 'entree') : world.id === 'neuro' ? 'neuroWorld' : world.id;
