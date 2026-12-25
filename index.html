@@ -358,10 +358,11 @@
 <div id="titles" class="overlay hidden">
   <div class="card titles-card">
     <h2>Titels en verhalen</h2>
-    <p>Hier staat elk werk met de titel en het verhaal dat erbij hangt. Typ er gewoon overheen: het wordt meteen bewaard en hangt direct zo in de galerij.</p>
+    <p>Hier staat elk werk met de titel en het verhaal dat erbij hangt. Typ er gewoon overheen: op dit apparaat hangt het meteen zo in de galerij. Druk daarna op <b>Stuur de lijst op</b>, dan komt het online voor iedereen.</p>
     <div class="titles-bar">
-      <button id="titlesDone" class="primary">Klaar</button>
-      <button id="titlesSave">Bewaar de lijst als bestand</button>
+      <button id="titlesSend" class="primary">Stuur de lijst op</button>
+      <button id="titlesSave">Bewaar als bestand</button>
+      <button id="titlesDone">Klaar</button>
     </div>
     <div id="titlesList"></div>
   </div>
@@ -5267,6 +5268,25 @@ $('#cardSave').addEventListener('click', e => {
   if (cards.now < 0) { track('kaartje-bewaard', 'Visitekaartje bewaard'); return toast('Het kaartje staat in je map Downloads.', 3600); }
   e.preventDefault(); track('ansichtkaart-bewaard', 'Ansichtkaart bewaard'); saveCanvas($('#cardBig'), 'Kaart van Angela Delsasso'); toast('Je kaart staat in je map Downloads.', 3600);
 });
+// The list as a message (WhatsApp, mail): readable for people, and titels_toevoegen.py reads it back to put it online.
+function titlesMessage(all) {
+  const ids = Object.keys(all), blocks = ids.map(id => { const w = WORKS.find(x => x.id === id), room = w && roomById(w.room); return `#${id}${room ? ' (' + room.name + ')' : ''}\nTitel: ${all[id].title}\nVerhaal: ${all[id].desc}`; });
+  return `Titels en verhalen voor de 3D-galerij – ${ids.length} ${ids.length === 1 ? 'aangepast werk' : 'aangepaste werken'}\n\n${blocks.join('\n\n')}\n`;
+}
+$('#titlesSend').onclick = async () => {
+  const all = store.get('titles', {}), n = Object.keys(all).length;
+  if (!n) return toast('Je hebt nog niets aangepast, dus er valt nog niets op te sturen.', 3400);
+  const text = titlesMessage(all), subject = 'Nieuwe titels voor de galerij'; track('titels-verstuurd', 'Titels opgestuurd');
+  if (navigator.share) {   // phone, iPad and most laptops: the list of apps to send it with (WhatsApp, Mail, …)
+    try { await navigator.share({ title: subject, text }); return toast('Verstuurd. Zodra de lijst online staat, ziet iedereen je titels.', 4600); }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // otherwise: a new e-mail. A long list does not fit in a mail link, so then it waits on the clipboard.
+  const long = encodeURIComponent(text).length > 1700; let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
+  const a = document.createElement('a'); a.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(long && copied ? 'Druk hier op Ctrl+V om de lijst te plakken.\n\n' : text); document.body.appendChild(a); a.click(); a.remove();
+  toast(long && copied ? 'Er opent een nieuwe e-mail. Plak de lijst erin met Ctrl+V en stuur hem op.' : 'Er opent een nieuwe e-mail met de lijst erin. Vul het adres in en stuur hem op.', 6000);
+};
 $('#titlesSave').onclick = () => {
   const all = store.get('titles', {}), n = Object.keys(all).length;
   if (!n) return toast('Je hebt nog niets aangepast, dus er valt nog niets te bewaren.', 3400);

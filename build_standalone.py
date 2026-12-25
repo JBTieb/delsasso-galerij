@@ -5,7 +5,7 @@ itself, and so are the 3D library and the fonts (folder "vendor"). It can be cop
 opened with a double click - no web server and no internet needed.
 
 Angela's own titles and stories: in the gallery she presses Esc -> "Titels en verhalen aanpassen", types, and
-presses "Bewaar de lijst als bestand". Save that file as titels.json next to index.html; this script then puts
+presses "Stuur de lijst op" (or "Bewaar als bestand"). python titels_toevoegen.py <message> puts it in titels.json; this script then puts
 her titles in the standalone file, so everyone who opens it sees them.
 
 Run this again after every change to index.html, the photos or titels.json:
