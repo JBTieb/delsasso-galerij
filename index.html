@@ -5260,15 +5260,16 @@ function openTitles(focus = null) {
   if (focusRow) setTimeout(() => { focusRow.scrollIntoView({ block: 'center' }); focusRow.querySelector('input').focus(); }, 60); else $('#titles .card').scrollTop = 0;
 }
 $('#titlesDone').onclick = () => startPlaying();
-// The cards to take home: Angela's own card, or a postcard of one of twelve works with a greeting of the visitor on it.
+// The cards to take home: Angela's own card, or one of the twelve postcards that Angela chose (kaart-01.webp … kaart-12.webp) with a greeting of the visitor on it.
 // The colour behind each work is the colour of one of the walls.
-const CARDS = [['doekje-17', WALL.hal], ['abstract-42', WALL.abstract], ['potlood-05', WALL.portret], ['zwart-05', WALL.neuro], ['abstract-05', WALL.kinder], ['abstract-25', WALL.potlood], ['abstract-18', WALL.portret], ['abstract-15', WALL.abstract],
-  ['abstract-06', WALL.potlood], ['doekje-15', WALL.neuro], ['neuro-14', WALL.kinder], ['abstract-40', WALL.hal]];   // four in a row on the sheet
+const CARDS = [['kaart-01', WALL.hal, 'Zeester'], ['kaart-02', WALL.neuro, 'Neuro-art met zwarte lijnen'], ['kaart-03', WALL.abstract, 'Roze blad met gaten'], ['kaart-04', WALL.kinder, 'Landschap van bovenaf'],
+  ['kaart-05', WALL.portret, 'Rood, blauw en wit'], ['kaart-06', WALL.potlood, 'Beschilderd herfstblad'], ['kaart-07', WALL.neuro, 'Neuro-art in geel en turquoise'], ['kaart-08', WALL.abstract, 'Neuro-art in zwart-wit met kleur'],
+  ['kaart-09', WALL.kinder, 'Schilderij met steentjes'], ['kaart-10', WALL.portret, 'Model op de rug gezien'], ['kaart-11', WALL.potlood, 'Lieveheersbeestje'], ['kaart-12', WALL.hal, 'Vrolijke vissen']];   // four in a row on the sheet
 const cardFont = px => `700 ${px}px "KG Be Still And Know", Arial, Helvetica, sans-serif`;   // Angela's choice; Arial where that font is not installed
 const MINE = CARDS.length, myNeuro = () => worlds.gallery?.works['mijn-neuroart']?.work.userArt;   // card number MINE = the neuro-art of the visitor
 // The holiday card can be chosen from 15 November until 10 January (or with ?feest behind the address).
 const holidays = (d = new Date()) => { const n = (d.getMonth() + 1) * 100 + d.getDate(); return n >= 1115 || n <= 110 || new URLSearchParams(location.search).has('feest'); };
-const CARD_ROWS = CARDS.length / 4, cardArt = i => IMG + CARDS[i][0] + (CARDS[i][0].startsWith('potlood') ? '.jpg' : '.webp');
+const CARD_ROWS = CARDS.length / 4, cardArt = i => IMG + CARDS[i][0] + '.webp';
 const cards = { now: -1, look: 'gewoon', img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
 // One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in one dark colour (white on fuchsia).
 const GREETINGS = { gewoon: 'Vrolijk en kleurrijk', jarig: 'Van harte gefeliciteerd!', feest: 'Fijne feestdagen!' };   // what it says as long as nothing is typed
@@ -5330,7 +5331,7 @@ async function showCard(i) {
 function openCard(i = -1, look = 'gewoon') {
   cards.look = look === 'feest' && !holidays() ? 'gewoon' : look;
   const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src, pick = $('#cardPick'), sheet = (EMBEDDED && EMBEDDED[IMG + 'kaarten.webp']) || IMG + 'kaarten.webp'; $('#cardImg').src = url; $('#cardSave').href = url;
-  if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = `400% ${CARD_ROWS * 100}%`; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / (CARD_ROWS - 1) * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
+  if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : CARDS[n][2]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = `400% ${CARD_ROWS * 100}%`; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / (CARD_ROWS - 1) * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
   const art = myNeuro(); let own = pick.querySelector('.mine'); pick.classList.toggle('mine', !!art);
   if (art && !own) { own = document.createElement('button'); own.className = 'mine'; own.dataset.i = MINE; own.title = 'Je eigen neuro-art'; own.setAttribute('aria-label', own.title); own.onclick = () => { audio.note(880, 0.03, 0.2); showCard(MINE); }; pick.appendChild(own); }
   if (art) { const [cv, c] = makeCanvas(240, 358); c.fillStyle = FUCHSIA; c.fillRect(0, 0, 240, 358); c.fillStyle = '#ffffff'; c.fillRect(9, 9, 222, 222); c.drawImage(art, 12, 12, 216, 216); c.font = '700 44px Caveat, cursive'; c.textAlign = 'center'; c.fillText('Van jou', 120, 308); own.style.backgroundImage = `url("${cv.toDataURL('image/jpeg', 0.85)}")`; }
