@@ -510,7 +510,7 @@ const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && 
    Works with a fixed place (boards, games, step-in paintings) are in WORKS_FIXED:
      at     position along the wall, in metres from the centre of the room        y  height of its middle
      size   [width, height] in metres
-     portal 'neuro' | 'garden' | 'beach' | 'sea' | 'lines'   -> the visitor can step into the painting
+     portal 'neuro' | 'star' | 'beach' | 'sea' | 'lines'   -> the visitor can step into the painting
      game   'lines' | 'bellpaint' | 'stonepaint'     -> the painting becomes a little game
      board  an info board drawn by BOARD in section 4
 
@@ -521,6 +521,10 @@ const IMG = 'afbeeldingen/';
 const SHEETS = window.GALLERY_SHEETS || { files: {}, works: {} };
 
 const TEXTS = {
+  /* ---------------- Fietsbellen: photos to hang as paintings ---------------- */
+  'bellen-foto-1': ['Bellen in het licht', 'Verfsterren en stippen op zwart, blauw, wit en glanzend chroom.'],
+  'bellen-foto-2': ['Bellen bij elkaar', 'Zwarte armen op wit, met daarop de vrolijkste stippen.'],
+  'bellen-foto-3': ['Negenenveertig bellen', 'Zeven rijen van zeven, en er zijn er geen twee hetzelfde.'],
   /* ---------------- Kindertekeningen: Angela's own captions, 'title - date' (the date gets a line of its own under the drawing) ---------------- */
   'kind-001': ['Huis met geel dak - 29 oktober 1964', 'Een blauw huis met een geel dak en een rij bloemen in het gras.'],
   'kind-002': ['Op stap - november 1964', 'Lange benen, zwaaiende armen en overal roze.'],
@@ -815,6 +819,11 @@ const ABOUT = [   // Angela's welcome on the board in the hall: three paragraphs
 ];
 const ART_STONES = { category: 'Art Stones Beverwijk', credit: '' };
 const WORKS_FIXED = [
+  /* ---------------- Fietsbellen: the photos Angela picked to hang as paintings, above the bicycle ---------------- */
+  { id: 'bellen-foto-2', room: 'bellen', wall: 'S', at: 5.8, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-2.webp', category: 'Fietsbellen' },
+  { id: 'bellen-foto-3', room: 'bellen', wall: 'S', at: 4.25, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-3.webp', category: 'Fietsbellen' },
+  { id: 'bellen-foto-1', room: 'bellen', wall: 'S', at: 2.7, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-1.webp', category: 'Fietsbellen' },
+
   { id: 'about', room: 'entree', wall: 'W', at: 3.25, size: [2.3, 2.1], y: 1.8, board: 'about', category: 'Over de kunstenaar',
     title: 'De kleurrijke wereld van Angela', label: 'Lees “De kleurrijke wereld van Angela”', desc: ABOUT.flat().join(' ') },
   { id: 'tijdlijn', room: 'kinder', wall: 'S', at: 3.65, size: [1.75, 1.75], y: 1.8, board: 'tijdlijn', category: 'Van 1964 tot nu',
@@ -827,14 +836,15 @@ const WORKS_FIXED = [
   { id: 'neuro-klein-09', room: 'neuro', wall: 'S', at: 2.75, size: [0.86, 1.04], y: 1.65, image: IMG + 'blad.webp', leaf: true },
 
   /* ---------------- Interactieve ruimte ---------------- */
-  { id: 'in-het-schilderij', room: 'doen', wall: 'S', at: 0, size: [2.55, 2.55], y: 2.0, image: IMG + 'neuro-07.webp', portal: 'lines', category: 'Stap erin',
-    title: 'In het schilderij', desc: 'Dit schilderij kun je in. De zwarte lijnen worden heuvels, en tussen de stippen hangen kralen met een eigen klank. Stap erin en loop over de verf!' },
+  // the five paintings Angela chose herself to step into
+  { id: 'in-het-web', room: 'doen', wall: 'S', at: 0, size: [2.55, 2.55], y: 2.0, image: IMG + 'zwart-02.webp', portal: 'neuro', category: 'Stap erin',
+    title: 'Neon netwerk', desc: 'Dit schilderij kun je in. Het zwarte web wordt een landschap, en alle gekleurde steentjes worden glanzende bollen. Stap erin en loop over de verf!' },
   ...(CONFIG.extraPortals ? [
-    { id: 'in-kleurentuin', room: 'doen', wall: 'S', at: 4.15, size: [1.2, 1.2], image: IMG + 'doekje-09.webp', portal: 'garden', grey: true, category: 'Stap erin', title: 'Kleurentuin',
-      desc: 'Oeps… uit dit schilderij zijn de kleuren weggelopen! Stap erin en help ze terug te vinden.', doneDesc: 'De kleuren zijn terug – dankzij jou! Je mag altijd nog eens binnenlopen.' },
-    { id: 'in-bubbels', room: 'doen', wall: 'S', at: 2.45, size: [1.2, 1.2], image: IMG + 'abstract-11.webp', portal: 'sea', category: 'Stap erin', title: 'Duik in de bubbels', desc: 'Turquoise bellen stijgen op uit een woud van kleur. Stap erin en loop zelf tussen de bubbels door!' },
-    { id: 'in-lijnen', room: 'doen', wall: 'S', at: -2.45, size: [1.2, 1.2], image: IMG + 'neuro-19.webp', portal: 'neuro', category: 'Stap erin', title: 'Stap in de lijnen', desc: 'Zonnig geel en turquoise. Stap erin: de zwarte lijnen worden heuvels en het turquoise wordt water.' },
-    { id: 'in-zonsondergang', room: 'doen', wall: 'S', at: -4.15, size: [1.2, 1.2], image: IMG + 'zwart-04.webp', portal: 'beach', category: 'Stap erin', title: 'Zonsondergang', desc: 'Stap erin en zoek de gekleurde stenen onder die avondlucht.' },
+    { id: 'in-zeester', room: 'doen', wall: 'S', at: 4.15, size: [1.2, 1.2], image: IMG + 'abstract-07.webp', portal: 'star', grey: true, category: 'Stap erin', title: 'Zeester',
+      desc: 'Oeps… uit deze zeester zijn de kleuren weggelopen! Stap erin en help ze terug te vinden.', doneDesc: 'De kleuren zijn terug – dankzij jou! Je mag altijd nog eens binnenlopen.' },
+    { id: 'in-lichtvoetig', room: 'doen', wall: 'S', at: 2.45, size: [1.2, 1.2], image: IMG + 'neuro-13.webp', portal: 'lines', category: 'Stap erin', title: 'Lichtvoetig', desc: 'Veel wit, een paar felle kleuren en lijnen die dansen. Stap erin: de stippen worden bollen en de lijnen klimmen de lucht in.' },
+    { id: 'in-bubbels', room: 'doen', wall: 'S', at: -2.45, size: [1.2, 1.2], image: IMG + 'abstract-11.webp', portal: 'sea', category: 'Stap erin', title: 'Duik in de bubbels', desc: 'Turquoise bellen stijgen op uit een woud van kleur. Stap erin en loop zelf tussen de bubbels door!' },
+    { id: 'in-steentjes', room: 'doen', wall: 'S', at: -4.15, size: [1.2, 1.2], image: IMG + 'abstract-28.webp', portal: 'beach', category: 'Stap erin', title: 'Steentjes bij zonsondergang', desc: 'Stap erin en zoek de zeven beschilderde stenen onder die avondlucht.' },
   ] : []),
   { id: 'mijn-neuroart', room: 'doen', wall: 'E', at: -2, size: [1.45, 1.45], game: 'lines', blank: ['Dit lijstje is', 'nog leeg…', 'voor jou!'], category: 'Doe mee', title: 'Jouw eigen neuro-art', label: 'Bekijk het lege lijstje',
     desc: 'Dit lijstje is speciaal voor jou vrijgehouden. Trek slingerende lijnen, maak de kruisingen rond en laat de kleuren van vakje naar vakje lopen. Jouw werk komt hier in de galerij te hangen.' },
@@ -1497,7 +1507,7 @@ const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 const SOUND_ZONES = {
   entree: [523.25, 587.33, 659.25, 783.99, 880], kinder: [659.25, 830.61, 987.77, 1318.51], potlood: [493.88, 622.25, 739.99, 987.77], portret: [440, 523.25, 659.25, 783.99],
   abstract: [698.46, 783.99, 880, 1046.5, 1174.66], neuro: [587.33, 739.99, 830.61, 880, 1108.73], bellen: [783.99, 987.77, 1174.66, 1567.98], doen: [523.25, 659.25, 783.99, 1046.5],
-  neuroWorld: PENTA, lines: PENTA, garden: [1046.5, 1174.66, 1318.51, 1567.98], markt: [523.25, 659.25, 783.99, 987.77],
+  neuroWorld: PENTA, lines: PENTA, star: [1046.5, 1174.66, 1318.51, 1567.98], markt: [523.25, 659.25, 783.99, 987.77],
   beach: [392, 493.88, 587.33, 783.99], sea: [698.46, 880, 1046.5, 1318.51], buiten: [392, 523.25, 659.25, 783.99],
 };
 /* ---- 5b. The music. Every sound is calculated, so there are no recordings and no rights to clear.
@@ -1569,11 +1579,11 @@ function makeMusic(c, out) {
     // for every room: who accompanies, who plays the melody, and how loud
     const BAND = {
       entree: ['guitar', 'piano', 0.3], kinder: ['marimba', 'celesta', 0.26], potlood: ['piano', 'piano', 0.34], portret: ['piano', 'keys', 0.22], abstract: ['guitar', 'keys', 0.26], neuro: ['harp', 'celesta', 0.2], bellen: ['marimba', 'celesta', 0.24], doen: ['guitar', 'marimba', 0.3],
-      lines: ['harp', 'celesta', 0.2], neuroWorld: ['harp', 'celesta', 0.2], sea: ['harp', 'keys', 0.2], garden: ['harp', 'piano', 0.3], beach: ['guitar', 'marimba', 0.28], buiten: ['guitar', 'marimba', 0.28], markt: ['marimba', 'piano', 0.3],
+      lines: ['harp', 'celesta', 0.2], neuroWorld: ['harp', 'celesta', 0.2], sea: ['harp', 'keys', 0.2], star: ['harp', 'piano', 0.3], beach: ['guitar', 'marimba', 0.28], buiten: ['guitar', 'marimba', 0.28], markt: ['marimba', 'piano', 0.3],
     };
     styles.mee = { name: 'Loopt met je mee', bar(n, t, room) { const [b, ch] = H[n % 8], [under, lead, vol] = BAND[room] || BAND.entree; if (under === 'harp') pad([b + 12, ...ch.slice(0, 2)], t, 8 * E, 0.035); if (under === 'piano') play('piano', b, t, 0.36, { room: 0.32 }); else play('bass', b, t, 0.32, { room: 0.06, pan: 0, len: E * 5 }); [0, 1, 2, 3, 2, 3, 1, 2].forEach((k, i) => { if (i || under !== 'piano') play(under, ch[k], t + i * E, under === 'piano' ? 0.17 : 0.21, { room: under === 'harp' ? 0.5 : 0.24, pan: -0.25 }); }); for (const [at, m] of L[n % 8]) play(lead, m + (lead === 'celesta' ? 12 : 0), t + at * E, vol, { room: 0.42, pan: 0.2 }); return 8 * E; } }; }
   // every style and every room equally loud (measured with tools/volume.mjs), and all of it soft enough to hear footsteps and bells
-  const EVEN = { piano: 0.82, gitaar: 0.86, marimba: 0.92, droom: 1.32, mee: { entree: 1.23, kinder: 1.05, potlood: 0.94, portret: 0.98, abstract: 1.08, neuro: 1.15, lines: 1.15, neuroWorld: 1.15, sea: 1.15, bellen: 1.05, doen: 1.45, garden: 1, beach: 1.41, buiten: 1.41, markt: 1 } };
+  const EVEN = { piano: 0.82, gitaar: 0.86, marimba: 0.92, droom: 1.32, mee: { entree: 1.23, kinder: 1.05, potlood: 0.94, portret: 0.98, abstract: 1.08, neuro: 1.15, lines: 1.15, neuroWorld: 1.15, sea: 1.15, bellen: 1.05, doen: 1.45, star: 1, beach: 1.41, buiten: 1.41, markt: 1 } };
   const bar = (style, n, t, zone) => { const e = EVEN[style]; even = typeof e === 'number' ? e : e[zone] || 1.23; return styles[style].bar(n, t, zone); };
   return { bar, fresh };
 }
@@ -1596,7 +1606,7 @@ const audio = {
         this.note(f, 0.02, 2.6); setTimeout(() => this.note(f, 0.007, 2.2), 330);
         if (Math.random() < 0.4) setTimeout(() => this.note(pick(scale), 0.015, 2.6), 660);
       }
-      if (document.visibilityState === 'visible' && mode === 'play' && this.zone === 'garden' && Math.random() < 0.5) this.bird();
+      if (document.visibilityState === 'visible' && mode === 'play' && this.zone === 'star' && Math.random() < 0.5) this.bubble(0.03);
       setTimeout(tick, 3500 + Math.random() * 4500);
     };
     setTimeout(tick, 4000);
@@ -1640,7 +1650,6 @@ const audio = {
   },
   scratch(vol = 0.04) { for (let i = 0; i < 1 + Math.floor(Math.random() * 3); i++) setTimeout(() => this.burst(vol, 0.08 + Math.random() * 0.08, 'bandpass', 2600 + Math.random() * 1800, 2), i * 130); },
   bubble(vol = 0.06) { this.sweep(280 + Math.random() * 300, 900 + Math.random() * 600, 0.12, vol); },
-  bird(vol = 0.03) { if (!worlds.garden || !worlds.garden.found) return; for (let i = 0; i < 3; i++) setTimeout(() => this.sweep(2300 + Math.random() * 600, 3300 + Math.random() * 500, 0.07, vol), i * 110); },
   wave(vol = 0.04) {   // one soft wave rolling onto the beach
     if (!this.ctx || !this.on) return;
     const c = this.ctx, t = c.currentTime, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -2226,7 +2235,7 @@ function instanced(geo, mat, items) {
     const s = it.s ?? 1; if (Array.isArray(s)) d.scale.set(...s); else d.scale.setScalar(s);
     d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, col.set(it.c || '#ffffff'));
   });
-  im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; return im;
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; return im;
 }
 // Text on a transparent plane.
 function textPlane(text, width, { font = '600 $px Fredoka, sans-serif', color = INK, bg = null, border = null, px = 1024, ratio = 0.2, rainbow = null } = {}) {
@@ -2668,6 +2677,18 @@ function makeBell(tex, circle, radius = 0.09, leverColor = '#2b2630') {
   const pad = ball(radius * 0.2, lever, radius * 1.38, radius * 0.1, 0); pad.scale.set(1.25, 0.4, 0.9); arm.add(pad);
   g.userData = { dome, lever }; return g;
 }
+// The bells in the stepped display: 42 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, seven in a row). First the 29 that were made
+// to order, then 13 painted ones. LEVERS: the colour of the lever of each bell.
+const SHOW_BELLS = { image: 'fietsbel-bestelling.webp', orders: 29, count: 42, cols: 7, rows: 6 };
+const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0'];
+function showBells() {   // a list of 42 bells that all share one picture
+  const sheet = M.std('#ffffff', { roughness: 0.2, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.16 }), { cols, rows, count, image } = SHOW_BELLS;
+  sheet.map = sheet.emissiveMap = canvasTexture(makeCanvas(4, 4)[0]);   // until the photo is there; fuse() needs to know that there will be one
+  if (CAN_LOAD_IMAGES) new THREE.TextureLoader().load(IMG + image, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; sheet.map = sheet.emissiveMap = tex; sheet.needsUpdate = true; });
+  return [...Array(count)].map((_, i) => {
+    const k = 0.484, bell = makeBell(null, { u: (i % cols + 0.5) / cols, v: 1 - (Math.floor(i / cols) + 0.5) / rows, ru: k / cols, rv: k / rows }, 0.125, LEVERS[i]); bell.userData.dome.material = sheet; return bell;
+  });
+}
 // The photo (or a painted stand-in) for one of Angela's bells: resolves with { cv, circle, lever }.
 function bellPicture(i) {
   return loadCanvas(IMG + 'fietsbel-' + String(i).padStart(2, '0') + '.webp', 256).then(cv => {
@@ -2690,6 +2711,39 @@ function stoneTexture(seed) {   // seen from above: a coloured pebble with rings
   dot(ctx, 64, 64, 9, pick(BRIGHTS, rnd));
   for (let k = 1; k < 4; k++) { const n = 5 + k * 3, c = pick([...BRIGHTS, '#ffffff'], rnd); for (let j = 0; j < n; j++) { const a = j / n * TAU + k; dot(ctx, 64 + Math.cos(a) * k * 15, 64 + Math.sin(a) * k * 15, 5.5 - k * 0.6, c); } }
   return cv;
+}
+// Twenty of Angela's own stones, cut out of her photos: all on one sheet (afbeeldingen/stenen.webp, five in a row). `r` is the outline: how far the
+// edge lies from the middle, in 48 directions, clockwise from the right. `t` says what is on it.
+const REAL_STONES = [
+  { t: 'een gebakken ei!', r: [.98,.99,1,1,.97,.93,.89,.84,.8,.78,.77,.77,.78,.8,.83,.85,.88,.9,.92,.92,.92,.92,.92,.92,.93,.94,.94,.94,.93,.92,.91,.9,.87,.85,.83,.82,.81,.81,.81,.81,.82,.84,.85,.87,.89,.91,.93,.96] },
+  { t: 'een dame in een rode kimono.', r: [.71,.7,.71,.72,.74,.76,.79,.82,.87,.91,.95,.98,1,1,.99,.96,.92,.87,.83,.79,.75,.73,.71,.7,.69,.7,.71,.72,.75,.78,.81,.84,.88,.91,.94,.96,.98,.98,.97,.94,.91,.88,.84,.81,.78,.75,.73,.71] },
+  { t: 'een dame in een blauwe kimono.', r: [.66,.66,.67,.69,.71,.74,.78,.83,.88,.92,.96,.99,1,.99,.96,.91,.86,.82,.78,.74,.71,.7,.68,.67,.67,.67,.68,.7,.72,.75,.79,.83,.87,.91,.94,.97,.98,.98,.96,.93,.89,.84,.79,.75,.72,.7,.68,.66] },
+  { t: 'neuro-art in zwart en wit.', r: [.56,.56,.58,.6,.63,.68,.76,.84,.92,.97,.99,.99,.96,.92,.88,.83,.78,.72,.69,.66,.65,.65,.65,.66,.67,.7,.74,.79,.82,.83,.83,.81,.79,.78,.79,.8,.83,.86,.92,.98,1,.93,.83,.74,.68,.63,.6,.58] },
+  { t: 'neuro-art in geel en groen.', r: [.95,.95,.95,.95,.95,.94,.93,.92,.91,.91,.9,.91,.91,.92,.94,.96,.98,.99,1,1,1,.99,.98,.96,.94,.93,.91,.9,.89,.89,.89,.9,.91,.92,.94,.95,.96,.97,.97,.97,.97,.97,.97,.96,.95,.95,.95,.95] },
+  { t: 'neuro-art op lila.', r: [.94,.95,.95,.96,.96,.96,.96,.96,.96,.95,.95,.95,.95,.96,.97,.98,.99,1,.99,.98,.97,.95,.93,.91,.9,.89,.89,.9,.91,.92,.94,.96,.98,.99,1,1,1,.99,.99,.98,.96,.94,.93,.92,.91,.91,.92,.93] },
+  { t: 'neuro-art op felroze.', r: [.95,.97,.99,1,1,.98,.96,.93,.9,.87,.84,.82,.79,.78,.78,.8,.82,.84,.86,.88,.9,.93,.94,.96,.97,.97,.97,.96,.95,.94,.93,.92,.9,.89,.87,.85,.83,.81,.8,.8,.81,.82,.84,.87,.89,.91,.93,.94] },
+  { t: 'neuro-art op turquoise.', r: [1,.99,.97,.94,.91,.88,.86,.84,.81,.8,.79,.78,.79,.8,.81,.83,.85,.87,.89,.9,.91,.91,.91,.91,.91,.92,.95,.97,.98,.97,.94,.91,.86,.81,.77,.75,.73,.73,.74,.76,.78,.81,.85,.89,.93,.96,.98,1] },
+  { t: 'neuro-art op oranje.', r: [.77,.77,.78,.79,.81,.84,.86,.88,.9,.91,.91,.9,.9,.91,.92,.95,.97,.97,.96,.94,.91,.87,.83,.78,.75,.73,.72,.72,.74,.76,.79,.82,.86,.91,.95,.98,.99,1,1,.98,.95,.92,.89,.86,.83,.81,.79,.78] },
+  { t: 'roze cirkels op turquoise en groen.', r: [.9,.83,.76,.7,.65,.61,.59,.58,.57,.56,.57,.57,.59,.62,.65,.7,.77,.84,.89,.93,.94,.94,.93,.9,.86,.82,.77,.72,.68,.64,.61,.6,.59,.59,.59,.6,.62,.64,.66,.69,.72,.76,.81,.88,.94,.99,1,.96] },
+  { t: 'rode en roze stippen op zwart.', r: [.87,.89,.91,.93,.94,.93,.9,.86,.82,.77,.72,.68,.65,.63,.62,.63,.64,.67,.72,.78,.86,.94,.99,1,.97,.94,.9,.87,.84,.81,.79,.77,.75,.73,.73,.72,.72,.72,.73,.75,.76,.78,.8,.82,.84,.85,.85,.86] },
+  { t: 'roze stippen op lila en turquoise.', r: [.72,.79,.87,.94,.99,1,.98,.92,.84,.76,.69,.64,.6,.58,.57,.57,.59,.61,.64,.66,.69,.71,.73,.74,.77,.81,.86,.9,.92,.92,.89,.86,.83,.81,.77,.74,.7,.68,.65,.63,.61,.6,.59,.59,.6,.61,.64,.67] },
+  { t: '“Cherish all your happy Moments”', r: [.95,.94,.93,.91,.89,.87,.84,.82,.79,.76,.74,.73,.72,.71,.72,.73,.75,.77,.8,.84,.89,.94,.98,1,1,.99,.96,.92,.88,.84,.8,.77,.74,.71,.7,.7,.7,.71,.74,.76,.79,.83,.86,.89,.92,.93,.95,.95] },
+  { t: 'een blauw oog.', r: [.98,.98,.98,.97,.96,.95,.94,.93,.92,.9,.89,.88,.86,.85,.84,.84,.85,.86,.87,.89,.91,.93,.95,.97,.99,1,1,1,.99,.97,.95,.92,.9,.87,.85,.84,.83,.83,.84,.85,.86,.88,.9,.92,.94,.96,.97,.98] },
+  { t: 'een hart vol stippen.', r: [.95,.99,.99,.97,.93,.88,.83,.78,.74,.7,.67,.65,.64,.64,.64,.65,.68,.72,.77,.83,.89,.94,.98,1,.99,.96,.92,.86,.81,.77,.74,.72,.71,.71,.73,.74,.76,.77,.77,.76,.75,.75,.76,.77,.79,.82,.85,.9] },
+  { t: 'een bij!', r: [.98,.96,.93,.9,.87,.85,.82,.8,.78,.77,.78,.79,.8,.82,.84,.87,.9,.93,.95,.98,.98,.98,.98,.98,.96,.94,.92,.89,.87,.85,.83,.82,.8,.79,.79,.79,.8,.81,.83,.86,.88,.91,.93,.96,.98,.99,1,.99] },
+  { t: 'twee slangen.', r: [.74,.73,.74,.75,.78,.82,.85,.89,.92,.95,.98,.99,1,.99,.97,.95,.91,.88,.85,.82,.79,.77,.76,.75,.75,.75,.76,.77,.79,.81,.84,.87,.91,.94,.97,.99,.99,.99,.97,.95,.92,.88,.85,.82,.8,.78,.77,.76] },
+  { t: '“Hallo mooi mens!”', r: [.85,.91,.96,.99,1,.98,.94,.89,.83,.79,.77,.75,.74,.73,.72,.71,.7,.7,.7,.7,.72,.74,.77,.81,.85,.9,.93,.95,.95,.93,.92,.9,.88,.85,.82,.79,.76,.73,.71,.69,.68,.67,.67,.68,.69,.71,.75,.8] },
+  { t: 'cirkels aan een draadje, op blauw.', r: [.9,.95,.98,1,.98,.94,.9,.86,.81,.77,.74,.72,.71,.69,.69,.69,.7,.72,.74,.75,.77,.8,.82,.84,.86,.88,.89,.91,.93,.93,.93,.92,.89,.85,.81,.77,.73,.69,.67,.65,.64,.64,.66,.68,.71,.75,.8,.85] },
+  { t: 'goud en alle kleuren door elkaar.', r: [1,1,1,.98,.97,.95,.94,.93,.92,.92,.92,.9,.89,.9,.92,.92,.92,.92,.94,.95,.96,.98,1,1,.99,1,1,.98,.96,.95,.94,.92,.92,.92,.91,.9,.89,.9,.91,.92,.92,.93,.94,.95,.96,.98,.99,1] }];
+let stoneSheet = null;
+function makeRealStone(i, size = 0.105) {   // the outline of the photo, domed like a pebble; the painted side lies on top
+  const { r } = REAL_STONES[i], n = r.length, RINGS = 7, P = [], U = [], I = [], mid = [(i % 5 + 0.5) / 5, 1 - (Math.floor(i / 5) + 0.5) / 4], k = (256 - 14) / 512;
+  const put = (x, z, y) => { P.push(x, y, z); U.push(mid[0] + x * k / 5, mid[1] - z * k / 4); };
+  put(0, 0, 0.36); for (let q = 1; q <= RINGS + 2; q++) { const a = q / RINGS * Math.PI / 2, d = q <= RINGS ? Math.sin(a) : q === RINGS + 1 ? 0.86 : 0.4, y = q <= RINGS ? Math.cos(a) * 0.36 : q === RINGS + 1 ? -0.15 : -0.2; for (let j = 0; j < n; j++) { const b = j / n * TAU; put(Math.cos(b) * r[j] * d, Math.sin(b) * r[j] * d, y); } }
+  for (let j = 0; j < n; j++) { const e = (j + 1) % n; I.push(0, 1 + e, 1 + j); for (let q = 0; q < RINGS + 1; q++) { const a = 1 + q * n; I.push(a + j, a + e, a + n + j, a + e, a + n + e, a + n + j); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  if (!stoneSheet) { stoneSheet = M.std('#ffffff', { roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.22 }); new THREE.TextureLoader().load(IMG + 'stenen.webp', tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; stoneSheet.map = stoneSheet.emissiveMap = tex; stoneSheet.needsUpdate = true; }); }
+  const m = new THREE.Mesh(geo, stoneSheet); m.scale.setScalar(size); m.castShadow = true; return m;
 }
 function makeStone(seed, size = 0.09) {
   const geo = new THREE.SphereGeometry(1, 20, 12), p = geo.attributes.position, uv = geo.attributes.uv, rnd = mulberry32(seed + 3);
@@ -3465,6 +3519,23 @@ function buildGallery() {
     }));
     addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+    // a stepped display in the middle of the room: the bells made to order on the side of the market, the painted ones on the side of the window
+    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.31, wide = 3.1, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.35, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
+      const side = (list, tiers, flip) => {   // tiers: [height, number of bells], from the front to the middle
+        const g = new THREE.Group(); if (flip) g.rotation.y = Math.PI; show.add(g); let n = 0;
+        tiers.forEach(([y, count], row) => {
+          const z = (tiers.length - row - 0.5) * step; g.add(box(wide, y - 0.12, step, trimMat, 0, 0.12 + (y - 0.12) / 2, z, true)); g.add(box(wide + 0.04, 0.03, step + 0.03, trimMat, 0, y, z + 0.015, true)); if (!row) g.add(box(wide - 0.08, 0.12, tiers.length * step - 0.05, plinth, 0, 0.06, tiers.length * step / 2 - 0.02));
+          for (let i = 0; i < count; i++) { const b = new THREE.Group(), bell = list[n++]; b.position.set((i - (count - 1) / 2) * 0.375, y + 0.135, z); b.rotation.x = 0.85; bell.rotation.y = 0.36; b.add(bell); g.add(b); }   // leaning towards the visitor, the words level
+        });
+        return g;
+      };
+      const front = side(bells.slice(0, N), [[0.6, 8], [0.8, 7], [1.0, 7], [1.2, 7]]), back = side(bells.slice(N), [[0.85, 7], [1.1, 6]], true);
+      for (const x of [-1.2, 1.2]) show.add(cyl(0.018, 0.018, 0.62, brass, x, 1.5, 0, true, 10)); show.add(box(2.7, 0.32, 0.05, trimMat, 0, 1.92, 0, true), box(wide, 0.34, 0.04, trimMat, 0, 1.36, 0, true));
+      for (const [g, text] of [[front, 'Bellen op bestelling'], [back, 'Met de hand beschilderd']]) { const t = textPlane(text, 2.6, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.11, px: 1024 }); t.position.set(0, 1.92, 0.03); g.add(t); }
+      fuse(show); solid(9.65, -4.7, 0.98, 1.6);
+      addObjectInfo(new THREE.Vector3(10.4, 1.0, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+      addObjectInfo(new THREE.Vector3(8.8, 1.0, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+    }
     // the sideboard with the oil burners
     add(box(3.4, 0.84, 0.6, trimMat, 8.75, 0.42, -0.47, true)); add(box(3.5, 0.05, 0.68, trimMat, 8.75, 0.865, -0.49, true)); solid(8.75, -0.47, 1.72, 0.34);
     for (let i = 0; i < 3; i++) { add(box(1.06, 0.66, 0.02, M.std('#fbf3f7', { roughness: 0.5 }), 7.62 + i * 1.13, 0.44, -0.78)); add(ball(0.022, brass, 7.62 + i * 1.13, 0.62, -0.8)); }
@@ -3533,12 +3604,12 @@ function buildGallery() {
         if (s.found) return; s.found = true; s.mesh.visible = s.glint.visible = false; s.tray.visible = true; s.item.pos.y = -99; count++; board();
         if (quiet) return;
         remember(); audio.chord([PENTA[count % 8], PENTA[(count + 2) % 8]], 0.09, 120);
-        toast(count < N ? `Art Stone ${count} van ${N} gevonden! Er staat op: “${STONE_WISHES[s.i % STONE_WISHES.length]}”` : `Alle ${N} Art Stones gevonden! Ze liggen op de tafel in de interactieve ruimte. Daar kun je ze opnieuw laten reizen.`, 5200);
+        toast(count < N ? `Art Stone ${count} van ${N} gevonden: ${REAL_STONES[s.i].t}` : `Alle ${N} Art Stones gevonden! Ze liggen op de tafel in de interactieve ruimte. Daar kun je ze opnieuw laten reizen.`, 5200);
         if (count === N) audio.chord(FANFARE, 0.09, 130);
       };
       for (let i = 0; i < N; i++) {
-        const mesh = makeStone(200 + i), tray = makeStone(200 + i), outer = i < 12, a = outer ? i / 12 * TAU : (i - 11.5) / 8 * TAU, far = outer ? 0.78 : 0.49, glint = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-        tray.position.set(tx + Math.cos(a) * far, 0.85, tz + Math.sin(a) * far); mesh.userData.live = tray.userData.live = glint.userData.live = true; add(tray); scene.add(mesh, glint);
+        const own = CAN_LOAD_IMAGES, mesh = own ? makeRealStone(i, 0.12) : makeStone(200 + i), tray = own ? makeRealStone(i, 0.13) : makeStone(200 + i), outer = i < 12, a = outer ? i / 12 * TAU : (i - 11.5) / 8 * TAU, far = outer ? 0.78 : 0.49, glint = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        tray.position.set(tx + Math.cos(a) * far, 0.84, tz + Math.sin(a) * far); mesh.rotation.y = i * 1.7; if (own) tray.rotation.y = -a - Math.PI / 2 + Math.PI; mesh.userData.live = tray.userData.live = glint.userData.live = true; add(tray); scene.add(mesh, glint);
         const s = { i, mesh, glint, tray, found: false, room: null, item: { pos: new THREE.Vector3(), normal: null, range: 2.4, label: 'Raap de Art Stone op' } }; s.item.action = () => take(s); W.interactables.push(s.item); stones.push(s);
       }
       const hide = () => {   // send the stones on their way: every round they lie somewhere else
@@ -3715,7 +3786,9 @@ function buildReliefWorld(cfg) {
     for (let i = 0; i < P * P; i++) { const q = i * 4, r = srcPx[q], g = srcPx[q + 1], b = srcPx[q + 2], l = (r * 0.3 + g * 0.59 + b * 0.11) * 0.8 + 45, k = part[key[i]]; o[q] = l + (r - l) * k; o[q + 1] = l + (g - l) * k; o[q + 2] = l + (b - l) * k; o[q + 3] = 255; }
     x.putImageData(img, 0, 0); return c;
   };
+  W.knows = hue => !Q || W.found >= Q.total || found.has(hue);   // is this colour back on the canvas?
   const repaint = from => {   // from = the bead that was found: its colour runs over the canvas from there
+    W.tint?.();
     if (!HUES || W.found >= Q.total && !from) { vctx.drawImage(source, 0, 0, P, P); viewTex.needsUpdate = true; return; }
     const before = shown || withColours(); if (spread) vctx.drawImage(before, 0, 0);
     shown = withColours(); if (from) { const [mask, mctx] = makeCanvas(P, P); spread = { before, mask, mctx, x: (from.x + HALF) / SIZE * P, y: (from.z + HALF) / SIZE * P, t: 0, drawn: 0 }; } else { vctx.drawImage(shown, 0, 0); viewTex.needsUpdate = true; }
@@ -3743,7 +3816,10 @@ function buildReliefWorld(cfg) {
     }
   };
   const setSky = grey => {   // a calm gradient in the two main colours of the painting (or in greys: grey goes from 0 to 1)
-    if (cfg.sky) { sky.material.map = gradientTexture(cfg.sky); sky.material.needsUpdate = true; scene.fog.color.set(cfg.haze); return; }
+    if (cfg.sky) {
+      const dull = c => { const a = new THREE.Color(c), l = a.r * 0.3 + a.g * 0.59 + a.b * 0.11; return '#' + a.lerp(new THREE.Color(l, l, l), grey || 0).getHexString(); };
+      sky.material.map?.dispose(); sky.material.map = gradientTexture(cfg.sky.map(([p, c]) => [p, dull(c)])); sky.material.needsUpdate = true; scene.fog.color.set(dull(cfg.haze)); return;
+    }
     const tint = ([r, g, b, n], white) => { if (!n) return '#fff0c8'; let c = [r, g, b].map(v => lerp(v / n, 255, white)); if (grey) { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; c = c.map(v => lerp(v, l, grey)); } return `rgb(${c.map(Math.round).join(',')})`; };
     const horizon = tint(tints.land, 0.6);
     sky.material.map?.dispose(); sky.material.map = gradientTexture([[0, tint(tints.top, 0.15)], [0.4, tint(tints.top, 0.65)], [0.5, horizon], [1, horizon]]); sky.material.needsUpdate = true; scene.fog.color.set(horizon);
@@ -3816,11 +3892,13 @@ function buildReliefWorld(cfg) {
 
 //   cfg.split       how much of the picture (from the top) becomes the panorama around the visitor (0..1)
 //   cfg.groundFrom  the part below this line becomes the ground
+//   cfg.name        a shorter name for in the corner of the screen
+//   cfg.own         the numbers of the REAL_STONES that lie there
 //   cfg.kind        'stones' (find coloured stones on the ground) or 'bubbles' (pop floating bubbles)
 function buildPanoramaWorld(cfg) {
   const scene = new THREE.Scene(), R = 64, COPIES = 6, rnd = mulberry32(cfg.total * 71), TOTAL = cfg.total;
   scene.environment = ENV; scene.environmentIntensity = 0.5; scene.fog = new THREE.Fog('#888888', 26, 70);
-  const W = { id: cfg.id, scene, interactables: [], circles: [], limitRadius: 26, surface: 'sand', spawn: { x: 0, z: 2, yaw: 0 }, found: 0, total: TOTAL };
+  const W = { id: cfg.id, scene, interactables: [], circles: [], limitRadius: 26, surface: 'sand', label: cfg.name, spawn: { x: 0, z: 2, yaw: 0 }, found: 0, total: TOTAL };
   W.constrain = p => constrainOpenWorld(p, W);
   scene.add(new THREE.HemisphereLight('#ffffff', '#bbbbbb', 1.35));
   const dl = new THREE.DirectionalLight('#ffffff', 1.1); dl.position.set(10, 30, -14); scene.add(dl);
@@ -3840,7 +3918,7 @@ function buildPanoramaWorld(cfg) {
 
   const burst = new Burst(scene), glintTex = glowTexture('rgba(255,255,255,0.95)'), things = [];
   if (cfg.kind === 'stones') for (let i = 0; i < TOTAL; i++) {   // big painted stones lying on the ground
-    const a = i / TOTAL * TAU + rnd() * 0.6, r = 7 + rnd() * 15, x = Math.cos(a) * r, z = Math.sin(a) * r, mesh = makeStone(40 + i, 0.2); mesh.position.set(x, 0.07, z); scene.add(mesh);
+    const a = i / TOTAL * TAU + rnd() * 0.6, r = 7 + rnd() * 15, x = Math.cos(a) * r, z = Math.sin(a) * r, mesh = cfg.own && CAN_LOAD_IMAGES ? makeRealStone(cfg.own[i], 0.42) : makeStone(40 + i, 0.2); mesh.position.set(x, 0.07, z); if (cfg.own) { /* her own stones lean towards the visitor */ mesh.position.y = 0.2; mesh.rotation.set(0.55, Math.atan2(-x, -z), 0, 'YXZ'); } scene.add(mesh);
     const glint = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); glint.position.set(x, 0.5, z); scene.add(glint);
     things.push({ mesh, glint, x, z, i, taken: false, fly: 0 });
   }
@@ -3882,32 +3960,53 @@ function buildPanoramaWorld(cfg) {
 }
 
 /* ---- The worlds ---- */
-function buildNeuroWorld() {   // "Stap in de lijnen": black lines become hills, turquoise becomes water
+// Finds the loose spots in a painting: patches of pixels that pass test(r, g, b), not too big and not too thin. x, y and r are parts of the picture (0..1).
+function paintedSpots(painting, test, { min = 5, max = 420, long = 1.7, fill = 0.6 } = {}) {
+  const P = 400, [pc, px] = makeCanvas(P, P); px.drawImage(painting, 0, 0, P, P); const d = px.getImageData(0, 0, P, P).data, seen = new Uint8Array(P * P), ok = i => test(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]), spots = [];
+  for (let s = 0; s < P * P; s++) {
+    if (seen[s] || !ok(s)) continue; seen[s] = 1; const q = [s]; let x0 = P, x1 = 0, y0 = P, y1 = 0, r = 0, g = 0, b = 0;
+    for (let k = 0; k < q.length; k++) { const i = q[k], x = i % P, y = (i - x) / P; r += d[i * 4]; g += d[i * 4 + 1]; b += d[i * 4 + 2]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, n = Y * P + X; if (X >= 0 && Y >= 0 && X < P && Y < P && !seen[n] && ok(n)) { seen[n] = 1; q.push(n); } } }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, n = q.length; if (n < min || n > max || Math.max(w, h) / Math.min(w, h) > long || n / (w * h) < fill) continue;
+    spots.push({ x: (x0 + x1 + 1) / 2 / P, y: (y0 + y1 + 1) / 2 / P, r: Math.sqrt(n / Math.PI) / P, c: `rgb(${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)})` });
+  }
+  return spots;
+}
+const roomToWalk = (x, z, r = 0) => Math.hypot(x, z) > 3 + r && Math.hypot(x, z - 3.8) > 2.4 + r;   // keeps the start and the way back free
+const newDecor = (world, W) => { if (W.decor) world.remove(W.decor); W.decor = new THREE.Group(); world.add(W.decor); return W.decor; };   // first the stand-in picture, then the real painting
+
+function buildNeuroWorld() {   // "Neon netwerk": the black web becomes a landscape and every coloured pebble in it a shiny ball
   return buildReliefWorld({
-    id: 'neuro', image: 'neuro-19.webp', water: '#39c6cc',
-    placeholder: ctx => ART.neuro(ctx, 1000, 1000, mulberry32(808), { colors: ['#ffd23c', '#35c2c9', '#ffe48a', '#7fdcdc', '#ffb0c8'], bg: '#ffd95a', lines: 12, blobs: 46, circles: 30, lineW: 1.3 }),
-    relief: (r, g, b, lum) => [clamp((0.42 - lum) / 0.25, 0, 1), b > r + 28 && g > r + 18 && lum > 0.3 ? 1 : 0],
-    welcome: 'Je staat óp het schilderij! De zwarte lijnen zijn heuvels geworden en het turquoise is water. Loop door de kralen en luister…',
+    id: 'neuro', image: 'zwart-02.webp', ring: '#ffffff', wood: '#e0218a', sky: [[0, '#1b2f8f'], [0.25, '#2b7fd0'], [0.41, '#e0409a'], [0.5, '#ff9a5c'], [1, '#ff9a5c']], haze: '#f285a0',
+    placeholder: ctx => ART.neuro(ctx, 1000, 1000, mulberry32(808), { colors: ['#e0218a', '#1f9fd0', '#c8ee6a', '#5b3fa8', '#ff7a1f'], bg: '#1f9fd0', lines: 12, blobs: 46, circles: 30, lineW: 1.8 }),
+    relief: (r, g, b, lum) => [clamp((0.2 - lum) / 0.12, 0, 1), 0],
+    welcome: 'Je staat óp het schilderij! Het zwarte web is een landschap geworden en de steentjes echte bollen. Loop door de zwevende kralen en luister…',
+    decorate: (world, W, painting, size) => {
+      const g = newDecor(world, W), rnd = mulberry32(17), shine = M.std('#ffffff', { roughness: 0.16 }), balls = [];
+      for (const o of paintedSpots(painting, (r, g, b) => Math.max(r, g, b) > 80, { max: 1100, long: 1.9, fill: 0.55 })) {
+        const x = (o.x - 0.5) * size, z = (o.y - 0.5) * size, r = o.r * size; if (roomToWalk(x, z, r)) balls.push({ p: [x, W.heightAt(x, z) + r * 0.3, z], s: r * 0.98, c: o.c });
+      }
+      // strings of pebbles that climb out of the web and get smaller and smaller, just like at the top of the painting
+      const c = ['#e0218a', '#f07cc0', '#1f6fd6', '#35c2c9', '#ff7a1f', '#c8ee6a', '#6a4bc4'];
+      for (let i = 0; i < 20; i++) {
+        const a = i * 2.4, d = 8 + i / 20 * 20, x = clamp(Math.cos(a) * d, -28, 28), z = clamp(Math.sin(a) * d, -28, 28); let y = W.heightAt(x, z) + 3.4 + rnd() * 1.5, s = 0.55 + rnd() * 0.5;
+        for (let k = 0; k < 8; k++) { balls.push({ p: [x + Math.sin(k * 0.8 + i) * 0.5, y, z + Math.cos(k * 0.6 + i) * 0.4], s: [s, s * 1.12, s], c: c[(i + k) % 7] }); y += s * 1.9 + 0.1; s *= 0.8; }
+      }
+      g.add(instanced(new THREE.SphereGeometry(1, 24, 16), shine, balls));
+    },
   });
 }
-// "In het schilderij": the black fields become hills, every white dot in them a shiny ball, the coloured cells soft cushions,
+// "Lichtvoetig": the black fields become hills, every white dot in them a shiny ball, the coloured cells soft cushions,
 // and the threads with black beads rise up into the air.
 function buildLinesWorld() {
   return buildReliefWorld({
-    id: 'lines', image: 'neuro-07.webp', ring: '#ffffff', wood: '#e84a8a', sky: [[0, '#1f9fd0'], [0.28, '#6fd3d6'], [0.42, '#ffe9a0'], [0.5, '#ff9fcb'], [1, '#ff9fcb']], haze: '#ffb3d4',
-    placeholder: ctx => ART.neuro(ctx, 1000, 1000, mulberry32(907), { colors: ['#e84a8a', '#35c2c9', '#ffb03c', '#8e5bd9', '#8bc34a'], bg: '#f7d3e6', lines: 12, blobs: 46, circles: 30, lineW: 1.6 }),
+    id: 'lines', image: 'neuro-13.webp', wood: '#35c2c9', sky: [[0, '#1fa9b8'], [0.28, '#7fdcd2'], [0.42, '#ffeeb0'], [0.5, '#ffc59a'], [1, '#ffc59a']], haze: '#ffdcbc',
+    placeholder: ctx => ART.neuro(ctx, 1000, 1000, mulberry32(907), { colors: ['#e84a8a', '#35c2c9', '#ffb03c', '#8e5bd9', '#8bc34a'], bg: '#f4f3f6', lines: 12, blobs: 46, circles: 30, lineW: 1.6 }),
     relief: (r, g, b, lum) => { const max = Math.max(r, g, b), colour = clamp(((max - Math.min(r, g, b)) / 255 - 0.3) / 0.2, 0, 1); return [Math.max(clamp((0.36 - lum) / 0.2, 0, 1), colour * 0.62), 0]; },
     welcome: 'Je bent in het schilderij! De zwarte velden zijn heuvels geworden en de stippen echte bollen. Loop door de gekleurde kralen en luister.',
     decorate: (world, W, painting, size) => {
-      if (W.decor) world.remove(W.decor); const scene = W.decor = new THREE.Group(); world.add(scene);   // first the stand-in picture, then the real painting
-      // look for the white dots inside the black fields: small white patches, enclosed by black
-      const P = 400, [pc, px] = makeCanvas(P, P); px.drawImage(painting, 0, 0, P, P); const d = px.getImageData(0, 0, P, P).data, seen = new Uint8Array(P * P), white = i => d[i * 4] > 150 && d[i * 4 + 1] > 150 && d[i * 4 + 2] > 150, dots = [];
-      for (let s = 0; s < P * P; s++) {
-        if (seen[s] || !white(s)) continue; seen[s] = 1; const q = [s]; let x0 = P, x1 = 0, y0 = P, y1 = 0;
-        for (let k = 0; k < q.length; k++) { const i = q[k], x = i % P, y = (i - x) / P; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, n = Y * P + X; if (X >= 0 && Y >= 0 && X < P && Y < P && !seen[n] && white(n)) { seen[n] = 1; q.push(n); } } }
-        const w = x1 - x0 + 1, h = y1 - y0 + 1; if (q.length < 5 || q.length > 420 || Math.max(w, h) / Math.min(w, h) > 1.7 || q.length / (w * h) < 0.6) continue;
-        const X = ((x0 + x1 + 1) / 2 / P - 0.5) * size, Z = ((y0 + y1 + 1) / 2 / P - 0.5) * size, r = Math.sqrt(q.length / Math.PI) / P * size; if (Math.hypot(X, Z) < 3 || Math.hypot(X, Z - 3.8) < 2.4) continue;
-        dots.push({ p: [X, W.heightAt(X, Z) + r * 0.45, Z], s: r * 0.96, c: '#ffffff' });
+      const scene = newDecor(world, W), dots = [];
+      for (const o of paintedSpots(painting, (r, g, b) => r > 150 && g > 150 && b > 150)) {   // the white dots inside the black fields
+        const x = (o.x - 0.5) * size, z = (o.y - 0.5) * size, r = o.r * size; if (roomToWalk(x, z)) dots.push({ p: [x, W.heightAt(x, z) + r * 0.45, z], s: r * 0.96, c: '#ffffff' });
       }
       scene.add(instanced(new THREE.SphereGeometry(1, 22, 14), M.std('#ffffff', { roughness: 0.12, emissive: '#ffffff', emissiveIntensity: 0.12 }), dots));
       // the threads: wavy black lines with beads, rising out of the canvas
@@ -3924,37 +4023,48 @@ function buildLinesWorld() {
     },
   });
 }
-function buildGardenWorld() {  // "Kleurentuin": the painted tree in relief, grey until the eight colour drops are found
-  return buildReliefWorld({
-    id: 'garden', image: 'doekje-09.webp', ring: '#ffffff',
-    placeholder: ctx => ART.tulips(ctx, 1000, 1000, mulberry32(201), {}),
-    relief: (r, g, b, lum) => [Math.max(clamp((lum - 0.6) / 0.22, 0, 1) * clamp(1.3 - (Math.max(r, g, b) - Math.min(r, g, b)) / 110, 0, 1), b > g + 12 && b > r + 30 ? 0.8 : 0), 0],
-    welcome: 'Je staat op het schilderij, maar de kleuren zijn weggelopen! Er hangen acht bolletjes. Pak er een en precies die kleur komt terug op het doek.',
+function buildStarWorld() {    // "Zeester": the starfish seen from above, grey until the six colour drops are found
+  const W = buildReliefWorld({
+    id: 'star', image: 'abstract-07.webp', ring: '#ffffff', wood: '#75409a', sky: [[0, '#43308f'], [0.27, '#5a6fd0'], [0.42, '#7fd3e6'], [0.5, '#f4a9cb'], [1, '#f4a9cb']], haze: '#eeb4d6',
+    placeholder: ctx => { ctx.fillStyle = '#5a45a0'; ctx.fillRect(0, 0, 1000, 1000); ctx.fillStyle = '#9fe6ec'; ctx.beginPath(); ctx.arc(500, 500, 340, 0, TAU); ctx.fill(); },
+    relief: (r, g, b) => [r > 170 && r > g + 70 && r > b + 25 ? 0.85 : clamp((g - 150) / 40, 0, 1) * clamp((g + 22 - r) / 60, 0, 1) * clamp((b - r) / 90, 0, 1) * 0.45, r < 150 && g < 125 && b > g + 25 ? 0.9 : 0],
+    welcome: 'Je staat op de zeester, maar de kleuren zijn weggelopen! Er hangen zes bolletjes. Pak er een en precies die kleur komt terug op het doek.',
     quest: {
-      total: 8,
-      // the eight colours of this painting, measured with tools/garden_colours.py
-      colours: [
-        { ball: '#4c9b11', lab: [57.1, -45.0, 55.6], text: 'Grasgroen! Al het gras op het doek kleurt weer groen.' },
-        { ball: '#0f8fb5', lab: [58.3, -26.5, -14.0], text: 'Blauw! Alle blauwe stippen in de boom zijn terug.' },
-        { ball: '#cdbb00', lab: [70.0, -27.6, 65.2], text: 'Geel! De gele gloed naast de boom is terug.' },
-        { ball: '#3fb487', lab: [64.9, -34.0, 12.7], text: 'Zeegroen! Dat hoort achter de takken.' },
-        { ball: '#96c715', lab: [70.8, -38.9, 68.3], text: 'Limoengroen! De frisse rand van het schilderij is terug.' },
-        { ball: '#16a556', lab: [59.8, -44.7, 36.9], text: 'Smaragdgroen! Kijk eens rechts van de stam.' },
-        { ball: '#b5e8d8', lab: [79.7, -19.2, 4.0], text: 'Mintgroen! De lucht en de lichte takken zijn terug.' },
-        { ball: '#34601a', lab: [44.0, -28.0, 32.1], text: 'Donkergroen! De plooien en de schaduwen zijn terug.' },
+      total: 6,
+      colours: [   // the six colours of this painting, measured in the photo
+        { ball: '#da3b74', lab: [53.6, 60.0, 2.6], text: 'Frambozenrood! De stippen en de rand van de zeester zijn terug.' },
+        { ball: '#2fc6da', lab: [76.5, -29.5, -17.5], text: 'Turquoise! De aderen van de zeester stromen weer.' },
+        { ball: '#75409a', lab: [38.2, 35.1, -34.1], text: 'Paars! De diepe zee om de zeester is terug.' },
+        { ball: '#c4e8b0', lab: [88.0, -20.0, 26.0], text: 'Limoengroen! De blaadjes dwarrelen weer in kleur.' },
+        { ball: '#3f6fc4', lab: [47.0, 13.0, -44.0], text: 'Blauw! Kijk eens naar de randen van het water.' },
+        { ball: '#bfeaf0', lab: [87.4, -15.1, -8.3], text: 'IJsblauw! De armen van de zeester lichten weer op.' },
       ],
-      label: n => (n < 8 ? `Kleuren gevonden: ${n} van 8` : 'Alle kleuren gevonden!'),
+      label: n => (n < 6 ? `Kleuren gevonden: ${n} van 6` : 'Alle kleuren gevonden!'),
       done: 'Alle kleuren zijn terug! Zo heeft Angela het geschilderd – en het werk in de galerij is ook weer in kleur.',
-      onDone: () => worlds.gallery.finishWork('in-kleurentuin'),
+      onDone: () => worlds.gallery.finishWork('in-zeester'),
+    },
+    decorate: (world, W, painting, size) => {
+      const g = newDecor(world, W), geo = new THREE.SphereGeometry(1, 28, 18), red = M.std('#da3b74', { roughness: 0.18 }), blue = M.std('#2fc6da', { roughness: 0.18 }), lime = M.std('#dcf0a8', { roughness: 0.6, side: THREE.DoubleSide });
+      const at = o => [(o.x - 0.5) * size, (o.y - 0.5) * size, o.r * size], reds = [], blues = []; W.leaves = [];
+      // the red dots are bubbles: the big ones lie on the ground, the small ones have already floated up
+      for (const o of paintedSpots(painting, (r, g, b) => r > 170 && r > g + 70 && r > b + 25, { max: 6000, long: 1.25, fill: 0.7 })) { const [x, z, r] = at(o), up = clamp((0.45 - o.y) * 26, 0, 9); if (up > 2.2 || roomToWalk(x, z, r)) reds.push({ p: [x, W.heightAt(x, z) + up + r * 0.4, z], s: r * 0.95 }); }
+      for (const o of paintedSpots(painting, (r, g, b) => g > 135 && b > 165 && r < 125, { max: 300, long: 1.5, fill: 0.6 })) { const [x, z, r] = at(o); if (roomToWalk(x, z, r)) blues.push({ p: [x, Math.max(0, W.heightAt(x, z)) + r * 0.5, z], s: r }); }
+      g.add(instanced(geo, red, reds), instanced(geo, blue, blues));
+      // the leaves drift just above the canvas
+      const shape = new THREE.Shape(); shape.moveTo(-1, 0); shape.bezierCurveTo(-0.55, 0.12, -0.35, 0.42, 0.1, 0.36); shape.bezierCurveTo(0.5, 0.3, 0.6, 0.06, 1, 0); shape.bezierCurveTo(0.6, -0.1, 0.35, -0.42, -0.1, -0.36); shape.bezierCurveTo(-0.5, -0.3, -0.6, -0.08, -1, 0); const leaf = new THREE.ShapeGeometry(shape, 10).rotateX(-Math.PI / 2);
+      paintedSpots(painting, (r, g, b) => r > 190 && g > 215 && b < 200, { min: 60, max: 900, long: 4, fill: 0.2 }).slice(0, 26).forEach((o, i) => { const [x, z] = at(o), m = new THREE.Mesh(leaf, lime); m.scale.setScalar(1.1); m.position.set(x, 0, z); g.add(m); W.leaves.push({ m, x, z, y: Math.max(0, W.heightAt(x, z)) + 2.6 + i % 4 * 0.8, ph: i * 1.9 }); });
+      const grey = '#a9a9ad'; W.tint = () => { red.color.set(W.knows(0) ? '#da3b74' : grey); blue.color.set(W.knows(1) ? '#2fc6da' : '#c4c4c8'); lime.color.set(W.knows(3) ? '#dcf0a8' : '#dcdcde'); }; W.tint();
     },
   });
+  const update = W.update; W.update = (dt, t) => { update(dt, t); for (const l of W.leaves || []) { l.m.position.set(l.x + Math.sin(t * 0.35 + l.ph) * 0.9, l.y + Math.sin(t * 0.7 + l.ph) * 0.35, l.z + Math.cos(t * 0.3 + l.ph) * 0.9); l.m.rotation.set(0.9 + Math.sin(t * 0.6 + l.ph) * 0.4, t * 0.12 + l.ph, Math.cos(t * 0.5 + l.ph) * 0.5); } };
+  return W;
 }
-function buildBeachWorld() {   // "Zonsondergang": the painted sky and mountains all around, coloured stones on the dark earth
+function buildBeachWorld() {   // "Steentjes bij zonsondergang": the painted sky all around, and seven of Angela's own stones on the blue beach
   return buildPanoramaWorld({
-    id: 'beach', image: 'zwart-04.webp', split: 0.62, groundFrom: 0.68, kind: 'stones', total: 7,
+    id: 'beach', image: 'abstract-28.webp', split: 0.82, groundFrom: 0.86, kind: 'stones', total: 7, own: [18, 9, 0, 14, 7, 15, 17], name: 'Bij zonsondergang',
     placeholder: ctx => ART.beach(ctx, 1000, 1000, mulberry32(212), {}),
     label: n => (n < 7 ? `Stenen gevonden: ${n} van 7` : 'Alle zeven stenen gevonden!'),
-    welcome: 'Je staat midden in de zonsondergang. Op de donkere aarde liggen zeven gekleurde stenen, net als op het schilderij. Vind je ze allemaal?',
+    welcome: 'Je staat midden in de zonsondergang. Op het blauwe strand liggen zeven stenen van Angela. Vind je ze allemaal?',
     first: 'De eerste! Zie je de andere glinsteren?', done: 'Alle zeven gevonden! Net als de Art Stones: gevonden om weer door te geven.',
   });
 }
@@ -4427,11 +4537,11 @@ function switchWorld(W) {
   renderHint(); W.onEnter?.();
 }
 // The other worlds are only built when someone steps into them, so the gallery itself starts quickly.
-const WORLD_MAKERS = { neuro: buildNeuroWorld, lines: buildLinesWorld, garden: buildGardenWorld, beach: buildBeachWorld, sea: buildSeaWorld, buiten: buildOutsideWorld, markt: buildMarketWorld };
+const WORLD_MAKERS = { neuro: buildNeuroWorld, lines: buildLinesWorld, star: buildStarWorld, beach: buildBeachWorld, sea: buildSeaWorld, buiten: buildOutsideWorld, markt: buildMarketWorld };
 function getWorld(id) {
   if (!worlds[id] && WORLD_MAKERS[id]) {
     worlds[id] = WORLD_MAKERS[id](); worlds[id].setNight?.(night.on);
-    if (id === 'garden' && store.get('done', []).includes('in-kleurentuin')) worlds.garden.complete?.();
+    if (id === 'star' && store.get('done', []).includes('in-zeester')) worlds.star.complete?.();
   }
   return worlds[id];
 }
@@ -4953,7 +5063,7 @@ function updateArea() {
     const room = roomAt(player.pos.x, player.pos.z); name = zone ? zone.name : room ? room.name : lastArea; if (room && !room.outside) dot = room.wall; else if (room) dot = '';
   } else {   // inside a painting, or upstairs in the workshop attic
     dot = '';
-    name = world.label || (world.id === 'lines' ? 'In het schilderij' : `In het schilderij “${activeWork ? activeWork.title : ''}”`);
+    name = world.label || `In het schilderij “${activeWork ? activeWork.title : ''}”`;
     sub = scheme === 'touch' ? '' : world.back || 'H = terug naar de galerij';
   }
   if (dot !== lastDot) { lastDot = dot; if (dot) $('#areaDot').style.background = dot; else $('#areaDot').removeAttribute('style'); }   // the colour of the walls around you
