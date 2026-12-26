@@ -32,15 +32,15 @@
 
   .card.business { display: grid; grid-template-columns: auto minmax(300px, 1fr); gap: 28px; align-items: center; max-width: 900px; width: calc(100% - 32px); }
   .business .show img, .business .show canvas { display: block; margin: 0 auto; max-width: 100%; height: min(72vh, 600px); width: auto; border-radius: 8px; box-shadow: 0 6px 22px rgba(58,33,64,.3); }
-  #cardPick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0 0 14px; }
+  #cardPick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin: 0 0 14px; }
   #cardPick button { padding: 0; aspect-ratio: 1200 / 1790; min-width: 0; border-radius: 5px; border: 0; background-color: #fff; background-size: cover; box-shadow: 0 2px 6px rgba(58,33,64,.3); cursor: pointer; }
-  #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of four */
+  #cardPick button:first-child { grid-row: span 2; align-self: center; }   /* her own card beside two rows of six */
   #cardPick.mine button:first-child { grid-row: 1; } #cardPick button.mine { grid-area: 2 / 1; }   /* the visitor's own neuro-art comes below it */
-  #cardLook { display: flex; gap: 8px; justify-content: center; margin: 0 0 12px; } #cardLook button { padding: 8px 16px; font-size: 15px; } #cardLook button.on { background: var(--pink); color: #fff; }
+  #cardLook { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0 0 12px; } #cardLook button { padding: 8px 16px; font-size: 15px; } #cardLook button.on { background: var(--pink); color: #fff; }
   #cardPick button.on { outline: 3px solid var(--pink); outline-offset: 2px; }
-  #cardText { width: 100%; margin: 0 0 14px; padding: 11px 16px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--pink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
+  #cardText { display: block; box-sizing: border-box; resize: none; line-height: 1.35; width: 100%; margin: 0 0 14px; padding: 11px 16px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 2px solid var(--pink); border-radius: 14px; -webkit-user-select: text; user-select: text; }
   @media (max-width: 700px) {
-    .card.business { display: block; padding: 16px; } .business .show img, .business .show canvas { height: 40vh; margin-bottom: 12px; } .business h2 { font-size: 22px; margin: 0 0 4px; } #cardHow { font-size: 15px; margin: 0 0 10px; }
+    .card.business { display: block; padding: 16px; } .business .show img, .business .show canvas { height: 33vh; margin-bottom: 10px; } .business h2 { font-size: 22px; margin: 0 0 4px; } #cardHow { font-size: 15px; margin: 0 0 10px; }
     #cardPick { display: flex; overflow-x: auto; padding: 5px; } #cardPick button { flex: 0 0 48px; } #cardPick button:first-child { order: -2; } #cardPick button.mine { order: -1; }
   }
   .card-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 0; }
@@ -327,7 +327,7 @@
   </div>
 </div>
 
-<!-- ============ Shared overlay for the painting games (lines, eraser, puzzle) ============ -->
+<!-- ============ Shared overlay for the painting games ============ -->
 <div id="game" class="overlay hidden">
   <div class="card painter-card">
     <h2 id="gameTitle"></h2>
@@ -347,8 +347,8 @@
     <h2>Neem een kaartje mee</h2>
     <p id="cardHow"></p>
     <div id="cardPick"></div>
-    <div id="cardLook" class="hidden"><button data-look="gewoon">Gewone kaart</button> <button data-look="feest">Feestdagenkaart</button></div>
-    <input id="cardText" class="hidden" maxlength="90" autocomplete="off" placeholder="Schrijf hier je groet" aria-label="Je groet op de kaart">
+    <div id="cardLook" class="hidden"><button data-look="gewoon">Gewone kaart</button> <button data-look="jarig">Verjaardagskaart</button> <button data-look="feest">Feestdagenkaart</button></div>
+    <textarea id="cardText" class="hidden" rows="4" maxlength="220" autocomplete="off" placeholder="Schrijf hier je groet" aria-label="Je groet op de kaart"></textarea>
     <p class="card-buttons"><a id="cardSave" class="btn primary" download="Visitekaartje Angela Delsasso.jpg">Bewaar het kaartje</a> <button id="cardSend" class="hidden">Versturen</button> <button id="cardDone">Verder kijken</button></p>
     </div>
   </div>
@@ -406,7 +406,7 @@
      6. Engine                    – renderer, player, input, collisions
      7. Gallery world             – rooms, paintings, decoration
      8. Portal worlds             – the worlds inside the paintings, the workshop attic, outside in Wijk aan Zee
-     9. Mini-games                – dot painting (9), lines / eraser / sliding puzzle (9b)
+     9. Mini-games                – dot painting (9), lines (9b)
     10. UI                        – info panel, prompt, minimap, menus
     11. Main loop
 
@@ -447,19 +447,20 @@ const CONFIG = {
 
 const BRIGHTS = ['#FF6B5E', '#FFC93C', '#1FB5AC', '#E84A8A', '#FF8F3F', '#8E5BD9', '#8BC34A', '#4AA8E0'];
 const INK = '#3a2140';
-const PINK = '#F6ADCD';   // the wall colour Angela chose: pink, magenta 40% (it was 20%, #FAD2E4, until December 2026); the hall and the outside keep it
+const PINK = '#F6ADCD';   // the wall colour Angela chose: pink, magenta 40% (it was 20%, #FAD2E4, until December 2026); the outside keeps it
 // Since 22 December 2026 every room has its own bright wall colour, and the maps use the very same colour, so you always see where you are.
 
 // map = colour on the minimap, sign = edge of the sign above the door, h = height of the room.
+const WALL = { hal: '#FFD84F', kinder: '#E66FA6', potlood: '#8CC532', portret: '#FFB257', abstract: '#5FD3C6', neuro: '#B69AFF' };   // the postcards use the same colours
 const ROOMS = [
-  { id: 'entree',   name: 'Hal',                         short: 'Hal',             x0: -6,  x1: 6,  z0: 0,   z1: 10,  h: 6.2, wall: PINK, map: PINK, sign: '#1FB5AC' },
-  { id: 'kinder',   name: 'Kindertekeningen',            short: 'Kinder\u00ADtekeningen', x0: -16.5, x1: -6, z0: 0, z1: 10, h: 5.3, wall: '#FFD84F', map: '#FFD84F', sign: '#FF8F3F' },
-  { id: 'potlood',  name: 'Potloodtekeningen',           short: 'Potlood',         x0: -16, x1: -6, z0: -10, z1: 0,   h: 4.6, wall: '#A9DC6E', map: '#A9DC6E', sign: '#8BC34A' },
-  { id: 'portret',  name: 'Model- en portrettekeningen', short: 'Model en portret', x0: -22, x1: -6, z0: -22, z1: -10, h: 5.7, wall: '#FF9B7E', map: '#FF9B7E', sign: '#FF6B5E' },
-  { id: 'abstract', name: 'Abstract',                    short: 'Abstract',        x0: -6,  x1: 6,  z0: -35, z1: -10, h: 5.8, wall: '#5FD3C6', map: '#5FD3C6', sign: '#4AA8E0' },
-  { id: 'neuro',    name: 'Neuro-art',                   short: 'Neuro-art',       x0: 6,   x1: 20, z0: -22, z1: -10, h: 5.5, wall: '#B69AFF', map: '#B69AFF', sign: '#8E5BD9' },
-  { id: 'bellen',   name: 'Fietsbellen',                 short: 'Fietsbellen',     x0: 6,   x1: 20, z0: -10, z1: 0,   h: 4.6, wall: '#FFB257', map: '#FFB257', sign: '#E84A8A' },
-  { id: 'doen',     name: 'Interactieve ruimte',         short: 'Interactief',     x0: 6,   x1: 22, z0: 0,   z1: 10,  h: 4.8, wall: '#7CC7F5', map: '#7CC7F5', sign: '#E84A8A' },
+  { id: 'entree',   name: 'Hal',                         short: 'Hal',             x0: -6,  x1: 6,  z0: 0,   z1: 10,  h: 6.2, wall: WALL.hal, map: WALL.hal, sign: '#1FB5AC' },
+  { id: 'kinder',   name: 'Kindertekeningen',            short: 'Kinder\u00ADtekeningen', x0: -16.5, x1: -6, z0: 0, z1: 10, h: 5.3, wall: WALL.kinder, map: WALL.kinder, sign: '#FF8F3F' },
+  { id: 'potlood',  name: 'Potloodtekeningen',           short: 'Potlood',         x0: -16, x1: -6, z0: -10, z1: 0,   h: 4.6, wall: WALL.potlood, map: WALL.potlood, sign: '#8BC34A' },
+  { id: 'portret',  name: 'Model- en portrettekeningen', short: 'Model en portret', x0: -22, x1: -6, z0: -22, z1: -10, h: 5.7, wall: WALL.portret, map: WALL.portret, sign: '#FF6B5E' },
+  { id: 'abstract', name: 'Abstract',                    short: 'Abstract',        x0: -6,  x1: 6,  z0: -35, z1: -10, h: 5.8, wall: WALL.abstract, map: WALL.abstract, sign: '#4AA8E0' },
+  { id: 'neuro',    name: 'Neuro-art',                   short: 'Neuro-art',       x0: 6,   x1: 20, z0: -22, z1: -10, h: 5.5, wall: WALL.neuro, map: WALL.neuro, sign: '#8E5BD9' },
+  { id: 'bellen',   name: 'Fietsbellen',                 short: 'Fietsbellen',     x0: 6,   x1: 20, z0: -10, z1: 0,   h: 4.6, wall: WALL.portret, map: WALL.portret, sign: '#E84A8A' },
+  { id: 'doen',     name: 'Interactieve ruimte',         short: 'Interactief',     x0: 6,   x1: 22, z0: 0,   z1: 10,  h: 4.8, wall: WALL.abstract, map: WALL.abstract, sign: '#E84A8A' },
   { id: 'tuin',     name: 'Binnenruimte',                short: '',                x0: -6,  x1: 6,  z0: -10, z1: 0,   h: 6.2, wall: '#fff6f0', map: '#BFE9F7', outside: true },
 ];
 const ZONES = [];   // a named corner inside a room could go here: { id, name, short, x0, x1, z0, z1, map }
@@ -510,7 +511,7 @@ const roomAt = (x, z) => ROOMS.find(r => x >= r.x0 && x <= r.x1 && z >= r.z0 && 
      at     position along the wall, in metres from the centre of the room        y  height of its middle
      size   [width, height] in metres
      portal 'neuro' | 'garden' | 'beach' | 'sea' | 'lines'   -> the visitor can step into the painting
-     game   'lines' | 'eraser' | 'puzzle' | 'stonepaint'     -> the painting becomes a little game
+     game   'lines' | 'bellpaint' | 'stonepaint'     -> the painting becomes a little game
      board  an info board drawn by BOARD in section 4
 
    NOTE: most titles and stories were written for this gallery; only the dates of the children's drawings come from
@@ -520,32 +521,32 @@ const IMG = 'afbeeldingen/';
 const SHEETS = window.GALLERY_SHEETS || { files: {}, works: {} };
 
 const TEXTS = {
-  /* ---------------- Kindertekeningen ---------------- */
-  'kind-001': ['Huis met geel dak', 'Een blauw huis met een geel dak en een rij bloemen in het gras. Getekend in oktober 1964.'],
-  'kind-002': ['Op stap', 'Lange benen, zwaaiende armen en overal roze. Getekend in november 1964.'],
-  'kind-003': ['Paddenstoel', 'Een reuzenpaddenstoel vol paarse stippen. Getekend in november 1964.'],
-  'kind-004': ['Onder de zon', 'Bomen, wolken en een zon met lange stralen. Geschilderd in november 1964.'],
-  'kind-005': ['Roze bloem', 'Eén grote bloem met een blauw hart, in zachte waterverf. Geschilderd in december 1964.'],
-  'kind-006': ['Heks met bezem', 'Een heks zwaait haar bezem door een feestelijk bos. Het jaartal is niet bekend.'],
-  'kind-007': ['Eerste modeltekening', 'De allereerste modeltekening, uit 1964: een lieveheersbeestje met lange gele benen.'],
-  'kind-008': ['Buiten spelen', 'Een meisje in het gras, met een grote gele zon boven haar hoofd. Getekend in januari 1965.'],
-  'kind-009': ['Papegaai op bezoek', 'Een bonte papegaai zit op een tak boven een groot grijs dier. Getekend in september 1965.'],
-  'kind-010': ['In de dierentuin', 'Een olifant, een papegaai, een poes en een giraffe. De namen staan erbij. Getekend op 5 oktober 1965.'],
-  'kind-011': ['Vogel met gestreepte staart', 'Een vogel met gekleurde veren en een lange gestreepte staart. Getekend in oktober 1965.'],
-  'kind-012': ['Beestjes', 'Een kuiken, een konijn, een muis en een egel smullen samen. Het jaartal is niet bekend.'],
-  'kind-013': ['Bij oma wordt de douche gemaakt', 'Een verhaal uit de herfstvakantie, zo staat het er zelf bij geschreven. Getekend op 4 november 1965.'],
-  'kind-014': ['De koe en de zon', 'Een lachende zon kijkt toe hoe er op het land gewerkt wordt. Getekend in december 1965.'],
-  'kind-015': ['Handstand in het gras', 'Spelen met de bal, en eentje staat er op haar handen. Getekend in 1966.'],
-  'kind-016': ['De bakkers', 'Vijf bakkers met hoge mutsen zijn druk aan het werk. Het jaartal is niet bekend.'],
-  'kind-017': ['Eerste zelfportret', 'Het eerste zelfportret, uit 1966: een gele trui, een flinke bos haar en twee handen die vrolijk zwaaien.'],
-  'kind-018': ['Wim', 'Een jongen met een groene pet. De naam staat erbij. Getekend in 1966.'],
-  'kind-019': ['Landschap met zon', 'Vogels, water en een zon achter de wolken. Getekend in november 1966.'],
-  'kind-020': ['Kabouter op zijn huis', 'Een kabouter staat boven op zijn paddenstoelenhuis. Getekend in januari 1967.'],
-  'kind-021': ['Oma en de kabouter', 'Een dame met krullen, en naast haar staat een kabouter. Uit 1967.'],
-  'kind-022': ['Piet met pepernoten', 'Piet strooit pepernoten in het rond. Getekend op 18 november 1967.'],
-  'kind-023': ['Pannenkoeken', 'Stapels pannenkoeken, en de poes en de hond willen ook wel. Het jaartal is niet bekend.'],
-  'kind-024': ['De schilder', 'Een schilder voor een achtergrond van duizend kleuren. Het jaartal is niet bekend.'],
-  'kind-025': ['Zonnebloem', 'Een stralende zonnebloem op fel roze. Het jaartal is niet bekend.'],
+  /* ---------------- Kindertekeningen: Angela's own captions, 'title - date' (the date gets a line of its own under the drawing) ---------------- */
+  'kind-001': ['Huis met geel dak - 29 oktober 1964', 'Een blauw huis met een geel dak en een rij bloemen in het gras.'],
+  'kind-002': ['Op stap - november 1964', 'Lange benen, zwaaiende armen en overal roze.'],
+  'kind-003': ['Paddenstoel - november 1964', 'Een reuzenpaddenstoel vol paarse stippen.'],
+  'kind-004': ['Onder de zon - november 1964', 'Bomen, wolken en een zon met lange stralen.'],
+  'kind-005': ['Roze bloem - december 1964', 'Eén grote bloem met een blauw hart, in zachte waterverf.'],
+  'kind-006': ['Heks met bezem - jaartal onbekend', 'Een heks zwaait haar bezem door een feestelijk bos.'],
+  'kind-007': ['Eerste modeltekening - 1964', 'Een meisje met een cadeautje in haar handen. Deze tekening heeft destijds in de Okki gestaan.'],
+  'kind-008': ['Buiten spelen - januari 1965', 'Een meisje in het gras, met een grote gele zon boven haar hoofd.'],
+  'kind-009': ['Papegaai - 29 september 1965', 'Een bonte papegaai zit op een tak boven een groot grijs dier.'],
+  'kind-010': ['Dierentuin (Artis) - 5 oktober 1965', 'Een olifant, een papegaai, een poes en een giraffe. De namen staan erbij.'],
+  'kind-011': ['Fazant - oktober 1965', 'Een vogel met gekleurde veren en een lange gestreepte staart.'],
+  'kind-012': ['Beestjes - jaartal onbekend', 'Een kuiken, een konijn, een muis en een egel smullen samen.'],
+  'kind-013': ['De badkamer van Oma - 4 november 1965', 'In de herfstvakantie. Bij oma wordt de douche gemaakt.'],
+  'kind-014': ['Heks - 31 december 1965', 'Een lachende zon kijkt toe.'],
+  'kind-015': ['Handstand in ’t gras - 1966', 'Spelen met de bal, en eentje staat er op haar handen.'],
+  'kind-016': ['Bakker Pendemik - jaartal onbekend', 'Vijf bakkers met hoge mutsen zijn druk aan het werk.'],
+  'kind-017': ['Eerste zelfportret - 1966', 'Getekend op school.'],
+  'kind-018': ['Wim - 1966', 'Dit is Wim van het leesplankje. Eerste dag op de lagere school. Opdracht om iets van het leesplankje na te tekenen.'],
+  'kind-019': ['Landschap met zon - november 1966', 'Vogels, water en een zon achter de wolken.'],
+  'kind-020': ['Kabouter met paddenstoel - januari 1967', 'Een kabouter staat boven op zijn paddenstoelenhuis.'],
+  'kind-021': ['Oma - 1967', 'Getekend op school, met plakplaatje van de juf.'],
+  'kind-022': ['Zwarte Piet - 18 november 1967', 'Piet strooit pepernoten in het rond.'],
+  'kind-023': ['Pannenkoeken - jaartal onbekend', 'Stapels pannenkoeken, en de poes en de hond willen ook wel.'],
+  'kind-024': ['Jongen met stok - jaartal onbekend', 'Een jongen voor een achtergrond van duizend kleuren.'],
+  'kind-025': ['Zonnebloem - jaartal onbekend', 'Een stralende zonnebloem op fel roze.'],
 
   /* ---------------- Potloodtekeningen (kleurpotlood) ---------------- */
   'potlood-01': ['Fantasiedieren', 'Draken, hagedissen en beestjes zonder naam, strak ingekleurd met kleurpotlood. In deze zaal is de fantasie de baas.'],
@@ -771,8 +772,9 @@ const HANGINGS = [
 
   /* Model- en portrettekeningen: one wall for each of her four sheets */
   { room: 'portret', wall: 'N', from: -21.3, to: -6.7, heading: 'Model- en portrettekeningen', gap: 0.22, rows: [
-    { h: 1.9, items: ['eerste-model', ['zelfportret-1966', 'zelfportret-1976'], '|', ['kleur-liggend-model-01', 'kleur-liggend-model-02'], ['kleur-liggend-model-03', 'kleur-liggend-model-04'], '|', 'kleur-liggend-model-groot-00', 'kleur-liggend-model-groot', 'kleur-portret-00', 'kleur-portret-01'] },
-    { h: 1.7, items: ['kleur-model-in-aquarel-01', 'kleur-model-in-aquarel-02', '|', 'kleur-model-in-aquarel-03', 'kleur-model-in-aquarel-04', '|', 'kleur-5-minuten-in-aquarel'] }] },
+    { h: 2.4, items: ['eerste-model', ['zelfportret-1966', 'zelfportret-1976'], '|', ['kleur-liggend-model-01', 'kleur-liggend-model-02'], ['kleur-liggend-model-03', 'kleur-liggend-model-04'], '|', 'kleur-liggend-model-groot-00', 'kleur-liggend-model-groot', 'kleur-portret-00', 'kleur-portret-01'] }] },
+  { room: 'portret', wall: 'S', from: -9.4, to: -6.5, gap: 0.22, rows: [   // the five watercolours, to the right of the door you come in by
+    { h: 1.35, items: ['kleur-model-in-aquarel-01', 'kleur-5-minuten-in-aquarel'] }, { h: 1.45, items: ['kleur-model-in-aquarel-02', 'kleur-model-in-aquarel-03', 'kleur-model-in-aquarel-04'] }] },
   { room: 'portret', wall: 'W', from: -21.3, to: -10.7, gap: 0.22, rows: [
     { h: 0.82, items: ['naakt-12', ['naakt-16', 'naakt-15'], 'naakt-05', 'naakt-01', 'naakt-06', 'naakt-07', 'naakt-13', 'naakt-02'] },
     { h: 0.82, items: ['naakt-11', 'naakt-08', ['naakt-04', 'naakt-03'], 'naakt-17', 'naakt-09', 'naakt-10', 'naakt-14'] },
@@ -807,12 +809,14 @@ const HANGINGS = [
   { room: 'neuro', wall: 'S', dots: true, from: 11.4, to: 16.4, low: 3.55, high: 5.1, items: S('rond', [16, 17, 18, 19, 20]), sizes: [1.2, 1.05, 0.9, 0.72, 0.55] },
 ];
 
+const ABOUT = [   // Angela's welcome on the board in the hall: three paragraphs
+  ['Welkom, en leuk dat je een kijkje komt nemen in mijn wereld.', 'Hier vind je een overzicht van mijn werk. Van kindertekeningen tot neuro-art.', 'Laat je verrassen en stap ook eens in een schilderij of stuur een kaartje.', 'Verzamel art-stones of neem een kijkje in de binnenruimte. Er valt van alles te beleven.'],
+  ['Ik probeer met mijn werk de wereld een stukje mooier en kleurrijker te maken.'], ['Kijk rond en geniet!'],
+];
 const ART_STONES = { category: 'Art Stones Beverwijk', credit: '' };
 const WORKS_FIXED = [
-  { id: 'about', room: 'entree', wall: 'W', at: 3.3, size: [1.9, 1.35], y: 1.8, board: 'about', category: 'Over de kunstenaar',
-    title: 'Over Angela', label: 'Lees “Over Angela”',
-    desc: 'Angela Delsasso maakt kunst waar je blij van wordt: vrolijk en kleurrijk. Ze tekent naar model, schildert neuro-art en abstract, geeft oude spullen een tweede leven en beschildert fietsbellen en stenen.',
-    extra: 'Meer zien? Neem aan het einde een visitekaartje mee.' },
+  { id: 'about', room: 'entree', wall: 'W', at: 3.25, size: [2.3, 2.1], y: 1.8, board: 'about', category: 'Over de kunstenaar',
+    title: 'De kleurrijke wereld van Angela', label: 'Lees “De kleurrijke wereld van Angela”', desc: ABOUT.flat().join(' ') },
   { id: 'tijdlijn', room: 'kinder', wall: 'S', at: 3.65, size: [1.75, 1.75], y: 1.8, board: 'tijdlijn', category: 'Van 1964 tot nu',
     title: 'Van 1964 tot nu', desc: 'Loop met de klok mee langs haar kindertekeningen en volg daarna de stippen op de vloer.' },
   { id: 'plan', room: 'entree', wall: 'E', at: 3.3, size: [1.9, 1.5], y: 1.85, board: 'plan', category: 'Plattegrond',
@@ -832,12 +836,10 @@ const WORKS_FIXED = [
     { id: 'in-lijnen', room: 'doen', wall: 'S', at: -2.45, size: [1.2, 1.2], image: IMG + 'neuro-19.webp', portal: 'neuro', category: 'Stap erin', title: 'Stap in de lijnen', desc: 'Zonnig geel en turquoise. Stap erin: de zwarte lijnen worden heuvels en het turquoise wordt water.' },
     { id: 'in-zonsondergang', room: 'doen', wall: 'S', at: -4.15, size: [1.2, 1.2], image: IMG + 'zwart-04.webp', portal: 'beach', category: 'Stap erin', title: 'Zonsondergang', desc: 'Stap erin en zoek de gekleurde stenen onder die avondlucht.' },
   ] : []),
-  { id: 'spel-puzzel', room: 'doen', wall: 'E', at: -2.9, size: [1.45, 1.45], image: IMG + 'abstract-02.webp', game: 'puzzle', category: 'Doe mee', title: 'Krioelende kleuren',
-    desc: 'Vissen, slangen, krullen en stippen: alles beweegt door elkaar. Maar wacht eens… de stukjes liggen door de war! Schuif jij ze weer op hun plek?', doneDesc: 'Dankzij jou zit elk stukje weer op zijn plek! Nog een keer puzzelen mag altijd.' },
-  { id: 'mijn-neuroart', room: 'doen', wall: 'E', at: 0, size: [1.45, 1.45], game: 'lines', blank: ['Dit lijstje is', 'nog leeg…', 'voor jou!'], category: 'Doe mee', title: 'Jouw eigen neuro-art', label: 'Bekijk het lege lijstje',
+  { id: 'mijn-neuroart', room: 'doen', wall: 'E', at: -2, size: [1.45, 1.45], game: 'lines', blank: ['Dit lijstje is', 'nog leeg…', 'voor jou!'], category: 'Doe mee', title: 'Jouw eigen neuro-art', label: 'Bekijk het lege lijstje',
     desc: 'Dit lijstje is speciaal voor jou vrijgehouden. Trek slingerende lijnen, maak de kruisingen rond en laat de kleuren van vakje naar vakje lopen. Jouw werk komt hier in de galerij te hangen.' },
-  { id: 'spel-gum', room: 'doen', wall: 'E', at: 2.9, size: [1.45, 1.45], image: IMG + 'potlood-06.jpg', game: 'eraser', category: 'Doe mee', title: 'Drie op een rij',
-    desc: 'Drie langnekken kijken nieuwsgierig om zich heen. Alleen… iemand heeft er met grijs potlood overheen gekrast! Pak de gum en maak de tekening weer schoon.', doneDesc: 'Jij hebt de drie langnekken netjes schoongegumd!' },
+  { id: 'mijn-fietsbel', room: 'doen', wall: 'E', at: 1.6, size: [1.45, 1.45], game: 'bellpaint', blank: ['Ontwerp hier', 'je eigen', 'fietsbel!'], category: 'Doe mee', title: 'Jouw eigen fietsbel', label: 'Bekijk het lege lijstje',
+    desc: 'Hier mag jij aan de slag! Kies een bel, giet er een spetterster op, zet stippen in ringen of losse druppels en trek verflijnen – net als bij de echte bellen. Jouw ontwerp komt daarna als echte bel hiernaast te liggen.' },
   { id: 'mijn-steen', room: 'doen', wall: 'N', at: -4.2, size: [1.5, 1.5], game: 'stonepaint', blank: ['Schilder hier', 'je eigen', 'steen!'], category: 'Doe mee', title: 'Schilder een steen', label: 'Bekijk het lege lijstje',
     desc: 'Zo begint elke Art Stone: met een kale steen en een beetje verf. Kies een steen, zet er stippen en lijnen op en schrijf er een wens bij voor wie hem vindt. Jouw steen komt daarna op het kussentje te liggen, en je mag hem buiten neerleggen.' },
   { id: 'artstones-1', room: 'doen', wall: 'N', at: -6.5, size: [1.2, 1.2], image: IMG + 'artstones-1.jpg', title: 'Art Stones Beverwijk', category: 'Kunstproject voor iedereen', label: 'Lees over Art Stones Beverwijk',
@@ -1459,12 +1461,10 @@ const BOARD = {
   about(ctx, w, h) {
     ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, w, h);
     BRIGHTS.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(i * w / 8, 0, w / 8 + 1, 22); });
-    ctx.textAlign = 'center'; ctx.font = '700 120px Caveat, cursive'; ctx.fillStyle = '#ff6b5e'; ctx.fillText('Over Angela', w / 2, 150);
-    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '400 38px Fredoka, sans-serif';
-    let y = wrapText(ctx, 'Angela Delsasso maakt kunst waar je blij van wordt: tekeningen, schilderijen, neuro-art, beschilderde lampen en vrolijk gestipte fietsbellen en stenen.', 70, 240, w - 140, 54);
-    y = wrapText(ctx, 'In haar workshops ontdek je zelf hoe fijn creatief bezig zijn is.', 70, y + 22, w - 140, 54);
-    ctx.textAlign = 'center'; ctx.font = '700 76px Caveat, cursive'; rainbowText(ctx, 'Vrolijk en kleurrijk', w / 2, h - 110, ['#ff6b5e', '#ff8f3f', '#1fb5ac', '#e84a8a', '#8e5bd9']);
-    ctx.textAlign = 'center'; ctx.fillStyle = '#1fb5ac'; ctx.font = '600 34px Fredoka, sans-serif'; ctx.fillText('Beverwijk · Wijk aan Zee · angeladelsasso.nl', w / 2, h - 46);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#cf1a80'; fitFont(ctx, 'De kleurrijke wereld van Angela', w - 110, 104, '700 $px Caveat, cursive'); ctx.fillText('De kleurrijke wereld van Angela', w / 2, 128);
+    ctx.textAlign = 'left'; ctx.fillStyle = INK; ctx.font = '400 39px Fredoka, sans-serif'; let y = 215;
+    for (const line of ABOUT[0]) y = wrapText(ctx, line, 70, y, w - 140, 50) + 6; for (const line of ABOUT[1]) y = wrapText(ctx, line, 70, y + 20, w - 140, 50);
+    ctx.textAlign = 'center'; ctx.font = '700 84px Caveat, cursive'; rainbowText(ctx, ABOUT[2][0], w / 2, h - 46, ['#ff6b5e', '#ff8f3f', '#1fb5ac', '#e84a8a', '#8e5bd9']);
   },
   tijdlijn(ctx, w, h) {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#151515'; ctx.font = '700 92px Arial, Helvetica, sans-serif'; ctx.fillText('Van 1964 tot nu', w / 2, 150);
@@ -2501,40 +2501,6 @@ class Batch {
 }
 
 /* ---- "Live" works: pictures that change while the visitor plays (games, portals, boards) ---- */
-function drawGraphite(ctx, w, h, seed = 5) {   // a sheet scribbled over with grey pencil
-  const rnd = mulberry32(seed);
-  ctx.fillStyle = 'rgba(152,152,158,0.95)'; ctx.fillRect(0, 0, w, h);
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 280; i++) {
-    const v = 70 + rnd() * 70, x = rnd() * w, y = rnd() * h, a = -0.9 + rnd() * 0.5, len = w * (0.1 + rnd() * 0.35);
-    ctx.strokeStyle = `rgba(${v},${v},${v + 8},${0.25 + rnd() * 0.4})`; ctx.lineWidth = 3 + rnd() * 9;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
-  }
-}
-// tiles[position] = which piece lies there; the last piece (n*n - 1) is the empty square.
-function shuffleTiles(n, moves = 80, rnd = Math.random) {
-  const tiles = [...Array(n * n).keys()]; let blank = n * n - 1, last = -1;
-  for (let i = 0; i < moves; i++) {
-    const r = Math.floor(blank / n), c = blank % n, opts = [];
-    if (r > 0) opts.push(blank - n); if (r < n - 1) opts.push(blank + n); if (c > 0) opts.push(blank - 1); if (c < n - 1) opts.push(blank + 1);
-    const choice = opts.filter(o => o !== last), to = choice[Math.floor(rnd() * choice.length)];
-    [tiles[blank], tiles[to]] = [tiles[to], tiles[blank]]; last = blank; blank = to;
-  }
-  return tiles;
-}
-function drawPuzzle(ctx, src, tiles, w, h, numbers = false) {
-  const n = Math.round(Math.sqrt(tiles.length)), sw = src.width / n, sh = src.height / n, dw = w / n, dh = h / n;
-  ctx.fillStyle = '#3a2140'; ctx.fillRect(0, 0, w, h);
-  tiles.forEach((t, p) => {
-    if (t === n * n - 1) return;
-    const x = (p % n) * dw, y = Math.floor(p / n) * dh;
-    ctx.drawImage(src, (t % n) * sw, Math.floor(t / n) * sh, sw, sh, x + 2, y + 2, dw - 4, dh - 4);
-    if (numbers) {
-      ctx.fillStyle = 'rgba(58,33,64,0.8)'; ctx.beginPath(); ctx.arc(x + 26, y + 26, 18, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '600 22px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t + 1, x + 26, y + 27);
-    }
-  });
-}
 function drawLiveWork(work) {
   const cv = work.canvas, ctx = cv.getContext('2d'), w = cv.width, h = cv.height;
   if (work.board) return BOARD[work.board](ctx, w, h, work);
@@ -2556,8 +2522,6 @@ function drawLiveWork(work) {
   ctx.drawImage(src, 0, 0, w, h);
   if (work.done) return;
   if (work.grey) ctx.drawImage(greyCopy(src), 0, 0, w, h);
-  else if (work.game === 'eraser') { if (work.cover) ctx.drawImage(work.cover, 0, 0, w, h); else drawGraphite(ctx, w, h); }
-  else if (work.game === 'puzzle') drawPuzzle(ctx, src, work.tiles, w, h);
 }
 
 
@@ -3089,7 +3053,7 @@ function buildGallery() {
   const fine = { value: HEADSET ? -0.6 : -0.35 }, sharpen = m => { m.onBeforeCompile = s => { s.uniforms.fine = fine; s.fragmentShader = 'uniform float fine;\n' + s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, fine )')); }; m.customProgramCacheKey = () => 'fine'; return m; };
   const picture = (map, night = true) => { const m = sharpen(M.basic('#ffffff', { map, toneMapped: false })); m.color.setScalar(DAY); if (night) pictureMats.add(m); return m; };
   nightParts.push(k => { const v = lerp(DAY, EVE, k); for (const m of pictureMats) m.color.setScalar(v); });
-  const SIGNS = { lines: '★ Maak je eigen neuro-art ★', eraser: '★ Gum de tekening schoon ★', puzzle: '★ Los de puzzel op ★', stonepaint: '★ Beschilder je eigen steen ★' };
+  const SIGNS = { lines: '★ Maak je eigen neuro-art ★', bellpaint: '★ Ontwerp je eigen fietsbel ★', stonepaint: '★ Beschilder je eigen steen ★' };
   W.works = {};
   const register = (work, A, room) => {
     const item = {
@@ -3098,9 +3062,9 @@ function buildGallery() {
     };
     W.interactables.push(item); return (W.works[work.id] = { work, item }).item;
   };
-  const drawTitle = (ctx, text, x, y, w, h, maxW, color = '#151515') => {
+  const drawTitle = (ctx, text, x, y, w, h, maxW, color = '#151515', part = 0.62) => {
     ctx.clearRect(x, y, w, h); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    fitFont(ctx, text, Math.min(w - 8, maxW), Math.round(h * 0.62), '500 $px Arial, Helvetica, sans-serif'); ctx.fillText(text, x + w / 2, y + h / 2);
+    fitFont(ctx, text, Math.min(w - 8, maxW), Math.round(h * part), '500 $px Arial, Helvetica, sans-serif'); ctx.fillText(text, x + w / 2, y + h / 2);
   };
 
   // 1. Everything in HANGINGS: per room one mesh with all pictures, one with all frames, one with all titles.
@@ -3108,16 +3072,16 @@ function buildGallery() {
   for (const room of ROOMS) inRoom(room.id, () => {
     const mine = WORKS.filter(w => w.room === room.id && w.hung); if (!mine.length) return;
     const pics = new Batch(), frames = new Batch(), shades = new Batch(), rounds = new Batch(), plates = new Batch();
-    const CH = scheme === 'touch' && !HEADSET ? 60 : 120, LH = 0.115, SW = CH > 60 ? 4096 : 2048, cells = []; let px = 0, py = 0;
-    for (const { size: [w], frameW } of mine) { const cw = Math.ceil(Math.min(0.98, Math.max(0.3, w + 2 * frameW + 0.06)) / LH * CH); if (px + cw > SW) { px = 0; py += CH; } cells.push([px, py, cw]); px += cw; }
+    const dated = room.id === 'kinder', LOW = scheme === 'touch' && !HEADSET, CH = (LOW ? 60 : 120) * (dated ? 1.5 : 1), LH = dated ? 0.17 : 0.115, SW = LOW ? 2048 : 4096, cells = []; let px = 0, py = 0;
+    for (const { size: [w], frameW } of mine) { const cw = Math.ceil(Math.min(dated ? 1.6 : 0.98, Math.max(0.3, w + 2 * frameW + 0.06)) / LH * CH); if (px + cw > SW) { px = 0; py += CH; } cells.push([px, py, cw]); px += cw; }
     const [tc, tctx] = makeCanvas(SW, py + CH), titleTex = canvasTexture(tc);
     mine.forEach((work, i) => {
       const A = wallAnchor(room, work.wall, work.at, work.y), [w, h] = work.size, b = work.frameW, D = b + 0.016, uv = work.uv || [0, 0, 1, 1]; for (const B of [pics, frames, shades, rounds, plates]) B.wall(A);
       if (work.round) { pics.disc(w / 2 + 0.002, 0.012, uv); frames.ring(w / 2, b, D); const r = w / 2 + b + 0.1; rounds.quad(-r + 0.02, -r - 0.05, r + 0.02, r - 0.05, 0.004); }
       else { pics.quad(-w / 2, -h / 2, w / 2, h / 2, 0.012, uv); frames.frame(w, h, b, D); shades.shadow(w + 2 * b, h + 2 * b); }
       // the title: black, straight on the wall under the frame
-      const [cx, cy, CW] = cells[i], LW = LH * CW / CH, y = -h / 2 - b - 0.075;
-      work.drawPlate = () => { drawTitle(tctx, work.title, cx, cy, CW, CH, CW); titleTex.needsUpdate = true; }; work.drawPlate();
+      const [cx, cy, CW] = cells[i], LW = LH * CW / CH, y = -h / 2 - b - (dated ? 0.11 : 0.075);
+      work.drawPlate = () => { const cutAt = dated ? work.title.lastIndexOf(' - ') : -1; if (cutAt > 0) { const top = Math.round(CH * 0.55); drawTitle(tctx, work.title.slice(0, cutAt), cx, cy, CW, top, CW, '#151515', 0.82); drawTitle(tctx, work.title.slice(cutAt + 3), cx, cy + top, CW, CH - top, CW, '#151515', 0.8); } else { tctx.clearRect(cx, cy, CW, CH); drawTitle(tctx, work.title, cx, cy, CW, dated ? Math.round(CH * 0.6) : CH, CW); } titleTex.needsUpdate = true; }; work.drawPlate();
       plates.quad(-LW / 2, y - LH / 2, LW / 2, y + LH / 2, 0.006, [cx / tc.width, 1 - (cy + CH) / tc.height, (cx + CW) / tc.width, 1 - cy / tc.height]);
       const item = register(work, A, room); work.anchor = A; streams.push({ work, item, room, mesh: null, state: 0 });
     });
@@ -3188,10 +3152,9 @@ function buildGallery() {
       const sh = new Batch().wall(at0); sh.shadow(w + 2 * b, h + 2 * b); const sm = sh.mesh(shadowMat); sm.renderOrder = 1; g.add(sm);
       const artMat = work.picture = picture(null); artMat.color.set('#e9e4da');
       const setMap = tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; artMat.map = tex; artMat.color.setScalar(lerp(DAY, EVE, night.k)); artMat.needsUpdate = true; };
-      if (work.board || work.blank || work.grey || work.leaf || work.game === 'eraser' || work.game === 'puzzle') {   // a "live" work is drawn on a canvas, so games and boards can repaint it
+      if (work.board || work.blank || work.grey || work.leaf) {   // a "live" work is drawn on a canvas, so games and boards can repaint it
         const px = work.board ? 1024 : 640; work.canvas = makeCanvas(px, Math.round(px * h / w))[0];
         work.texture = canvasTexture(work.canvas); setMap(work.texture); work.refresh = () => { drawLiveWork(work); work.texture.needsUpdate = true; };
-        if (work.game === 'puzzle') work.tiles = shuffleTiles(3, 80, mulberry32(11));
         if (work.image && !work.leaf) work.source = placeholderCanvas(work);
         work.refresh(); if (work.image) loadCanvas(work.image, 640).then(cv => { if (cv) { work.source = cv; work.refresh(); } });
       } else if (CAN_LOAD_IMAGES) loader.load(work.image, setMap, undefined, () => setMap(canvasTexture(placeholderCanvas(work)))); else setMap(canvasTexture(placeholderCanvas(work)));
@@ -3245,7 +3208,7 @@ function buildGallery() {
     const A = wallAnchor(room, H.wall, H.mid, Math.min(H.top + 0.26, room.h - 0.4)), t = textPlane(H.heading, 4.4, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.1, px: 2048 });
     t.position.copy(A.pos).addScaledVector(A.normal, 0.008); t.rotation.y = A.rotY; add(t);
   });
-  // A game or a portal world reports that its painting is "finished" (colours found, puzzle solved, ...).
+  // A game or a portal world reports that its painting is "finished" (all colours found, ...).
   W.finishWork = id => {
     const p = W.works[id]; if (!p || p.work.done) return;
     p.work.done = true; p.work.refresh?.(); if (p.work.doneDesc) p.item.info.desc = p.work.doneDesc; p.work.onDone?.();
@@ -3265,7 +3228,7 @@ function buildGallery() {
   function pedestal(x, z, hgt = 1.0, half = 0.3) {   // a white plinth
     add(box(half * 2, hgt, half * 2, marbleMat, x, hgt / 2, z, true)); solid(x, z, half + 0.03, half + 0.03);
   }
-  // An interactable that is not a framed work (the lamps, the easel, the door).
+  // An interactable that is not a framed work (the lamps, the towers, the door).
   function addObjectInfo(pos, normal, data, extra = {}) {
     const item = { pos, normal, label: `Bekijk “${data.title}”`, info: { category: extra.category || 'In de galerij', title: data.title, desc: data.desc, price: data.price || '', extra: data.extra || '' }, ...extra };
     W.interactables.push(item); return item;
@@ -3338,7 +3301,7 @@ function buildGallery() {
       const tw = makeTower(which, 0.00178); tw.position.set(x, 0.12, z); tw.rotation.y = -0.5; add(tw);
       addObjectInfo(new THREE.Vector3(x, 1.35, z), null, { title, desc: which === 'left' ? 'Een toren van bollen, schalen en een kandelaar, in paars, roze, turquoise en appelgroen. Bovenop staat een bol vol uitsteeksels: wie durft hem aan te raken?' : 'Deze toren eindigt in een gouden punt. Kijk goed naar de grote lila bol: die staat vol kleine tekeningen. En wie woont er achter de rode kantelen?' }, { category: 'Torens', label: 'Bekijk de toren', range: 3.2 });
     }
-    bench(4.2, 9.3, false); bench(-3.5, 9.3, false); bench(0, 1.2, false);   // beside the front door, under the dunes, and at the window of the courtyard
+    bench(4.2, 9.3, false); bench(-3.5, 9.3, false); bench(0, 1.2, false);   // on both sides of the front door, and at the window of the courtyard
     { // a chandelier with glowing globes in the colours of the house
       const ch = new THREE.Group(); ch.position.set(0, 0, 5.2); add(ch);
       [[1.45, 4.75, 12], [0.9, 5.2, 8]].forEach(([r, y, n], tier) => {
@@ -3350,11 +3313,7 @@ function buildGallery() {
         for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + tier; ch.add(cyl(0.008, 0.008, entree.h - y, steelMat, Math.cos(a) * r, (entree.h + y) / 2, Math.sin(a) * r, false, 5)); }
       });
     }
-    // south wall: a window with a view of the dunes, the front door and the light switch
-    const S = wallAnchor(entree, 'S', -3.5, 1.85), [cv, ctx] = makeCanvas(900, 570); ART.dunes(ctx, 900, 570, mulberry32(77), {});
-    const g = new THREE.Group(); g.position.copy(S.pos); g.rotation.y = S.rotY; add(g);
-    const view = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.9), M.basic('#ffffff', { map: canvasTexture(cv), toneMapped: false })); view.position.z = 0.02; g.add(view); nightParts.push(k => { view.material.color.lerpColors(DAYLIGHT, DUSK, k); });
-    g.add(frameMesh(3, 1.9, 0.09, 0.08, '#ffffff', '#ffffff')); g.add(box(0.06, 1.9, 0.05, trimMat, 0, 0, 0.05)); g.add(box(3, 0.06, 0.05, trimMat, 0, 0.3, 0.05)); g.add(box(3.3, 0.06, 0.22, trimMat, 0, -1.02, 0.1));
+    // south wall: the front door and the light switch
     outsideDoor(wallAnchor(entree, 'S', 0, 1.25), FUCHSIA, FUCHSIA_DARK, {
       title: 'De deur naar buiten', desc: 'Buiten wachten het strand en de duinen van Wijk aan Zee. Je komt uit in de Voorstraat. Heb je een Art Stone beschilderd? Dan kun je hem daar neerleggen.', extra: '★ Druk nog een keer op E om naar buiten te gaan.',
     }, { label: 'Bekijk de voordeur', category: 'Uitgang', enter: () => enterWorld('buiten', { title: 'Buiten' }), enterLabel: 'Ga naar buiten' });
@@ -3373,32 +3332,31 @@ function buildGallery() {
       W.interactables.push(item); W.bubbleKnob = k => { knob.rotation.x = lerp(-0.4, 0.4, k); }; }
   });
 
-  /* ---- Courtyard: open air, grass, a blue sky and hundreds of floating dots in Angela's colours ---- */
+  /* ---- Courtyard: open air, a light grey floor, a light blue sky and hundreds of floating dots in Angela's colours ---- */
   inRoom('tuin', R => {
     const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2, w = R.x1 - R.x0, d = R.z1 - R.z0, rnd = mulberry32(64);
-    const [gc, gctx] = makeCanvas(512, 512); gctx.fillStyle = '#86c65a'; gctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 9000; i++) { const x = rnd() * 512, y = rnd() * 512; gctx.strokeStyle = pick(['#79b94e', '#96d268', '#6fae48', '#a5dc74'], rnd); gctx.lineWidth = 1.4; gctx.beginPath(); gctx.moveTo(x, y); gctx.lineTo(x + (rnd() - 0.5) * 5, y - 4 - rnd() * 7); gctx.stroke(); }
-    const gt = canvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(w / 2.5, d / 2.5);
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.std('#ffffff', { map: gt, roughness: 1, emissive: '#ffffff', emissiveMap: gt, emissiveIntensity: 0.25 })); grass.rotation.x = -Math.PI / 2; grass.position.set(cx, 0.01, cz); grass.receiveShadow = true; add(grass);
-    nightParts.push(k => { grass.material.emissiveIntensity = lerp(0.25, 0.04, k); });
-    const petals = []; for (let i = 0; i < 70; i++) { const x = R.x0 + 0.5 + rnd() * (w - 1), z = R.z0 + 0.5 + rnd() * (d - 1), c = pick(['#ffffff', '#ff8fc4', '#ffe25a', '#c9a4ff'], rnd); petals.push({ p: [x, 0.1, z], s: [0.05, 0.02, 0.05], c }, { p: [x, 0.112, z], s: [0.02, 0.018, 0.02], c: '#f7b733' }); }
-    add(instanced(new THREE.SphereGeometry(1, 8, 6), M.std('#ffffff', { roughness: 0.8 }), petals));
+    const [gc, gctx] = makeCanvas(512, 512); gctx.fillStyle = '#d3d5d8'; gctx.fillRect(0, 0, 512, 512);   // a light grey stone floor
+    for (let i = 0; i < 5000; i++) { gctx.fillStyle = pick(['rgba(255,255,255,.35)', 'rgba(150,154,160,.22)', 'rgba(185,188,193,.4)'], rnd); gctx.fillRect(rnd() * 512, rnd() * 512, 1 + rnd() * 2.5, 1 + rnd() * 2.5); }
+    gctx.strokeStyle = '#bfc2c6'; gctx.lineWidth = 3; gctx.strokeRect(0, 0, 512, 512); gctx.beginPath(); gctx.moveTo(256, 0); gctx.lineTo(256, 512); gctx.moveTo(0, 256); gctx.lineTo(512, 256); gctx.stroke();
+    const gt = canvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(w / 2, d / 2);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.std('#ffffff', { map: gt, roughness: 0.9, emissive: '#ffffff', emissiveMap: gt, emissiveIntensity: 0.12 })); ground.rotation.x = -Math.PI / 2; ground.position.set(cx, 0.01, cz); ground.receiveShadow = true; add(ground);
+    nightParts.push(k => { ground.material.emissiveIntensity = lerp(0.12, 0.03, k); });
     // the sky, with the sun and a few clouds
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#2f8fe0'], [0.3, '#63b6f0'], [0.5, '#d5effc'], [1, '#d5effc']]), side: THREE.BackSide, toneMapped: false })); dome.position.set(cx, 0, cz); add(dome);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#86c9f5'], [0.3, '#aadcfa'], [0.5, '#e6f6fe'], [1, '#e6f6fe']]), side: THREE.BackSide, toneMapped: false })); dome.position.set(cx, 0, cz); add(dome);
     const cloudMat = M.basic('#ffffff', { toneMapped: false }), clouds = [];
     for (let i = 0; i < 9; i++) { const g = new THREE.Group(); g.position.set(-50 + rnd() * 100, 34 + rnd() * 18, -50 + rnd() * 100); for (let k = 0; k < 5; k++) { const b = ball(1, cloudMat, (k - 2) * 2.8, rnd() * 1.2, rnd() * 2); b.scale.set(3 + rnd() * 1.6, 1.3 + rnd() * 0.8, 2.2); g.add(b); } fuse(g); g.userData.live = true; add(g); clouds.push(g); }
     nightParts.push(k => { dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloudMat.color.lerpColors(DAYLIGHT, DUSK, k); });
     // the dots
     const COLORS = ['#f48fbf', '#ff6fb0', '#e0218a', '#ffe14d', '#ffc928', '#fff08a', '#ff8a1f', '#22c1bd', '#8ccf2f', '#8fd3f7', '#8a4fd0', '#ffffff'], N = PHONE ? 260 : 460, dots = [];
-    // Glossy drops of paint: the light, the shine and the reflection of sky and grass are worked out here, without lamps, so hundreds of them stay cheap. In the evening they glow like lanterns.
+    // Glossy drops of paint: the light, the shine and the reflection of sky and floor are worked out here, without lamps, so hundreds of them stay cheap. In the evening they glow like lanterns.
     // A switch in the hall turns them into soap bubbles (bubble 0..1) and back.
     const night = { value: 0 }, bubble = { value: 0 }, col = new THREE.Color(), soft = (vertexShader, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: { night, bubble }, vertexShader, fragmentShader, ...o });
     const paint = soft(`varying vec3 vN, vP, vC;
       void main() { vN = normal; vC = instanceColor; vec4 p = modelMatrix * instanceMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, `uniform float night, bubble; varying vec3 vN, vP, vC;
-      vec3 around(float y) { return mix(mix(vec3(.30, .52, .16), vec3(1., .97, .95), smoothstep(-.35, .02, y)), mix(vec3(.80, .93, 1.), vec3(.22, .52, .88), smoothstep(.05, .9, y)), smoothstep(0., .2, y)); }   // grass, white walls, sky
+      vec3 around(float y) { return mix(mix(vec3(.66, .67, .69), vec3(1., .97, .95), smoothstep(-.35, .02, y)), mix(vec3(.88, .96, 1.), vec3(.48, .75, .95), smoothstep(.05, .9, y)), smoothstep(0., .2, y)); }   // floor, white walls, sky
       void main() {
         vec3 N = normalize(vN), V = normalize(cameraPosition - vP), R = reflect(-V, N), L = vec3(.450, .799, .399); float nv = max(dot(N, V), 0.), rim = .04 + .96 * pow(1. - nv, 5.), sun = max(dot(R, L), 0.);
-        vec3 day = vC * mix(vec3(.40, .36, .52), vec3(1.10, 1.07, 1.02), smoothstep(.08, .95, dot(N, L) * .5 + .5)) + vC * vec3(.14, .23, .07) * max(-N.y, 0.) + around(R.y) * rim * .75 + vec3(1., .98, .94) * (pow(sun, 260.) * 2.2 + pow(sun, 22.) * .22);
+        vec3 day = vC * mix(vec3(.40, .36, .52), vec3(1.10, 1.07, 1.02), smoothstep(.08, .95, dot(N, L) * .5 + .5)) + vC * vec3(.18, .18, .18) * max(-N.y, 0.) + around(R.y) * rim * .75 + vec3(1., .98, .94) * (pow(sun, 260.) * 2.2 + pow(sun, 22.) * .22);
         vec3 glow = vC * mix(vec3(1.), vec3(.92, .74, .50), min(vC.r, min(vC.g, vC.b))), lamp = glow * (.52 + .80 * pow(nv, 1.6)) + vec3(1., .72, .36) * pow(nv, 4.) * .10;   // white gives a warm light
         vec3 c = mix(day, lamp, night); float a = 1.;
         if (bubble > 0.) {
@@ -3409,15 +3367,15 @@ function buildGallery() {
         gl_FragColor = vec4(c, a);
         #include <colorspace_fragment>
       }`);
-    const BIG = PHONE ? 70 : 130, GLOW = 60;   // the biggest ones are rounder and have a shadow on the grass, the very biggest light up the air around them
+    const BIG = PHONE ? 70 : 130, GLOW = 60;   // the biggest ones are rounder and have a shadow on the floor, the very biggest light up the air around them
     const im = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 30, 18), paint, BIG), small = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), paint, N - BIG), quad = new THREE.PlaneGeometry(2, 2);
     const shade = new THREE.InstancedMesh(quad.clone().rotateX(-Math.PI / 2), soft('varying vec2 vU; varying float vA; void main() { vU = uv * 2. - 1.; vA = instanceMatrix[1][1]; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
-      'uniform float night, bubble; varying vec2 vU; varying float vA; void main() { gl_FragColor = vec4(.05, .16, .03, vA * (1. - night) * (1. - .7 * bubble) * pow(max(1. - length(vU), 0.), 1.4)); }', { transparent: true, depthWrite: false }), BIG);
+      'uniform float night, bubble; varying vec2 vU; varying float vA; void main() { gl_FragColor = vec4(.12, .12, .15, vA * (1. - night) * (1. - .7 * bubble) * pow(max(1. - length(vU), 0.), 1.4)); }', { transparent: true, depthWrite: false }), BIG);
     const halo = new THREE.InstancedMesh(quad, soft('varying vec2 vU; varying vec3 vC; void main() { vU = uv * 2. - 1.; vC = instanceColor; vec4 p = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); p.xy += position.xy * instanceMatrix[0][0] * 2.6; gl_Position = projectionMatrix * p; }',
       'uniform float night, bubble; varying vec2 vU; varying vec3 vC; void main() { gl_FragColor = vec4(vC * night * (1. - .45 * bubble) * .34 * pow(max(1. - length(vU), 0.), 2.4), 1.); }', { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), GLOW);
     for (const m of [im, small, shade, halo]) { m.raycast = () => {}; m.frustumCulled = false; m.userData.live = true; } shade.renderOrder = 2; im.renderOrder = small.renderOrder = 2.5; halo.renderOrder = 3; halo.visible = false;
     for (let i = 0; i < N; i++) {
-      const s = 0.025 + Math.pow(rnd(), 2.6) * 0.36, ax = 0.2 + rnd() * 0.5, az = 0.2 + rnd() * 0.5, m = s + 0.35;
+      const s = 0.022 + Math.pow(rnd(), 2.6) * 0.29, ax = 0.2 + rnd() * 0.5, az = 0.2 + rnd() * 0.5, m = s + 0.35;
       dots.push({ s, color: COLORS[i % COLORS.length], x: R.x0 + m + ax + rnd() * (w - 2 * (m + ax)), z: R.z0 + m + az + rnd() * (d - 2 * (m + az)), y: 0.1 + s + Math.pow(rnd(), 1.15) * 5.6, ax, az, ay: Math.min(0.5, 0.08 + rnd() * 0.5), v: 0.18 + rnd() * 0.5, a: rnd() * TAU, b: rnd() * TAU, c: rnd() * TAU });
     }
     dots.sort((p, q) => q.s - p.s); dots.forEach((o, i) => { col.set(o.color); if (i < BIG) im.setColorAt(i, col); else small.setColorAt(i - BIG, col); if (i < GLOW) halo.setColorAt(i, col); });
@@ -3442,19 +3400,12 @@ function buildGallery() {
     });
   });
 
-  /* ---- Children's drawings: a low table with crayons ---- */
+  /* ---- Children's drawings: a low yellow table with two drawings on it ---- */
   inRoom('kinder', () => {
     bench(-12.4, 5, true); bench(-12.4, 7.1, false);
-    const tx = -9.0, tz = 6.5; add(cyl(0.72, 0.72, 0.05, M.std('#FFE9F3', { roughness: 0.5 }), tx, 0.52, tz, true, 40)); solid(tx, tz, 0.62, 0.62);
-    for (let k = 0; k < 4; k++) add(cyl(0.035, 0.03, 0.5, M.std(BRIGHTS[k * 2 + 1 === 1 ? 2 : k * 2], { roughness: 0.5 }), tx + Math.cos(k * TAU / 4 + 0.8) * 0.5, 0.25, tz + Math.sin(k * TAU / 4 + 0.8) * 0.5, true, 12));
+    const tx = -9.0, tz = 6.5, yellow = M.std('#FFD21F', { roughness: 0.5 }); add(cyl(0.75, 0.75, 0.06, yellow, tx, 0.52, tz, true, 56), cyl(0.07, 0.07, 0.48, yellow, tx, 0.26, tz, true, 16), cyl(0.36, 0.4, 0.05, yellow, tx, 0.025, tz, true, 40)); solid(tx, tz, 0.64, 0.64);
     for (const [x, z, c] of [[-10.05, 6.3, '#1FB5AC'], [-8.9, 5.4, '#E84A8A'], [-8.0, 6.8, '#8BC34A']]) { add(cyl(0.2, 0.17, 0.32, M.std(c, { roughness: 0.5 }), x, 0.16, z, true)); solid(x, z, 0.17, 0.17); }
-    [[-0.2, 0.05, 0.3, 'huts'], [0.26, -0.16, -0.5, 'tulips']].forEach(([dx, dz, ry, name], i) => { const [cv, ctx] = makeCanvas(320, 230); ART[name](ctx, 320, 230, mulberry32(40 + i), {}); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), M.std('#ffffff', { map: canvasTexture(cv), roughness: 1 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(tx + dx, 0.548 + i * 0.001, tz + dz); add(p); });
-    { // giant colour pencils beside the door
-      const bodies = [], tips = [], points = []; BRIGHTS.forEach((c, i) => { const x = -6.33, h = 2.1 + Math.sin(i * 1.9) * 0.45, z = 6.78 + i * 0.42; bodies.push({ p: [x, h / 2, z], s: [0.16, h, 0.16], c }); tips.push({ p: [x, h + 0.16, z], s: [0.16, 0.32, 0.16], c: '#f0d2a8' }); points.push({ p: [x, h + 0.275, z], s: [0.045, 0.095, 0.045], c }); });
-      const hex = new THREE.CylinderGeometry(1, 1, 1, 6), cone = new THREE.ConeGeometry(1, 1, 6), m = M.std('#ffffff', { roughness: 0.45, flatShading: true }); add(instanced(hex, m, bodies), instanced(cone, m, tips), instanced(cone, m, points)); solid(-6.33, 8.25, 0.18, 1.65);
-    }
-    const crayons = [], rnd = mulberry32(9); for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r = 0.36 + rnd() * 0.26; crayons.push({ p: [tx + Math.cos(a) * r, 0.555, tz + Math.sin(a) * r], r: [Math.PI / 2, 0, rnd() * TAU], c: BRIGHTS[i % 8] }); }
-    add(instanced(new THREE.CylinderGeometry(0.009, 0.009, 0.13, 8), M.std('#ffffff', { roughness: 0.6 }), crayons));
+    [[-0.2, 0.05, 0.3, 'huts'], [0.26, -0.16, -0.5, 'tulips']].forEach(([dx, dz, ry, name], i) => { const [cv, ctx] = makeCanvas(320, 230); ART[name](ctx, 320, 230, mulberry32(40 + i), {}); const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), M.std('#ffffff', { map: canvasTexture(cv), roughness: 1 })); p.rotation.set(-Math.PI / 2, 0, ry); p.position.set(tx + dx, 0.553 + i * 0.001, tz + dz); add(p); });
   });
 
   /* ---- Pencil, model and portrait, abstract, neuro-art: a bench to sit on and some green ---- */
@@ -3512,7 +3463,7 @@ function buildGallery() {
     const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [[0, 0, 4], [-0.5, 0.2, 2], [-0.1, 0.55, 5], [0.45, 0.35, 8], [0.52, -0.2, 10], [0.08, -0.52, 12], [-0.45, -0.35, 14]].forEach(([dx, dz, n], i) => bellPicture(n).then(({ cv, circle, lever }) => {
       const bell = makeBell(canvasTexture(cv), circle, 0.1, lever); bell.position.set(tx + dx, 0.855, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === 7) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
-    addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan op de ezel in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
+    addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     // the sideboard with the oil burners
     add(box(3.4, 0.84, 0.6, trimMat, 8.75, 0.42, -0.47, true)); add(box(3.5, 0.05, 0.68, trimMat, 8.75, 0.865, -0.49, true)); solid(8.75, -0.47, 1.72, 0.34);
@@ -3542,21 +3493,18 @@ function buildGallery() {
   /* ---- Interactive room ---- */
   inRoom('doen', room => {
     bench(14, 4.35, false); bench(10.6, 7.5, false);
-    { // the easel with the visitor's own bicycle bell, and a plinth where that bell comes to lie
-      const ex = 20.75, ez = 9.1, rotY = Math.PI * 1.2, eg = new THREE.Group(); eg.position.set(ex, 0, ez); eg.rotation.y = rotY; add(eg);
-      for (const s of [-1, 1]) { const leg = box(0.05, 2.0, 0.05, woodMat, s * 0.38, 0.98, 0.05, true); leg.rotation.z = -s * 0.1; leg.rotation.x = -0.12; eg.add(leg); }
-      const back = box(0.05, 1.9, 0.05, woodMat, 0, 0.92, -0.38, true); back.rotation.x = 0.3; eg.add(back); eg.add(box(1.0, 0.05, 0.12, woodMat, 0, 0.9, 0.12, true));
-      const [ecv, ectx] = makeCanvas(512, 512); W.easelCanvas = ecv; W.easelTexture = canvasTexture(ecv); ectx.fillStyle = '#fffaf0'; ectx.fillRect(0, 0, 512, 512);
-      ectx.setLineDash([10, 12]); ectx.strokeStyle = '#c9b8a0'; ectx.lineWidth = 5; ectx.beginPath(); ectx.arc(256, 256, 190, 0, TAU); ectx.stroke(); ectx.setLineDash([]); ectx.textAlign = 'center'; ectx.fillStyle = '#8a7a70'; ectx.font = '700 58px Caveat, cursive'; ectx.fillText('Jouw fietsbel', 256, 240); ectx.fillText('komt hier!', 256, 300);
-      const board = box(0.92, 0.92, 0.03, M.std('#fffaf0'), 0, 1.4, 0.1, true); board.rotation.x = -0.12; eg.add(board);
-      const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), picture(W.easelTexture)); pic.position.set(0, 1.4, 0.118); pic.rotation.x = -0.12; eg.add(pic);
-      const esign = textPlane('★ Ontwerp je eigen fietsbel ★', 1.6, { font: '500 $px Arial, Helvetica, sans-serif', bg: FUCHSIA, color: '#ffffff', ratio: 0.15, px: 768 }); esign.position.set(0, 2.12, 0.05); eg.add(esign); W.animated.push((dt, t) => { esign.position.y = 2.12 + Math.sin(t * 2) * 0.025; });
-      solid(ex, ez, 0.45, 0.45); const n = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
-      addObjectInfo(new THREE.Vector3(ex, 1.4, ez).addScaledVector(n, 0.15), n, { title: 'Bellen-atelier', desc: 'Op deze ezel mag jij aan de slag! Kies een bel, giet er een spetterster op, zet stippen in ringen of losse druppels en trek verflijnen – net als bij de echte bellen. Jouw ontwerp komt daarna als echte bel hiernaast te liggen.', extra: '★ Druk nog een keer op E om je eigen bel te ontwerpen!' },
-        { label: 'Bekijk de ezel', category: 'Doe mee', enter: () => openPainter(), enterLabel: 'Ontwerp je bel' });
-      W.stars.push({ x: ex, z: ez });
-      pedestal(19.35, 9.4, 0.9, 0.24); W.bellCanvas = makeCanvas(512, 512)[0]; W.bellTexture = canvasTexture(W.bellCanvas);
-      W.userBell = makeBell(W.bellTexture, { u: 0.5, v: 0.5, ru: 0.46, rv: 0.46 }, 0.15); W.userBell.position.set(19.35, 0.97, 9.4); W.userBell.visible = false; add(W.userBell);
+    { // a plinth beside the frame, where the bell the visitor designs comes to lie
+      const bx = 21.4, bz = 8.0; pedestal(bx, bz, 0.9, 0.24); W.bellCanvas = makeCanvas(512, 512)[0]; W.bellTexture = canvasTexture(W.bellCanvas);
+      W.userBell = makeBell(W.bellTexture, { u: 0.5, v: 0.5, ru: 0.46, rv: 0.46 }, 0.15); W.userBell.position.set(bx, 0.97, bz); W.userBell.visible = false; add(W.userBell);
+    }
+    { // "Steentjes schilderen": a screen beside the Art Stones that opens Angela's film on YouTube
+      const A = wallAnchor(room, 'N', 6.2, 1.75), g = new THREE.Group(), w = 2.2, h = w * 9 / 16; g.position.copy(A.pos); g.rotation.y = A.rotY; add(g);
+      const [cv, ctx] = makeCanvas(1280, 720), rnd = mulberry32(58), laid = []; ctx.fillStyle = '#e9c9a0'; ctx.fillRect(0, 0, 1280, 720); for (let i = 0; i < 18; i++) { ctx.fillStyle = `rgba(150,100,50,${0.05 + rnd() * 0.08})`; ctx.fillRect(0, i * 40, 1280, 3 + rnd() * 16); }
+      for (let i = 0, t = 0; i < 30 && t < 900; t++) { const x = 70 + rnd() * 1140, y = 80 + rnd() * 410, r = 48 + rnd() * 34; if (laid.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + r + 6) || Math.hypot(x - 640, y - 290) < 130 + r) continue; laid.push([x, y, r]); ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * 3); ctx.shadowColor = 'rgba(70,40,20,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8; ctx.fillStyle = '#999'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.8, 0, 0, TAU); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.clip(); ctx.drawImage(stoneTexture(400 + i), -r, -r, 2 * r, 2 * r); ctx.restore(); i++; }
+      ctx.fillStyle = FUCHSIA; ctx.beginPath(); ctx.roundRect(520, 205, 240, 170, 44); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(605, 240); ctx.lineTo(605, 340); ctx.lineTo(694, 290); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(58,33,64,.9)'; ctx.fillRect(0, 560, 1280, 160); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 76px Arial, Helvetica, sans-serif'; ctx.fillText('Steentjes schilderen', 640, 615); ctx.font = '400 38px Arial, Helvetica, sans-serif'; ctx.fillText('Bekijk het filmpje op YouTube', 640, 680);
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), picture(canvasTexture(cv))); pic.position.z = 0.03; g.add(pic, frameMesh(w, h, 0.05, 0.05, '#2b2630', '#2b2630'));
+      addObjectInfo(A.pos.clone().addScaledVector(A.normal, 0.08), A.normal, { title: 'Steentjes schilderen', desc: 'In dit filmpje zie je hoe Angela steentjes schildert.', extra: '★ Druk nog een keer op E om het filmpje op YouTube te bekijken.' }, { category: 'Filmpje', label: 'Bekijk het filmpje “Steentjes schilderen”', enterLabel: 'Open het filmpje op YouTube', enter: openFilm }); W.stars.push({ x: A.pos.x, z: A.pos.z });
     }
     { // a cushion for the Art Stone the visitor paints
       const px = 11.05, pz = 0.6; pedestal(px, pz, 0.9, 0.27); add(cyl(0.2, 0.22, 0.05, M.std('#D4517F', { roughness: 1 }), px, 0.925, pz, true));
@@ -3565,31 +3513,32 @@ function buildGallery() {
       W.userStone = new THREE.Mesh(geo, M.std('#ffffff', { map: W.stoneTexture, roughness: 0.3, emissive: '#ffffff', emissiveMap: W.stoneTexture, emissiveIntensity: 0.12 })); W.userStone.scale.set(0.2, 0.06, 0.152); W.userStone.position.set(px, 1.005, pz); W.userStone.castShadow = true; W.userStone.visible = false; add(W.userStone);
       addObjectInfo(new THREE.Vector3(px, 1.05, pz), null, { title: 'Jouw eigen Art Stone', desc: 'Op dit kussentje komt de steen te liggen die jij beschildert. Het lijstje hiernaast wacht op je: maak er iets moois van, met een wens voor wie hem vindt. Daarna kun je hem buiten neerleggen: de voordeur in de hal uit en de duinen in.' }, { category: 'Art Stones Beverwijk', label: 'Bekijk het kussentje', range: 2.4 });
     }
-    { // Art Stones: ten of them are hidden all over the gallery. What you find comes to lie on this table.
+    { // Art Stones: twenty of them are hidden all over the gallery. What you find comes to lie on this table.
       const tx = 17.6, tz = 3.95;
-      add(cyl(0.9, 0.9, 0.06, marbleMat, tx, 0.78, tz, true, 36)); add(cyl(0.08, 0.08, 0.74, trimMat, tx, 0.38, tz, true, 12)); add(cyl(0.4, 0.44, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.78, 0.78);
+      const yellow = M.std('#FFD21F', { roughness: 0.45 }); add(cyl(0.95, 0.95, 0.06, yellow, tx, 0.78, tz, true, 56), cyl(0.08, 0.08, 0.74, yellow, tx, 0.38, tz, true, 16), cyl(0.42, 0.46, 0.05, yellow, tx, 0.025, tz, false, 40)); solid(tx, tz, 0.78, 0.78);
       const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 10, 0, TAU, Math.PI / 2, Math.PI / 2), M.std('#E84A8A', { roughness: 0.35, side: THREE.DoubleSide })); bowl.scale.y = 0.34; bowl.position.set(tx, 0.91, tz); bowl.castShadow = true; add(bowl);
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3, r = 0.13 + (i % 2) * 0.05, st = makeStone(300 + i, 0.07); st.position.set(tx + Math.cos(a) * r, 0.86 + (i % 3) * 0.008, tz + Math.sin(a) * r); add(st); }
       // places where a stone can lie: [x, height, z] – on the floor, on a bench, on a window sill, on top of a door or a frame
       const L = DH + 0.17, SPOTS = [[1.0, 0, 9.5], [-4.1, 0.56, 9.3], [1.6, 0.62, 0.27], [-16.4, 0, 9.5], [-12.4, 0.56, 4.4], [-15.5, 0, -9.4], [-13.4, 0.56, -5.6], [-6.27, 0.62, -4.2], [-21.4, 0, -10.6], [-14.1, 0.56, -16.8],
-        [-5.5, 0, -34.4], [5.5, 0, -12.0], [0, 0.56, -26.5], [-1.6, 0.62, -10.27], [19.4, 0, -21.3], [15.9, 0.56, -17.2], [10.3, 0.89, -0.45], [19.5, 0, -1.8], [7.4, 0, 9.5], [-5.75, L, 5.8], [5.75, L, 4.3], [-11.8, L, -0.25], [12.3, L, -10.25], [12.3, L, 0.25]];
+        [-5.5, 0, -34.4], [5.5, 0, -12.0], [0, 0.56, -26.5], [-1.6, 0.62, -10.27], [19.4, 0, -21.3], [15.9, 0.56, -17.2], [10.3, 0.89, -0.45], [19.5, 0, -1.8], [7.4, 0, 9.5], [-5.75, L, 5.8], [5.75, L, 4.3], [-11.8, L, -0.25], [12.3, L, -10.25], [12.3, L, 0.25],
+        [4.7, 0.56, 9.3], [-11.9, 0.56, 7.1], [-7.1, 0.56, -4.5], [-18.2, 0.56, -16.2], [-11, 0.56, -17.3], [0, 0.56, -29.7], [-0.5, 0.56, -11.2], [10.1, 0.56, -17.2], [9.9, 0.56, -7.4], [13.5, 0.56, 4.35], [11.1, 0.56, 7.5]];
       for (const id of ['potlood-04', 'potlood-07', 'potlood-03']) { const w = W.works[id].work, A = w.anchor; SPOTS.push([A.pos.x + A.normal.x * 0.07, w.y + w.size[1] / 2 + w.frameW, A.pos.z + A.normal.z * 0.07]); }
-      const N = 10, stones = [], glintTex = glowTexture('rgba(255,255,255,0.95)'); let count = 0, round = 0;
+      const N = 20, stones = [], glintTex = glowTexture('rgba(255,255,255,0.95)'); let count = 0, round = 0;
       const [bc, bctx] = makeCanvas(512, 150), boardTex = canvasTexture(bc);
-      const board = () => { bctx.fillStyle = FUCHSIA; bctx.beginPath(); bctx.roundRect(0, 0, 512, 150, 40); bctx.fill(); bctx.textAlign = 'center'; bctx.fillStyle = '#ffffff'; bctx.font = '600 58px Fredoka, sans-serif'; bctx.fillText(`Gevonden: ${count} van ${N}`, 256, 95); boardTex.needsUpdate = true; };
+      const board = () => { bctx.fillStyle = FUCHSIA; bctx.beginPath(); bctx.roundRect(0, 0, 512, 150, 40); bctx.fill(); bctx.textAlign = 'center'; bctx.fillStyle = '#ffffff'; bctx.font = '600 50px Fredoka, sans-serif'; bctx.fillText(`Gevonden: ${count} van ${N}`, 256, 92); boardTex.needsUpdate = true; };
       for (const ry of [Math.PI / 2, -Math.PI / 2]) { const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.22), M.basic('#ffffff', { map: boardTex, transparent: true })); sign.position.set(tx + (ry > 0 ? 0.006 : -0.006), 1.08, tz); sign.rotation.y = ry; add(sign); }
       add(cyl(0.012, 0.012, 0.2, steelMat, tx, 0.9, tz));
-      const remember = () => store.set('stones', { round, found: stones.filter(s => s.found).map(s => s.i) });
+      const remember = () => store.set('stones20', { round, found: stones.filter(s => s.found).map(s => s.i) });
       const take = (s, quiet = false) => {
         if (s.found) return; s.found = true; s.mesh.visible = s.glint.visible = false; s.tray.visible = true; s.item.pos.y = -99; count++; board();
         if (quiet) return;
         remember(); audio.chord([PENTA[count % 8], PENTA[(count + 2) % 8]], 0.09, 120);
-        toast(count < N ? `Art Stone ${count} van ${N} gevonden! Er staat op: “${STONE_WISHES[s.i]}”` : `Alle ${N} Art Stones gevonden! Ze liggen op de tafel in de interactieve ruimte. Daar kun je ze opnieuw laten reizen.`, 5200);
+        toast(count < N ? `Art Stone ${count} van ${N} gevonden! Er staat op: “${STONE_WISHES[s.i % STONE_WISHES.length]}”` : `Alle ${N} Art Stones gevonden! Ze liggen op de tafel in de interactieve ruimte. Daar kun je ze opnieuw laten reizen.`, 5200);
         if (count === N) audio.chord(FANFARE, 0.09, 130);
       };
       for (let i = 0; i < N; i++) {
-        const mesh = makeStone(100 + i), tray = makeStone(100 + i), a = i / N * TAU, glint = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-        tray.position.set(tx + Math.cos(a) * 0.62, 0.85, tz + Math.sin(a) * 0.62); mesh.userData.live = tray.userData.live = glint.userData.live = true; add(tray); scene.add(mesh, glint);
+        const mesh = makeStone(200 + i), tray = makeStone(200 + i), outer = i < 12, a = outer ? i / 12 * TAU : (i - 11.5) / 8 * TAU, far = outer ? 0.78 : 0.49, glint = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), M.basic('#fff4c8', { map: glintTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        tray.position.set(tx + Math.cos(a) * far, 0.85, tz + Math.sin(a) * far); mesh.userData.live = tray.userData.live = glint.userData.live = true; add(tray); scene.add(mesh, glint);
         const s = { i, mesh, glint, tray, found: false, room: null, item: { pos: new THREE.Vector3(), normal: null, range: 2.4, label: 'Raap de Art Stone op' } }; s.item.action = () => take(s); W.interactables.push(s.item); stones.push(s);
       }
       const hide = () => {   // send the stones on their way: every round they lie somewhere else
@@ -3598,21 +3547,21 @@ function buildGallery() {
         stones.forEach((s, i) => { const [x, y, z] = SPOTS[order[i]], home = groups[roomAt(x, z).id]; s.found = false; s.mesh.visible = s.glint.visible = true; s.tray.visible = false; home.add(s.mesh, s.glint); s.mesh.position.set(x, y + 0.04, z); s.glint.position.set(x, y + 0.13, z); s.item.pos.set(x, y + 0.1, z); s.item.range = y > 1.5 ? 4.4 : 2.4; });
         board(); renderer.shadowMap.needsUpdate = true;
       };
-      const saved = store.get('stones'); if (saved) round = Math.max(0, (saved.round | 0) - 1);   // the same hiding places as last time, and the same finds
+      const saved = store.get('stones20'); if (saved) round = Math.max(0, (saved.round | 0) - 1);   // the same hiding places as last time, and the same finds
       hide(); if (saved) for (const i of saved.found || []) if (stones[i]) take(stones[i], true);
       W.hiddenStones = stones;
       W.animated.push((dt, t) => { for (const s of stones) if (!s.found) { s.glint.quaternion.copy(camera.quaternion); s.glint.material.opacity = 0.3 + 0.3 * Math.sin(t * 3 + s.i * 1.7); } });
-      addObjectInfo(new THREE.Vector3(tx, 1.0, tz), null, { title: 'Jouw vondsten', desc: 'Door de hele galerij liggen tien Art Stones verstopt: in een hoekje, op een bankje, op de vensterbank, boven op een deur… Zie je er één glinsteren? Raap hem op. Alles wat je vindt, komt op deze tafel te liggen.', extra: '★ Alles gevonden? Druk dan nog een keer op E en de stenen gaan opnieuw op reis.' },
+      addObjectInfo(new THREE.Vector3(tx, 1.0, tz), null, { title: 'Jouw vondsten', desc: 'Door de hele galerij liggen twintig Art Stones verstopt: in een hoekje, op een bankje, op de vensterbank, boven op een deur… Zie je er één glinsteren? Raap hem op. Alles wat je vindt, komt op deze tafel te liggen.', extra: '★ Alles gevonden? Druk dan nog een keer op E en de stenen gaan opnieuw op reis.' },
         { category: 'Art Stones Beverwijk', label: 'Bekijk de vondsten-tafel', range: 2.9, keepPanel: true, enterLabel: 'Laat ze opnieuw reizen',
           enter: () => { if (count < N) return toast(`Je hebt er ${count} van de ${N}. Er liggen er nog ${N - count} verstopt in de galerij.`, 3600); hide(); remember(); audio.chord([783.99, 659.25, 523.25], 0.07, 100); toast('De stenen zijn weer op reis! Ze liggen nu op nieuwe plekken.', 4200); } });
     }
-    { // the cards, next to the door to the hall: a turning stand with postcards of eight works, and a letter box; Angela's own card hangs on the other side of the door
+    { // the cards, next to the door to the hall: a turning stand with postcards of twelve works, and a letter box; Angela's own card hangs on the other side of the door
       const A = wallAnchor(room, 'W', 3.1, 1.55), g = new THREE.Group(), stand = new THREE.Group(), at = new THREE.Object3D(); g.position.copy(A.pos); g.rotation.y = A.rotY; add(g); stand.position.set(0, -1.55, 0.86); g.add(stand);
-      const pink = M.std(FUCHSIA, { roughness: 0.45 }), white = M.std('#ffffff', { roughness: 0.4 }), CW = 0.33, CH = CW * 1790 / 1200, R = 0.235, TIERS = [1.68, 1.05], P = [], N = [], T = [], I = [], sheet = picture(null), mat = picture(null);
+      const pink = M.std(FUCHSIA, { roughness: 0.45 }), white = M.std('#ffffff', { roughness: 0.4 }), CW = 0.272, CH = CW * 1790 / 1200, R = 0.235, TIERS = [1.765, 1.305, 0.845], P = [], N = [], T = [], I = [], sheet = picture(null), mat = picture(null);
       stand.add(cyl(0.3, 0.33, 0.05, pink, 0, 0.025, 0, true, 40), cyl(0.028, 0.028, 2.0, white, 0, 1.0, 0, true, 16), ball(0.055, pink, 0, 2.2, 0));
       stand.add(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.15, 0.46, 3, 0.03), pink)); stand.children[stand.children.length - 1].position.y = 2.085;
-      for (const y of [1.97, 1.37, 0.77]) stand.add(cyl(0.21, 0.21, 0.014, white, 0, y, 0, false, 28));
-      for (let n = 0; n < CARDS.length; n++) {   // card n on side n % 4, upper or lower tier; each stands in a little basket of pink wire
+      for (const y of [1.995, 1.535, 1.075, 0.615]) stand.add(cyl(0.21, 0.21, 0.014, white, 0, y, 0, false, 28));
+      for (let n = 0; n < CARDS.length; n++) {   // card n on side n % 4, in one of three tiers; each stands in a little basket of pink wire
         const a = (n % 4) * TAU / 4, s = Math.sin(a), c = Math.cos(a), y = TIERS[n >> 2], piece = (w, h, d, m, across, up, out) => { const b = box(w, h, d, m, 0, 0, 0, d > 0.004); b.position.set(s * (R + out) + c * across, y + up, c * (R + out) - s * across); b.rotation.y = a; stand.add(b); };
         piece(CW + 0.012, CH + 0.012, 0.004, white, 0, 0, -0.003); for (const [up, out] of [[-CH / 2 - 0.014, 0.004], [-CH / 2 - 0.014, 0.03], [-CH / 2 + 0.022, 0.03]]) piece(CW + 0.06, 0.01, 0.01, pink, 0, up, out); for (const e of [-1, 1]) { piece(0.01, CH + 0.03, 0.01, white, e * (CW / 2 + 0.022), 0, -0.004); piece(0.01, 0.046, 0.01, pink, e * (CW / 2 + 0.025), -CH / 2 + 0.004, 0.03); }
         at.position.set(s * (R + 0.002), y, c * (R + 0.002)); at.rotation.set(0, a, 0); at.updateMatrix(); const k = P.length / 3, v = new THREE.Vector3(); for (const [u, w] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { v.set((u - 0.5) * CW, (w - 0.5) * CH, 0).applyMatrix4(at.matrix); P.push(v.x, v.y, v.z); N.push(s, 0, c); T.push((n % 4 + u) / 4, 1 - ((n >> 2) + 1 - w) / CARD_ROWS); } I.push(k, k + 1, k + 2, k, k + 2, k + 3);
@@ -3645,12 +3594,12 @@ function buildGallery() {
       // the card the pointer is on is remembered at the moment of pointing, because the stand turns
       const item = { pos: spot(0, -0.15, 0.9), normal: A.normal, range: 3.2, reach: 1.42, chosen: 0, label: 'Kies een kaartje', aim(p) {
         const h = raycaster.intersectObject(cardMesh)[0]; item.chosen = h ? h.faceIndex >> 1 : -1; if (h || !p) return;
-        const v = stand.worldToLocal(p.clone()); if (v.y < 0.76 || v.y > 1.97) return;   // the foot and the top: no card
-        item.chosen = (((Math.round(Math.atan2(v.x, v.z) / (TAU / 4)) % 4) + 4) % 4) + (v.y > 1.37 ? 0 : 4);   // between the cards or on the wire: the nearest card
+        const v = stand.worldToLocal(p.clone()); if (v.y < 0.615 || v.y > 1.995) return;   // the foot and the top: no card
+        item.chosen = (((Math.round(Math.atan2(v.x, v.z) / (TAU / 4)) % 4) + 4) % 4) + (v.y > 1.535 ? 0 : v.y > 1.075 ? 4 : 8);   // between the cards or on the wire: the nearest card
       }, action() {
         if (document.pointerLockElement) { raycaster.setFromCamera(_ndc.set(0, 0), camera); item.aim(raycaster.intersectObject(stand, true)[0]?.point); } if (item.chosen >= 0) openCard(item.chosen); else W.cardStand.push();   // beside the cards: give the stand a push
       } };
-      W.interactables.push(item, { pos: B.pos.clone().addScaledVector(B.normal, 0.05), normal: B.normal, range: 3.4, reach: 0.9, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length), true) });
+      W.interactables.push(item, { pos: B.pos.clone().addScaledVector(B.normal, 0.05), normal: B.normal, range: 3.4, reach: 0.9, label: 'Neem een visitekaartje mee', action: () => openCard() }, { pos: spot(0.98, -0.08, 0.27), normal: A.normal, range: 3.2, reach: 0.42, label: 'Verstuur een kaart', action: () => openCard(Math.floor(Math.random() * CARDS.length), 'feest') });
       W.stars.push({ x: A.pos.x + 0.5, z: A.pos.z });
     }
   });
@@ -4431,7 +4380,7 @@ function getTown() {
 function buildMarketWorld() {
   const town = getTown();
   const scene = new THREE.Scene(), rnd = mulberry32(78); scene.environment = ENV; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#cfeaf8');
-  const W = { id: 'markt', scene, interactables: [], colliders: [...town.userData.colliders], back: 'H = terug naar binnen', label: 'Op de markt', surface: 'wood', spawn: { x: 0, z: 5.3, yaw: 0 }, comeBack: { x: FRONT.x - 1.5, z: FRONT.z, yaw: Math.PI / 2 } };
+  const W = { id: 'markt', scene, interactables: [], colliders: [...town.userData.colliders], back: 'H = terug naar binnen', label: 'Kaasmarkt Alkmaar, op de Mient', surface: 'wood', spawn: { x: 0, z: 5.3, yaw: 0 }, comeBack: { x: FRONT.x - 1.5, z: FRONT.z, yaw: Math.PI / 2 } };
   const add = o => { scene.add(o); return o; };
   W.constrain = p => { p.x = clamp(p.x, -8.6, 8.6); p.z = clamp(p.z, -8, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
   const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
@@ -4450,7 +4399,7 @@ function buildMarketWorld() {
     W.interactables.push({ pos: new THREE.Vector3(0, 1.3, 6.8), normal: null, range: 3.2, label: 'Ga weer naar binnen', action: () => returnToGallery() });
   }
   W.interactables.push({ pos: new THREE.Vector3(0, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
-      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'Met zo’n kraam vol vrolijke fietsbellen staat Angela op de markt. Elke bel is met de hand beschilderd.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
+      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
   W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); town.userData.light(power, k); };
   fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; };   // the square comes along
   W.update = () => { if (!transitioning && mode === 'play' && player.pos.z > 6.1 && Math.abs(player.pos.x) < FRONT.door / 2) returnToGallery(); }; return W;
@@ -4570,7 +4519,7 @@ const painter = (() => {
       } else for (const d of s.dots) { const [x, y] = turn(d.x, d.y, k, s.sym); dot(c, m + x * S, m + y * S, d.r * S, s.color); }
     }
   }
-  // look: 'studio' = on screen, 'picture' = for the wall or easel, 'skin' = flat, to wrap around the 3D bell or stone
+  // look: 'studio' = on screen, 'picture' = for the wall, 'skin' = flat, to wrap around the 3D bell or stone
   function paint(c, S, look) {
     const m = S / 2, [, dark, light] = K.bases[st.base];
     c.clearRect(0, 0, S, S);
@@ -4637,7 +4586,7 @@ const painter = (() => {
     toolButton(act, K.done, () => {
       place(kind); startPlaying();
       track(kind === 'bell' ? 'bel-gemaakt' : 'steen-gemaakt', kind === 'bell' ? 'Eigen fietsbel ontworpen' : 'Eigen Art Stone beschilderd');
-      if (kind === 'bell') { toast('Prachtig! Jouw ontwerp staat op de ezel én ligt als echte bel ernaast.', 5200); audio.bikeBell(); }
+      if (kind === 'bell') { toast('Prachtig! Jouw ontwerp hangt in het lijstje én ligt als echte bel ernaast.', 5200); audio.bikeBell(); }
       else { toast('Prachtig! Jouw Art Stone ligt op het kussentje. Neem hem mee naar buiten en leg hem neer in de duinen of op het strand.', 6500); audio.chord(FANFARE, 0.08, 110); }
     }, 'primary');
     toolButton(act, 'Bewaar als plaatje', () => {
@@ -4646,11 +4595,12 @@ const painter = (() => {
     });
     toolButton(act, 'Sluiten zonder opslaan', () => startPlaying());
   }
-  // Puts a finished design in the gallery: the bell on the easel and the table, the stone in its frame and on the cushion.
+  // Puts a finished design in the gallery: the bell in its frame and on the plinth, the stone in its frame and on the cushion.
   function place(what) {
     const G = worlds.gallery, keep = [kind, K, st]; kind = what; K = KINDS[what]; st = states[what];
     if (what === 'bell') {
-      paint(G.easelCanvas.getContext('2d'), G.easelCanvas.width, 'picture'); G.easelTexture.needsUpdate = true;
+      const hung = G.works['mijn-fietsbel'], [pc, pctx] = makeCanvas(640, 640); paint(pctx, 640, 'picture'); hung.work.userArt = pc; hung.work.refresh();
+      hung.item.label = 'Bekijk jouw eigen fietsbel'; hung.item.info.desc = 'Deze fietsbel heb jij ontworpen! Hij ligt ook als echte bel hiernaast. Je mag er altijd aan verder werken.';
       paint(G.bellCanvas.getContext('2d'), G.bellCanvas.width, 'skin'); G.bellTexture.needsUpdate = true;
       G.userBell.visible = true; G.userBell.userData.lever.color.set(K.bases[st.base][1]);
     } else {
@@ -4664,18 +4614,24 @@ const painter = (() => {
   }
   return {
     open(what = 'bell', work = null) { kind = what; K = KINDS[what]; st = states[what]; target = work; $('#painter h2').textContent = K.title; $('#painter p').textContent = K.text; build(); render(); },
-    // what the visitor made last time comes back on the easel, the table and the cushion
+    // what the visitor made last time comes back in the frames, on the plinth and on the cushion
     restore() { for (const what of ['bell', 'stone']) { const s = store.get(what); if (!s || !Array.isArray(s.strokes)) continue; states[what].base = s.base || 0; states[what].strokes = s.strokes; place(what); } },
   };
 })();
 
+// The film "Steentjes schilderen" opens in a tab of its own, so the visit to the gallery just waits.
+function openFilm() {
+  if (vr.on) return toast('Het filmpje kun je bekijken zodra je de VR-bril hebt afgezet: het hangt in de interactieve ruimte.', 5200);
+  if (document.pointerLockElement) document.exitPointerLock();
+  const tab = window.open('https://www.youtube.com/watch?v=TZXLhxJxE58', '_blank'); if (tab) tab.opener = null; else toast('Je browser houdt het filmpje tegen. Sta pop-ups toe voor deze pagina en probeer het nog eens.', 5200);
+}
 function openPainter() {
   closePanel(); overlayId = 'painter'; setMode('minigame'); painter.open();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
 /* =========================================================================================
-   9b. PAINTING GAMES – three works that turn into a little game (they share the overlay #game)
+   9b. PAINTING GAMES – works that turn into a little game (they share the overlay #game)
    -----------------------------------------------------------------------------------------
    To add a game: write  games.myGame = work => { ... }  and give a work  game: 'myGame'.
    ========================================================================================= */
@@ -4889,90 +4845,8 @@ games.lines = work => {
   build(); render();
 };
 
-/* ---- Gum-spel: rub away the grey scribbles to uncover the drawing ---- */
-games.eraser = work => {
-  const src = work.source, W0 = 640, H0 = Math.round(640 * src.height / src.width);
-  const { cv, ctx, tools, at } = gameShell('Gum-spel', 'Iemand heeft over deze tekening gekrast! Sleep met de gum over het grijs tot de tekening weer helemaal schoon is.', W0, H0);
-  const scribble = () => { work.cover = makeCanvas(W0, H0)[0]; drawGraphite(work.cover.getContext('2d'), W0, H0); };
-  if (!work.cover || work.cover.height !== H0) scribble();
-  let cctx = work.cover.getContext('2d'), down = false, last = null, pos = null, lastCheck = 0;
-  const label = toolLabel(tools);
-  const cleared = () => { const d = cctx.getImageData(0, 0, W0, H0).data; let clear = 0, n = 0; for (let i = 3; i < d.length; i += 4 * 53) { n++; if (d[i] < 110) clear++; } return clear / n; };
-  const show = p => { label.textContent = work.done ? 'Helemaal schoon!' : `Schoongegumd: ${Math.round(p * 100)}%`; };
-  const render = () => {
-    ctx.drawImage(src, 0, 0, W0, H0); if (work.done) return;
-    ctx.drawImage(work.cover, 0, 0);
-    if (pos) {   // the eraser
-      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(-0.5);
-      ctx.fillStyle = '#ff8fb1'; ctx.strokeStyle = '#3a2140'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-26, -40, 52, 80, 10); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#4aa8e0'; ctx.beginPath(); ctx.roundRect(-26, -40, 52, 34, [10, 10, 0, 0]); ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-  };
-  const rub = p => {
-    cctx.globalCompositeOperation = 'destination-out'; cctx.lineCap = 'round'; cctx.lineWidth = 74;
-    cctx.beginPath(); cctx.moveTo(last ? last.x : p.x, last ? last.y : p.y); cctx.lineTo(p.x + 0.01, p.y); cctx.stroke();
-    cctx.globalCompositeOperation = 'source-over'; last = p;
-  };
-  const finish = () => {
-    worlds.gallery.finishWork(work.id); show(1); render();
-    toast('Schoon! De tekening is weer helemaal tevoorschijn gekomen.', 4500); audio.chord(FANFARE, 0.08, 110);
-  };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture?.(e.pointerId); if (work.done) return; down = true; last = null; pos = at(e); rub(pos); render(); });
-  cv.addEventListener('pointermove', e => {
-    pos = at(e);
-    if (down && !work.done) {
-      rub(pos); if (Math.random() < 0.2) audio.scratch(0.03);
-      const now = performance.now();
-      if (now - lastCheck > 220) { lastCheck = now; const p = cleared(); show(p); if (p > 0.8) finish(); }
-    }
-    render();
-  });
-  const up = () => { if (down) work.refresh(); down = false; last = null; };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('pointerleave', () => { pos = null; render(); });
-  const act = toolActions(tools);
-  toolButton(act, 'Nog een keer bekrassen', () => { scribble(); cctx = work.cover.getContext('2d'); worlds.gallery.resetWork(work.id); show(0); render(); });
-  toolButton(act, 'Terug naar de galerij', () => { work.refresh(); startPlaying(); }, 'primary');
-  cv.style.cursor = 'none';
-  show(cleared()); render();
-};
-
-/* ---- Schuifpuzzel: slide the pieces until the painting is whole again ---- */
-games.puzzle = work => {
-  const src = work.source, S = 600, H0 = Math.round(S * src.height / src.width);
-  const { cv, ctx, tools } = gameShell('Schuifpuzzel', 'Klik op een stukje naast het lege vakje om het te verschuiven. Lukt het jou om het schilderij weer heel te maken?', S, H0);
-  const st = { moves: 0, peek: false, numbers: false };
-  const render = () => { if (work.done || st.peek) ctx.drawImage(src, 0, 0, S, H0); else drawPuzzle(ctx, src, work.tiles, S, H0, st.numbers); };
-  const shuffle = n => { work.tiles = shuffleTiles(n, n === 3 ? 60 : 180); st.moves = 0; st.peek = false; worlds.gallery.resetWork(work.id); build(); render(); };
-  cv.addEventListener('pointerdown', e => {
-    if (work.done || st.peek) return;
-    const n = Math.round(Math.sqrt(work.tiles.length)), r = cv.getBoundingClientRect();
-    const col = Math.floor((e.clientX - r.left) / r.width * n), row = Math.floor((e.clientY - r.top) / r.height * n), p = row * n + col;
-    const blank = work.tiles.indexOf(n * n - 1);
-    if (Math.abs(Math.floor(blank / n) - row) + Math.abs(blank % n - col) !== 1) { audio.note(196, 0.04, 0.15); return; }
-    [work.tiles[p], work.tiles[blank]] = [work.tiles[blank], work.tiles[p]]; st.moves++; audio.note(pick(PENTA.slice(0, 5)), 0.05, 0.3);
-    if (work.tiles.every((t, i) => t === i)) {
-      worlds.gallery.finishWork(work.id);
-      toast(`Gelukt in ${st.moves} zetten! Het schilderij hangt weer heel in de zaal.`, 5000); audio.chord(FANFARE, 0.08, 110);
-    } else work.refresh();
-    build(); render();
-  });
-  const build = () => {
-    tools.innerHTML = '';
-    toolLabel(tools).textContent = work.done ? 'Opgelost!' : `Zetten: ${st.moves}`;
-    const lv = toolGroup(tools, 'Nieuwe puzzel');
-    toolButton(lv, '3 × 3 (makkelijk)', () => shuffle(3), 'opt'); toolButton(lv, '4 × 4 (lastig)', () => shuffle(4), 'opt');
-    const act = toolActions(tools);
-    if (!work.done) {
-      toolButton(act, st.peek ? 'Verder puzzelen' : 'Bekijk het voorbeeld', () => { st.peek = !st.peek; build(); render(); });
-      toolButton(act, st.numbers ? 'Cijfers verbergen' : 'Hulp: toon cijfers', () => { st.numbers = !st.numbers; build(); render(); });
-    }
-    toolButton(act, 'Terug naar de galerij', () => startPlaying(), 'primary');
-  };
-  build(); render();
-};
-
-/* ---- Stenen-atelier: paint your own Art Stone (uses the same studio as the bicycle bells) ---- */
+/* ---- Bellen-atelier and stenen-atelier: paint your own bicycle bell or Art Stone (one studio) ---- */
+games.bellpaint = work => { overlayId = 'painter'; setMode('minigame'); painter.open('bell', work); };
 games.stonepaint = work => { overlayId = 'painter'; setMode('minigame'); painter.open('stone', work); };
 
 
@@ -5200,24 +5074,46 @@ function openTitles(focus = null) {
   if (focusRow) setTimeout(() => { focusRow.scrollIntoView({ block: 'center' }); focusRow.querySelector('input').focus(); }, 60); else $('#titles .card').scrollTop = 0;
 }
 $('#titlesDone').onclick = () => startPlaying();
-// The cards to take home: Angela's own card, or a postcard of one of eight works with a greeting of the visitor on it.
-const CARDS = [['zwart-06', '#12857d'], ['abstract-09', '#7a45c7'], ['neuro-07', '#cf1a80'], ['zwart-02', '#2873b0'], ['potlood-01', '#c4500f'], ['abstract-02', '#cf1a80'], ['potlood-03', '#7a45c7'], ['abstract-03', '#12857d']];   // four in a row on the sheet
+// The cards to take home: Angela's own card, or a postcard of one of twelve works with a greeting of the visitor on it.
+// The colour behind each work is the colour of one of the walls.
+const CARDS = [['doekje-17', WALL.hal], ['abstract-42', WALL.abstract], ['potlood-05', WALL.portret], ['zwart-05', WALL.neuro], ['abstract-05', WALL.kinder], ['abstract-25', WALL.potlood], ['abstract-18', WALL.portret], ['abstract-15', WALL.abstract],
+  ['abstract-06', WALL.potlood], ['doekje-15', WALL.neuro], ['neuro-14', WALL.kinder], ['abstract-40', WALL.hal]];   // four in a row on the sheet
+const cardFont = px => `700 ${px}px "KG Be Still And Know", Arial, Helvetica, sans-serif`;   // Angela's choice; Arial where that font is not installed
 const MINE = CARDS.length, myNeuro = () => worlds.gallery?.works['mijn-neuroart']?.work.userArt;   // card number MINE = the neuro-art of the visitor
 // The holiday card can be chosen from 15 November until 10 January (or with ?feest behind the address).
 const holidays = (d = new Date()) => { const n = (d.getMonth() + 1) * 100 + d.getDate(); return n >= 1115 || n <= 110 || new URLSearchParams(location.search).has('feest'); };
 const CARD_ROWS = CARDS.length / 4, cardArt = i => IMG + CARDS[i][0] + (CARDS[i][0].startsWith('potlood') ? '.jpg' : '.webp');
-const cards = { now: -1, festive: false, img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
-// One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in white.
-function drawPostcard(ctx, i, art, logo, greeting, festive = false) {
-  const W = 1200, H = 1790, color = i === MINE ? FUCHSIA : CARDS[i][1], M = 56; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
+const cards = { now: -1, look: 'gewoon', img: {}, load(src) { return this.img[src] ??= new Promise(done => { const im = new Image(); im.onload = () => done(im); im.onerror = () => { delete this.img[src]; done(null); }; im.src = (EMBEDDED && EMBEDDED[src]) || src; }); } };
+// One postcard of 1200 x 1790: the whole work on top, below it a coloured part with the greeting and the logo in one dark colour (white on fuchsia).
+const GREETINGS = { gewoon: 'Vrolijk en kleurrijk', jarig: 'Van harte gefeliciteerd!', feest: 'Fijne feestdagen!' };   // what it says as long as nothing is typed
+function drawPostcard(ctx, i, art, logo, greeting, look = 'gewoon') {
+  const W = 1200, H = 1790, color = i === MINE ? FUCHSIA : CARDS[i][1], pen = i === MINE ? '#ffffff' : INK, M = 56; ctx.fillStyle = color; ctx.fillRect(0, 0, W, H);
   let bottom = 1200; if (art) { const s = Math.min((W - 2 * M) / art.width, 1150 / art.height), w = art.width * s, h = art.height * s; ctx.fillStyle = '#ffffff'; ctx.fillRect((W - w) / 2 - 12, M - 12, w + 24, h + 24); ctx.drawImage(art, (W - w) / 2, M, w, h); bottom = M + h; }
   const lw = 400, lh = logo ? lw * logo.height / logo.width : 0, ly = H - 84 - lh;
-  if (logo) { const [cv, c] = makeCanvas(800, Math.round(800 * logo.height / logo.width)); c.drawImage(logo, 0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(cv, (W - lw) / 2, ly, lw, lh); }
+  if (logo) { const [cv, c] = makeCanvas(800, Math.round(800 * logo.height / logo.width)); c.drawImage(logo, 0, 0, cv.width, cv.height); c.globalCompositeOperation = 'source-in'; c.fillStyle = pen; c.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(cv, (W - lw) / 2, ly, lw, lh); }
   let foot = ly; if (i === MINE) { foot -= 52; ctx.font = '500 34px Arial, Helvetica, sans-serif'; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText('Zelf gemaakt in de galerij van', W / 2, ly - 22); }
-  if (festive) { drawHolidays(ctx, W, H, bottom + 12, ly); bottom += 84; }
-  const text = (greeting || '').trim() || (festive ? 'Fijne feestdagen!' : 'Vrolijk en kleurrijk'), room = foot - bottom - 60, lines = size => { ctx.font = `700 ${size}px Caveat, cursive`; const out = []; let line = ''; for (const word of text.split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > W - 2 * M - 30) { out.push(line); line = word; } else line = next; } out.push(line); return out; };
-  let size = 124, L = lines(size); while (size > 40 && (L.length * size * 0.95 > room || L.some(x => ctx.measureText(x).width > W - 2 * M - 30))) L = lines(size -= 4);
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + foot) / 2 - (L.length - 1) * size * 0.95 / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * 0.95)); ctx.textBaseline = 'alphabetic';
+  if (look !== 'gewoon') { (look === 'jarig' ? drawBirthday : drawHolidays)(ctx, W, H, bottom + 12, ly, pen); bottom += look === 'jarig' ? 100 : 84; }
+  const text = (greeting || '').replace(/\s+$/, '') || GREETINGS[look], room = foot - bottom - 50, wide = W - 2 * M - 30, LINE = 1.16;
+  const lines = px => {   // every return the visitor typed starts a new line; a long line is broken between two words
+    ctx.font = cardFont(px); const out = [];
+    for (const part of text.split('\n')) { let line = ''; for (const word of part.trim().split(/\s+/)) { const next = line ? line + ' ' + word : word; if (line && ctx.measureText(next).width > wide) { out.push(line); line = word; } else line = next; } out.push(line); }
+    return out;
+  };
+  let size = 92, L = lines(size); while (size > 24 && (L.length * size * LINE > room || L.some(x => ctx.measureText(x).width > wide))) L = lines(size -= 2);
+  ctx.fillStyle = pen; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const y0 = (bottom + foot) / 2 - (L.length - 1) * size * LINE / 2; L.forEach((x, n) => ctx.fillText(x, W / 2, y0 + n * size * LINE)); ctx.textBaseline = 'alphabetic';
+}
+// The birthday look: a string of flags below the painting, balloons left and right of the logo, and confetti.
+function drawBirthday(ctx, W, H, top, ly, pen) {
+  const rnd = mulberry32(365), sag = x => top + 8 + 40 * Math.pow(Math.sin(x / W * Math.PI * 3), 2), C = ['#E0218A', '#ffffff', '#12968D', '#FF6B5E', '#7A45C7', '#2F80C0']; ctx.save(); ctx.lineCap = ctx.lineJoin = 'round';
+  for (let k = 0; k < 16; k++) { const x0 = k * W / 16 + 5, x1 = (k + 1) * W / 16 - 5, m = (x0 + x1) / 2; ctx.fillStyle = C[k % C.length]; ctx.beginPath(); ctx.moveTo(x0, sag(x0)); ctx.lineTo(x1, sag(x1)); ctx.lineTo(m, sag(m) + 74); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = pen; ctx.lineWidth = 5; ctx.beginPath(); for (let x = 0; x <= W; x += 10) ctx.lineTo(x, sag(x)); ctx.stroke();
+  for (let k = 0; k < 60; k++) { const left = k % 2, x = (left ? 0 : W - 370) + rnd() * 370, y = ly - 40 + rnd() * (H - ly + 30); ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * 6); ctx.fillStyle = C[k % C.length]; ctx.fillRect(-9, -4, 18, 8); ctx.restore(); }
+  for (const [x, y, r, c] of [[96, ly + 50, 50, 0], [196, ly + 12, 44, 2], [286, ly + 66, 38, 4], [W - 96, ly + 50, 50, 5], [W - 196, ly + 12, 44, 3], [W - 286, ly + 66, 38, 0]]) {
+    ctx.strokeStyle = pen; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y + r * 1.2); ctx.quadraticCurveTo(x + 22, y + r * 2, x - 4, H + 6); ctx.stroke();
+    ctx.fillStyle = C[c]; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.18, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(x, y + r * 1.12); ctx.lineTo(x - 9, y + r * 1.36); ctx.lineTo(x + 9, y + r * 1.36); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.45, r * 0.16, r * 0.3, 0.5, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
 }
 // The holiday look: a string of coloured lights below the painting, and snow and stars left and right of the logo.
 function drawHolidays(ctx, W, H, top, ly) {
@@ -5236,17 +5132,17 @@ function drawHolidays(ctx, W, H, top, ly) {
   ctx.restore();
 }
 async function cardSheet() {   // for tools/make_cards.mjs
-  await document.fonts.load('700 100px Caveat'); const [cv, ctx] = makeCanvas(1920, Math.round(480 * 1790 / 1200) * CARD_ROWS), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
+  const [cv, ctx] = makeCanvas(1920, Math.round(480 * 1790 / 1200) * CARD_ROWS), [one, c] = makeCanvas(1200, 1790), logo = await cards.load(IMG + 'logo.webp'); ctx.imageSmoothingQuality = 'high';
   for (let i = 0; i < CARDS.length; i++) { drawPostcard(c, i, await cards.load(cardArt(i)), logo, ''); ctx.drawImage(one, i % 4 * 480, (i >> 2) * cv.height / CARD_ROWS, 480, cv.height / CARD_ROWS); } return cv.toDataURL('image/webp', 0.86);
 }
 async function showCard(i) {
   cards.now = i; const own = i < 0; for (const b of $('#cardPick').children) b.classList.toggle('on', +b.dataset.i === i);
-  $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardLook').classList.toggle('hidden', own || !holidays()); for (const b of $('#cardLook').children) b.classList.toggle('on', (b.dataset.look === 'feest') === cards.festive); $('#cardText').placeholder = cards.festive ? 'Fijne feestdagen!' : 'Schrijf hier je groet';
+  $('#cardImg').classList.toggle('hidden', !own); $('#cardBig').classList.toggle('hidden', own); $('#cardText').classList.toggle('hidden', own); $('#cardLook').classList.toggle('hidden', own); for (const b of $('#cardLook').children) { b.classList.toggle('on', b.dataset.look === cards.look); if (b.dataset.look === 'feest') b.classList.toggle('hidden', !holidays()); } $('#cardText').placeholder = cards.look === 'gewoon' ? 'Schrijf hier je groet' : GREETINGS[cards.look];
   $('#cardHow').textContent = i === MINE ? 'Dit is jouw eigen neuro-art. Schrijf er een groet op en bewaar je kaart.' : own ? 'Dit is het visitekaartje van Angela. Kies hieronder een ansichtkaart als je liever een schilderij meeneemt.' : 'Schrijf er een groet op en bewaar je kaart. Je mag hem opsturen naar wie je maar wilt.';
-  if (own) return; const [art, logo] = await Promise.all([i === MINE ? myNeuro() : cards.load(cardArt(i)), cards.load(IMG + 'logo.webp'), document.fonts?.load('700 100px Caveat').catch(() => 0)]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value, cards.festive);
+  if (own) return; const [art, logo] = await Promise.all([i === MINE ? myNeuro() : cards.load(cardArt(i)), cards.load(IMG + 'logo.webp')]); if (cards.now === i) drawPostcard($('#cardBig').getContext('2d'), i, art, logo, $('#cardText').value, cards.look);
 }
-function openCard(i = -1, festive = false) {
-  cards.festive = festive && holidays();
+function openCard(i = -1, look = 'gewoon') {
+  cards.look = look === 'feest' && !holidays() ? 'gewoon' : look;
   const src = IMG + 'visitekaartje.jpg', url = (EMBEDDED && EMBEDDED[src]) || src, pick = $('#cardPick'), sheet = (EMBEDDED && EMBEDDED[IMG + 'kaarten.webp']) || IMG + 'kaarten.webp'; $('#cardImg').src = url; $('#cardSave').href = url;
   if (!pick.children.length) for (let n = -1; n < CARDS.length; n++) { const b = document.createElement('button'); b.dataset.i = n; b.title = n < 0 ? 'Visitekaartje van Angela' : (TEXTS[CARDS[n][0]] || [''])[0]; b.setAttribute('aria-label', b.title); b.style.backgroundImage = `url("${n < 0 ? url : sheet}")`; if (n >= 0) { b.style.backgroundSize = `400% ${CARD_ROWS * 100}%`; b.style.backgroundPosition = `${n % 4 / 3 * 100}% ${(n >> 2) / (CARD_ROWS - 1) * 100}%`; } b.onclick = () => { audio.note(880, 0.03, 0.2); showCard(n); }; pick.appendChild(b); }
   const art = myNeuro(); let own = pick.querySelector('.mine'); pick.classList.toggle('mine', !!art);
@@ -5255,8 +5151,8 @@ function openCard(i = -1, festive = false) {
   closePanel(); overlayId = 'card'; setMode('minigame'); if (vr.on) return; audio.note(880, 0.04, 0.35); showCard(i); $('#cardView .card').scrollTop = 0;
   if (document.pointerLockElement) document.exitPointerLock();
 }
-for (const b of $('#cardLook').children) b.onclick = () => { cards.festive = b.dataset.look === 'feest'; audio.note(988, 0.03, 0.2); showCard(cards.now); };
-$('#cardText').oninput = () => showCard(cards.now);
+for (const b of $('#cardLook').children) b.onclick = () => { cards.look = b.dataset.look; audio.note(988, 0.03, 0.2); showCard(cards.now); };
+$('#cardText').oninput = e => { const t = e.target, all = t.value.split('\n'); if (all.length > 6) t.value = all.slice(0, 6).join('\n'); showCard(cards.now); };   // at most six lines
 $('#cardDone').onclick = () => startPlaying();
 // "Versturen": the phone or tablet asks itself how and to whom (WhatsApp, mail, …). Only there when the device can do it.
 const canSend = (() => { try { return !!navigator.canShare?.({ files: [new File([''], 'kaart.jpg', { type: 'image/jpeg' })] }); } catch (e) { return false; } })(); $('#cardSend').classList.toggle('hidden', !canSend);
