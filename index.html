@@ -525,6 +525,10 @@ const TEXTS = {
   'bellen-foto-1': ['Bellen in het licht', 'Verfsterren en stippen op zwart, blauw, wit en glanzend chroom.'],
   'bellen-foto-2': ['Bellen bij elkaar', 'Zwarte armen op wit, met daarop de vrolijkste stippen.'],
   'bellen-foto-3': ['Negenenveertig bellen', 'Zeven rijen van zeven, en er zijn er geen twee hetzelfde.'],
+  'bellen-foto-4': ['Verfsterren', 'Zo begint een bel: een klodder verf die alle kanten op mag spetteren.'],
+  'bellen-foto-5': ['Bellen op een rij', 'Lijnen, stippen en vlekken: elke bel is een schilderijtje op zich.'],
+  'bellen-kunstwerk-1': ['Bellenkunstwerk 1', 'Drieënvijftig echte fietsbellen, stuk voor stuk met de hand beschilderd: spetterende sterren met stip voor stip de kleuren erop.'],
+  'bellen-kunstwerk-2': ['Bellenkunstwerk 2', 'Drieënvijftig beschilderde fietsbellen vol dansende lijnen en stippen. Zie je het beestje dat ertussen is gekropen?'],
   /* ---------------- Kindertekeningen: Angela's own captions, 'title - date' (the date gets a line of its own under the drawing) ---------------- */
   'kind-001': ['Huis met geel dak - 29 oktober 1964', 'Een blauw huis met een geel dak en een rij bloemen in het gras.'],
   'kind-002': ['Op stap - november 1964', 'Lange benen, zwaaiende armen en overal roze.'],
@@ -823,6 +827,10 @@ const WORKS_FIXED = [
   { id: 'bellen-foto-2', room: 'bellen', wall: 'S', at: 5.8, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-2.webp', category: 'Fietsbellen' },
   { id: 'bellen-foto-3', room: 'bellen', wall: 'S', at: 4.25, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-3.webp', category: 'Fietsbellen' },
   { id: 'bellen-foto-1', room: 'bellen', wall: 'S', at: 2.7, size: [1.36, 1.36], y: 2.2, image: IMG + 'bellen-foto-1.webp', category: 'Fietsbellen' },
+  { id: 'bellen-kunstwerk-1', room: 'bellen', wall: 'N', at: -4.95, size: [1.52, 1.2], y: 1.62, image: IMG + 'bellen-kunstwerk-1.webp', bells: true, category: 'Fietsbellen' },
+  { id: 'bellen-foto-4', room: 'bellen', wall: 'N', at: -3.2, size: [1.2, 1.2], y: 1.62, image: IMG + 'bellen-foto-4.webp', category: 'Fietsbellen' },
+  { id: 'bellen-kunstwerk-2', room: 'bellen', wall: 'N', at: 3.45, size: [1.52, 1.2], y: 1.62, image: IMG + 'bellen-kunstwerk-2.webp', bells: true, category: 'Fietsbellen' },
+  { id: 'bellen-foto-5', room: 'bellen', wall: 'N', at: 5.05, size: [0.9, 1.2], y: 1.62, image: IMG + 'bellen-foto-5.webp', category: 'Fietsbellen' },
 
   { id: 'about', room: 'entree', wall: 'W', at: 3.25, size: [2.3, 2.1], y: 1.8, board: 'about', category: 'Over de kunstenaar',
     title: 'De kleurrijke wereld van Angela', label: 'Lees “De kleurrijke wereld van Angela”', desc: ABOUT.flat().join(' ') },
@@ -2677,17 +2685,50 @@ function makeBell(tex, circle, radius = 0.09, leverColor = '#2b2630') {
   const pad = ball(radius * 0.2, lever, radius * 1.38, radius * 0.1, 0); pad.scale.set(1.25, 0.4, 0.9); arm.add(pad);
   g.userData = { dome, lever }; return g;
 }
-// The bells in the stepped display: 55 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, seven in a row). First the 29 that were made
-// to order, then 26 painted ones. LEVERS: the colour of the lever of each bell.
-const SHOW_BELLS = { image: 'fietsbel-bestelling.webp', orders: 29, count: 55, cols: 7, rows: 8 };
-const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#d8407a', '#d8407a', '#d8407a', '#1f1c22', '#d8407a'];
-function showBells() {   // a list of 55 bells that all share one picture
-  const sheet = M.std('#ffffff', { roughness: 0.2, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.16 }), { cols, rows, count, image } = SHOW_BELLS;
-  sheet.map = sheet.emissiveMap = canvasTexture(makeCanvas(4, 4)[0]);   // until the photo is there; fuse() needs to know that there will be one
-  if (CAN_LOAD_IMAGES) new THREE.TextureLoader().load(IMG + image, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; sheet.map = sheet.emissiveMap = tex; sheet.needsUpdate = true; });
+// The bells in the stepped display and on the market stall: 78 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, eight in a row). First the 29 that were made
+// to order, then 49 painted ones. LEVERS: the colour of the lever of each bell.
+const SHOW_BELLS = { image: 'fietsbel-bestelling.webp', orders: 29, count: 78, cols: 8, rows: 10 };
+const BELL = 0.052;   // the radius of a bell in metres: everywhere (almost) as big as a real one
+const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#d8407a', '#d8407a', '#d8407a', '#1f1c22', '#d8407a', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#8a8d92', '#d8407a', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#b18be0', '#d8407a', '#a9c46a', '#a9c46a', '#d8407a', '#b18be0', '#d8407a', '#a9c46a', '#b18be0', '#b18be0', '#f1f2f4', '#f1f2f4', '#f1f2f4'];
+const TEXT_BELLS = { image: 'fietsbel-tekst.webp', count: 16, cols: 4, rows: 4 };   // the bells with a slogan; the round signs above the stall show the same words
+const TEXT_LEVERS = ['#c8262b', '#d3205f', '#b2c24a', '#b48fd6', '#8fae3c', '#ac88c5', '#2d2b2f', '#17171f', '#8fae2c', '#2f2c30', '#1c1b20', '#c62f5c', '#dc3f66', '#5fc0c0', '#2a272b', '#201f24'];
+const bellSheets = new Map();
+function bellSheet(image, own = '') {   // the shared material of a sheet full of bells; the square has its 'own', because it has other light
+  const key = image + own, waiting = bellSheets.get(image) || { tex: null, mats: [] }; bellSheets.set(image, waiting); if (bellSheets.has(key) && own) return bellSheets.get(key); if (!own && waiting.main) return waiting.main;
+  const m = M.std('#ffffff', { roughness: 0.2, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.16 }), show = tex => { m.map = m.emissiveMap = tex; m.needsUpdate = true; };
+  if (own) bellSheets.set(key, m); else waiting.main = m;
+  m.map = m.emissiveMap = waiting.tex || canvasTexture(makeCanvas(4, 4)[0]); waiting.mats.push(show);   // until the photo is there; fuse() needs to know that there will be one
+  if (waiting.mats.length === 1 && CAN_LOAD_IMAGES) new THREE.TextureLoader().load(IMG + image, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; waiting.tex = tex; waiting.mats.forEach(f => f(tex)); });
+  return m;
+}
+function sheetBells({ image, count, cols, rows }, levers) {
   return [...Array(count)].map((_, i) => {
-    const k = 0.484, bell = makeBell(null, { u: (i % cols + 0.5) / cols, v: 1 - (Math.floor(i / cols) + 0.5) / rows, ru: k / cols, rv: k / rows }, 0.125, LEVERS[i]); bell.userData.dome.material = sheet; return bell;
+    const k = 0.484, bell = makeBell(null, { u: (i % cols + 0.5) / cols, v: 1 - (Math.floor(i / cols) + 0.5) / rows, ru: k / cols, rv: k / rows }, BELL, levers[i]); bell.userData.dome.material = bellSheet(image); return bell;
   });
+}
+const showBells = () => sheetBells(SHOW_BELLS, LEVERS), textBells = () => sheetBells(TEXT_BELLS, TEXT_LEVERS);
+// A table full of bells: simpler ones, because there are hundreds of them. items: [x, y, z, sheet (0 painted, 1 words), number, lean]
+function bellField(items) {
+  const g = new THREE.Group(), pads = [], mats = [SHOW_BELLS, TEXT_BELLS].map(b => bellSheet(b.image, 'markt'));
+  for (const [x, y, z, k, i, lean] of items) {
+    const { cols, rows } = k ? TEXT_BELLS : SHOW_BELLS, geo = new THREE.SphereGeometry(1, 16, 5, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let n = 0; n < p.count; n++) uv.setXY(n, (i % cols + 0.5 + p.getX(n) * 0.484) / cols, 1 - (Math.floor(i / cols) + 0.5 + p.getZ(n) * 0.484) / rows);
+    const m = new THREE.Mesh(geo, mats[k]); m.scale.set(BELL, BELL * 0.7, BELL); m.rotation.x = lean; m.position.set(x, y, z); g.add(m);
+    pads.push({ p: [x + BELL * 1.12, y - BELL * 0.2, z + BELL * 0.62], s: [0.017, 0.005, 0.01], r: [lean, -0.5, 0], c: (k ? TEXT_LEVERS : LEVERS)[i] });
+  }
+  fuse(g); g.add(instanced(new THREE.SphereGeometry(1, 8, 5), M.std('#ffffff', { roughness: 0.4 }), pads)); return g;
+}
+// The two artworks made of bells (bellen-kunstwerk-1 and 2.webp): rows of eight and seven, 53 bells in all. The photo hangs on the wall and a real dome
+// comes out of every bell in it.
+const BELL_ART = { size: [1.52, 1.2], pitch: 0.18, rows: 7, r: 0.055 };
+function bellDomes(tex) {
+  const { size: [w, h], pitch, rows, r } = BELL_ART, g = new THREE.Group(), mat = M.std('#ffffff', { map: tex, roughness: 0.2, metalness: 0.1, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.3 });
+  for (let row = 0; row < rows; row++) for (let n = 8 - row % 2, c = 0; c < n; c++) {
+    const x = (c - (n - 1) / 2) * pitch, y = -(row - (rows - 1) / 2) * pitch * 0.87, geo = new THREE.SphereGeometry(1, 28, 9, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + (x + p.getX(i) * r) / w, 0.5 + (y - p.getZ(i) * r) / h);
+    const m = new THREE.Mesh(geo, mat); m.scale.set(r, r * 0.6, r); m.rotation.x = Math.PI / 2; m.position.set(x, y, 0.013); g.add(m);
+  }
+  return fuse(g);
 }
 // The photo (or a painted stand-in) for one of Angela's bells: resolves with { cv, circle, lever }.
 function bellPicture(i) {
@@ -2754,9 +2795,9 @@ function makeStone(seed, size = 0.09) {
 
 
 // A bicycle, seen from the side. bellNo > 0 puts one of Angela's bells on the handlebar.
-function makeBike(color, bellNo = 0) {
+function makeBike(color, bellNo = 0, whole = false) {   // whole: painted all over, tyres and all
   const g = new THREE.Group();
-  const paint = M.std(color, { roughness: 0.35, metalness: 0.3 }), dark = M.std('#2b2630', { roughness: 0.7 }), steel = M.std('#c9ced6', { metalness: 0.8, roughness: 0.3 });
+  const paint = M.std(color, { roughness: 0.35, metalness: whole ? 0 : 0.3 }), dark = whole ? paint : M.std('#2b2630', { roughness: 0.7 }), steel = whole ? paint : M.std('#c9ced6', { metalness: 0.8, roughness: 0.3 });
   const tube = (a, b, r, m) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, va.distanceTo(vb), 8), m);
     mesh.position.copy(va).add(vb).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize()); g.add(mesh);
@@ -2767,7 +2808,7 @@ function makeBike(color, bellNo = 0) {
   tube(S, [-0.24, 0.95, 0], 0.014, steel); g.add(box(0.26, 0.05, 0.14, dark, -0.25, 0.97, 0));              // saddle
   tube(Hd, [0.32, 1.04, 0], 0.014, steel); tube([0.32, 1.04, -0.27], [0.32, 1.04, 0.27], 0.013, steel);     // stem and handlebar
   for (const s of [-1, 1]) tube([0.32, 1.04, s * 0.2], [0.32, 1.04, s * 0.29], 0.019, dark);                // grips
-  if (bellNo) bellPicture(bellNo).then(({ cv, circle, lever }) => { const bell = makeBell(canvasTexture(cv), circle, 0.05, lever); bell.position.set(0.32, 1.06, 0.11); g.add(bell); });
+  if (bellNo) bellPicture(bellNo).then(({ cv, circle, lever }) => { const bell = makeBell(canvasTexture(cv), circle, BELL, lever); bell.position.set(0.32, 1.06, 0.11); g.add(bell); });
   return g;
 }
 
@@ -3205,7 +3246,7 @@ function buildGallery() {
       const fr = new Batch().wall(at0); fr.frame(w, h, b, b + 0.02); const fm = fr.mesh(frameMat); fm.castShadow = true; g.add(fm);
       const sh = new Batch().wall(at0); sh.shadow(w + 2 * b, h + 2 * b); const sm = sh.mesh(shadowMat); sm.renderOrder = 1; g.add(sm);
       const artMat = work.picture = picture(null); artMat.color.set('#e9e4da');
-      const setMap = tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; artMat.map = tex; artMat.color.setScalar(lerp(DAY, EVE, night.k)); artMat.needsUpdate = true; };
+      const setMap = tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; if (work.bells) { g.add(bellDomes(tex)); renderer.shadowMap.needsUpdate = true; } artMat.map = tex; artMat.color.setScalar(lerp(DAY, EVE, night.k)); artMat.needsUpdate = true; };
       if (work.board || work.blank || work.grey || work.leaf) {   // a "live" work is drawn on a canvas, so games and boards can repaint it
         const px = work.board ? 1024 : 640; work.canvas = makeCanvas(px, Math.round(px * h / w))[0];
         work.texture = canvasTexture(work.canvas); setMap(work.texture); work.refresh = () => { drawLiveWork(work); work.texture.needsUpdate = true; };
@@ -3498,43 +3539,30 @@ function buildGallery() {
 
   /* ---- Bicycle bells ---- */
   inRoom('bellen', room => {
-    const bells = (A, w, h, from, n, cols, r) => {
-      const g = new THREE.Group(), here = cur; g.position.copy(A.pos); g.rotation.y = A.rotY; here.add(g);
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.std('#fffafc', { roughness: 0.9, emissive: '#ffffff', emissiveIntensity: 0.12 })); back.position.z = 0.012; g.add(back);
-      const at0 = { pos: new THREE.Vector3(), rotY: 0, normal: new THREE.Vector3(0, 0, 1) }, fr = new Batch().wall(at0); fr.frame(w, h, 0.06, 0.08); g.add(fr.mesh(frameMat));
-      const sh = new Batch().wall(at0); sh.shadow(w + 0.12, h + 0.12); g.add(sh.mesh(shadowMat));
-      const rows = Math.ceil(n / cols);
-      Promise.all([...Array(n)].map((_, i) => bellPicture(from + i))).then(all => { all.forEach(({ cv, circle, lever }, i) => {
-        const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), bell = makeBell(canvasTexture(cv), circle, r, lever);
-        bell.rotation.x = Math.PI / 2; bell.position.set((i % cols - (inRow - 1) / 2) * w / cols * 0.96 - r * 0.15, ((rows - 1) / 2 - row) * h / rows * 0.96, 0.06); g.add(bell);
-      }); fuse(g); });
-      addObjectInfo(A.pos.clone().addScaledVector(A.normal, 0.05), A.normal, { title: 'Fietsbellen', desc: 'Kleurrijke fietsbellen, stuk voor stuk met de hand beschilderd of voorzien van een eigen tekst. Geen twee zijn hetzelfde – en ze klinken net zo vrolijk als ze eruitzien.', extra: '★ Druk nog een keer op E en luister: tring tring!' },
-        { category: 'Fietsbellen', label: 'Bekijk de fietsbellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-    };
-    bells(wallAnchor(room, 'N', -4.15, 1.85), 4.4, 2.2, 1, 8, 4, 0.36); bells(wallAnchor(room, 'N', 4.15, 1.85), 4.4, 2.2, 9, 7, 4, 0.36);
     // a table with bells you can ring
     const tx = 16.9, tz = -2.65; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
-    const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [[0, 0, 4], [-0.5, 0.2, 2], [-0.1, 0.55, 5], [0.45, 0.35, 8], [0.52, -0.2, 10], [0.08, -0.52, 12], [-0.45, -0.35, 14]].forEach(([dx, dz, n], i) => bellPicture(n).then(({ cv, circle, lever }) => {
-      const bell = makeBell(canvasTexture(cv), circle, 0.1, lever); bell.position.set(tx + dx, 0.855, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === 7) fuse(onTable); renderer.shadowMap.needsUpdate = true;
+    const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [...Array(BELLS.count)].map((_, i) => { const [n, k, far] = i < 1 ? [1, 0, 0] : i < 6 ? [5, i - 1, 0.27] : [9, i - 6, 0.54], a = k / n * TAU + far; return [Math.cos(a) * far, Math.sin(a) * far, i + 1]; }).forEach(([dx, dz, n], i, all) => bellPicture(n).then(({ cv, circle, lever }) => {
+      const bell = makeBell(canvasTexture(cv), circle, BELL, lever); bell.position.set(tx + dx, 0.847, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === all.length) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
-    addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
+    { const ring = new THREE.Group(); textBells().forEach((bell, i) => { const a = i / TEXT_BELLS.count * TAU; bell.position.set(tx + Math.cos(a) * 0.74, 0.847, tz + Math.sin(a) * 0.74); bell.rotation.y = Math.PI / 2 - a; ring.add(bell); }); add(fuse(ring)); }
+    addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken: in het midden met de hand beschilderd, langs de rand met een vrolijke tekst. Loop maar eens om de tafel heen! Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     // a stepped display in the middle of the room: the bells made to order on the side of the market, the painted ones on the side of the window
-    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.31, wide = 3.1, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.66, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
-      const side = (list, tiers, flip) => {   // tiers: [height, number of bells], from the front to the middle
+    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.155, wide = 2.3, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.6, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
+      const side = (list, tiers, pitch, flip) => {   // tiers: [height, number of bells], from the front to the middle
         const g = new THREE.Group(); if (flip) g.rotation.y = Math.PI; show.add(g); let n = 0;
         tiers.forEach(([y, count], row) => {
-          const z = (tiers.length - row - 0.5) * step; g.add(box(wide, y - 0.12, step, trimMat, 0, 0.12 + (y - 0.12) / 2, z, true)); g.add(box(wide + 0.04, 0.03, step + 0.03, trimMat, 0, y, z + 0.015, true)); if (!row) g.add(box(wide - 0.08, 0.12, tiers.length * step - 0.05, plinth, 0, 0.06, tiers.length * step / 2 - 0.02));
-          for (let i = 0; i < count; i++) { const b = new THREE.Group(), bell = list[n++]; b.position.set((i - (count - 1) / 2) * 0.375, y + 0.135, z); b.rotation.x = 0.85; bell.rotation.y = 0.36; b.add(bell); g.add(b); }   // leaning towards the visitor, the words level
+          const z = (tiers.length - row - 0.5) * step; g.add(box(wide, y - 0.1, step, trimMat, 0, 0.1 + (y - 0.1) / 2, z, true)); if (!row) g.add(box(wide - 0.08, 0.1, tiers.length * step - 0.04, plinth, 0, 0.05, tiers.length * step / 2 - 0.02), box(wide + 0.05, 0.03, 0.04, plinth, 0, y - 0.03, tiers.length * step, true));
+          for (let i = 0; i < count; i++) { const b = new THREE.Group(), bell = list[n++]; b.position.set((i - (count - 1) / 2) * pitch, y + 0.052, z); b.rotation.x = 0.85; bell.rotation.y = 0.36; b.add(bell); g.add(b); }   // leaning towards the visitor, the words level
         });
         return g;
       };
-      const front = side(bells.slice(0, N), [[0.6, 8], [0.8, 7], [1.0, 7], [1.2, 7]]), back = side(bells.slice(N), [[0.6, 7], [0.8, 7], [1.0, 6], [1.2, 6]], true);
-      for (const x of [-1.2, 1.2]) show.add(cyl(0.018, 0.018, 0.62, brass, x, 1.5, 0, true, 10)); show.add(box(2.7, 0.32, 0.05, trimMat, 0, 1.92, 0, true), box(wide, 0.34, 0.04, trimMat, 0, 1.36, 0, true));
-      for (const [g, text] of [[front, 'Bellen op bestelling'], [back, 'Met de hand beschilderd']]) { const t = textPlane(text, 2.6, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.11, px: 1024 }); t.position.set(0, 1.92, 0.03); g.add(t); }
-      fuse(show); solid(9.66, -4.7, 1.27, 1.6);
-      addObjectInfo(new THREE.Vector3(10.7, 1.0, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-      addObjectInfo(new THREE.Vector3(8.6, 1.0, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+      const front = side(bells.slice(0, N), [[0.86, 10], [0.98, 10], [1.1, 9]], 0.215), back = side(bells.slice(N), [[0.8, 13], [0.92, 12], [1.04, 12], [1.16, 12]], 0.17, true);
+      show.add(box(wide, 0.52, 0.03, trimMat, 0, 1.34, 0, true));
+      for (const [g, text] of [[front, 'Bellen op bestelling'], [back, 'Met de hand beschilderd']]) { const t = textPlane(text, 1.7, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.1, px: 1024 }); t.position.set(0, 1.48, 0.02); g.add(t); }
+      fuse(show); solid(9.52, -4.7, 0.58, 1.18);
+      addObjectInfo(new THREE.Vector3(10.1, 1.05, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+      addObjectInfo(new THREE.Vector3(8.95, 1.05, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     }
     // the sideboard with the oil burners
     add(box(3.4, 0.84, 0.6, trimMat, 8.75, 0.42, -0.47, true)); add(box(3.5, 0.05, 0.68, trimMat, 8.75, 0.865, -0.49, true)); solid(8.75, -0.47, 1.72, 0.34);
@@ -4438,10 +4466,11 @@ function getTown() {
   if (theTown) return theTown;
   const town = theTown = new THREE.Group(), rnd = mulberry32(77), colliders = []; town.userData.live = true; town.userData.colliders = colliders;
   const add = o => { town.add(o); return o; }, solid = (x, z, hx, hz) => colliders.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz });
-  { // the paving: rows of clinkers
-    const [cv, ctx] = makeCanvas(256, 256); ctx.fillStyle = '#a8927f'; ctx.fillRect(0, 0, 256, 256);
-    for (let r = 0; r < 16; r++) for (let c = -1; c < 8; c++) { const v = rnd(); ctx.fillStyle = `rgb(${Math.round(186 + v * 34)},${Math.round(150 + v * 34)},${Math.round(132 + v * 30)})`; ctx.fillRect(c * 32 + (r % 2) * 16 + 1, r * 16 + 1, 30, 14); }
-    const tex = canvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, 22); const f = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 28.9), town.userData.paving = M.std('#ffffff', { map: tex, roughness: 0.95 }))); tex.repeat.set(22, 14.45); f.rotation.x = -Math.PI / 2; f.position.z = 6.9 - 14.45; f.receiveShadow = true;
+  const QUAY = -5.2, FAR = -11.2;   // the canal, between the stalls and the houses on the other side
+  { // the paving: red clinkers in a herringbone pattern, up to the water
+    const N = 16, c = 32, [cv, ctx] = makeCanvas(N * c, N * c); ctx.fillStyle = '#8d7468'; ctx.fillRect(0, 0, N * c, N * c);
+    for (let y = -1; y < N; y++) for (let x = -1; x < N; x++) { const k = ((x - y) % 4 + 4) % 4; if (k !== 0 && k !== 3) continue; const h = mulberry32(((x + N) % N) * 31 + ((y + N) % N) * 977 + 5), v = h(), w = h() < 0.12 ? 26 : 0; h(); ctx.fillStyle = `rgb(${Math.round(166 + v * 34 + w)},${Math.round(118 + v * 28 + w)},${Math.round(104 + v * 26 + w)})`; ctx.fillRect(x * c + 1.5, y * c + 1.5, (k ? c : 2 * c) - 3, (k ? 2 * c : c) - 3); }
+    const tex = canvasTexture(cv), deep = 6.9 - QUAY; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(22, deep / 2); const f = add(new THREE.Mesh(new THREE.PlaneGeometry(44, deep), town.userData.paving = M.std('#ffffff', { map: tex, roughness: 0.95 }))); f.rotation.x = -Math.PI / 2; f.position.z = 6.9 - deep / 2; f.receiveShadow = true;
   }
   const white = M.std('#fbf8f2', { roughness: 0.6 }), glass = M.std('#a9cfe0', { roughness: 0.15, metalness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0 });
   const house = (x, z, ry, w, h, wall, roof, door) => {   // the front looks to +z before it is turned
@@ -4451,8 +4480,32 @@ function getTown() {
     for (const [wx, wy, ww, wh] of [[w / 4, 1.5, 1.4, 1.3], [0, h + w * 0.12, 0.9, 0.9], ...(h > 3.6 ? [[-w / 4, 3.1, 1, 1.1], [w / 4, 3.1, 1, 1.1]] : [])]) { g.add(box(ww + 0.16, wh + 0.16, 0.05, white, wx, wy, 2.54)); g.add(box(ww, wh, 0.07, glass, wx, wy, 2.55)); g.add(box(0.05, wh, 0.09, white, wx, wy, 2.56)); g.add(box(ww, 0.05, 0.09, white, wx, wy + wh * 0.18, 2.56)); }
     return g;
   };
-  [[-9.2, '#f6d7df', '#8a4a3a', 4.2], [-3.2, '#f5ecd8', '#4a4f5a', 3.4], [2.8, '#cfe6ea', '#8a4a3a', 4.3], [8.8, '#f2dcc0', '#5a4f4a', 3.5]].forEach(([x, c, r, h], i) => house(x, -11.4, 0, 5.7, h, c, r, BRIGHTS[(i * 3 + 2) % 8]));
-  [[-6, '#e6eef0', '#8a4a3a'], [0.2, '#f8e6c9', '#4a4f5a']].forEach(([z, c, r], i) => { house(-12.2, z, Math.PI / 2, 5.8, 3.5 + i * 0.6, c, r, BRIGHTS[i + 4]); house(12.2, z, -Math.PI / 2, 5.8, 4.1 - i * 0.6, i ? '#f3d6e2' : '#dfe8d2', r, BRIGHTS[i + 2]); });
+  [[-15.2, '#a8644e', '#5a4f4a', 4.6], [-9.2, '#f6d7df', '#8a4a3a', 4.6], [-3.2, '#a9604c', '#4a4f5a', 5.2], [2.8, '#f3ead6', '#8a4a3a', 4.4], [8.8, '#b87058', '#5a4f4a', 5], [14.8, '#cfe6ea', '#8a4a3a', 4.2]].forEach(([x, c, r, h], i) => house(x, -14.9, 0, 5.7, h, c, r, BRIGHTS[(i * 3 + 2) % 8]));
+  house(-12.2, 0.2, Math.PI / 2, 5.8, 4.1, '#f8e6c9', '#4a4f5a', BRIGHTS[5]); house(12.2, 0.2, -Math.PI / 2, 5.8, 4.1, '#b06a55', '#4a4f5a', BRIGHTS[3]);
+  for (const s of [-1, 1]) house(s * 19.4, -8.2, -s * Math.PI / 2, 7, 4.4, s < 0 ? '#e6eef0' : '#f3d6e2', '#8a4a3a', BRIGHTS[4 + s]);
+  { // the poulterer, with its name on the awning
+    const cloth = M.std('#f4efe4', { roughness: 0.85, side: THREE.DoubleSide }), a = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.2), cloth);
+    const g = new THREE.Group(); g.position.set(9.68, 2.75, 0.2); g.rotation.y = -Math.PI / 2; add(g); a.rotation.x = -Math.PI / 2 + 0.45; a.position.set(0, 0.2, 0.5); g.add(a);
+    const t = textPlane('Poelier Ackermann', 4.6, { font: '600 $px Arial, Helvetica, sans-serif', bg: '#f4efe4', color: '#2b2a2c', ratio: 0.1, px: 1024 }); t.position.set(0, -0.28, 1.04); g.add(t);
+  }
+  { // the canal: water, the walls of the quay, a railing, two trees, a boat and a white bridge
+    const water = add(new THREE.Mesh(new THREE.PlaneGeometry(44, QUAY - FAR), M.std('#4f7467', { roughness: 0.12, metalness: 0.35 }))); water.rotation.x = -Math.PI / 2; water.position.set(0, -0.75, (QUAY + FAR) / 2);
+    const brick = M.std('#8b6f60', { roughness: 0.95 }), stone = M.std('#cfc8bd', { roughness: 0.9 }), far = M.std('#c2aa98', { roughness: 0.95 });
+    add(box(44, 1.4, 0.3, brick, 0, -0.62, FAR - 0.1)); add(box(44, 1.4, 0.3, brick, 0, -0.72, QUAY - 0.13)); add(box(44, 0.12, 0.42, stone, 0, 0.06, FAR - 0.1)); add(box(44, 0.06, 0.4, stone, 0, 0.012, QUAY - 0.1)); add(box(44, 0.1, 1.8, far, 0, 0, FAR - 1));
+    const steel = M.std('#b9bfc4', { metalness: 0.5, roughness: 0.4 }), bars = []; for (let i = 0; i < 100; i++) bars.push({ p: [-6 + i * 0.152, 0.56, QUAY + 0.2] }); add(instanced(new THREE.CylinderGeometry(0.008, 0.008, 0.86, 5), steel, bars));
+    for (let i = 0; i < 6; i++) { const x = -4.77 + i * 2.53; for (const y of [0.14, 0.99]) add(box(2.45, 0.035, 0.035, steel, x, y, QUAY + 0.2)); for (const s of [-1, 1]) { add(box(0.035, 1, 0.035, steel, x + s * 1.21, 0.5, QUAY + 0.2)); add(box(0.04, 0.03, 0.4, steel, x + s * 0.9, 0.02, QUAY + 0.2)); } }
+    const bark = M.std('#6d5a49', { roughness: 1 }), leaves = [];
+    for (const [x, h] of [[-3.3, 4.6], [3.5, 5]]) { add(cyl(0.13, 0.2, h, bark, x, h / 2, -4.45, true, 10)); for (const [dx, a] of [[0.7, -0.7], [-0.7, 0.7]]) { const b = cyl(0.05, 0.09, 1.9, bark, x + dx * 0.9, h - 0.3, -4.45, true, 8); b.rotation.z = a; add(b); } solid(x, -4.45, 0.2, 0.2); for (let i = 0; i < 70; i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * 2, y = rnd(); leaves.push({ p: [x + Math.cos(a) * d * (1 - y * 0.5), h + 0.1 + y * 2.2, -4.7 + Math.sin(a) * d * 0.8 * (1 - y * 0.5)], s: 0.3 + rnd() * 0.32, c: ['#7db454', '#8fc261', '#6aa348', '#a3cc6c'][i % 4] }); } }
+    add(instanced(new THREE.IcosahedronGeometry(1, 1), M.std('#ffffff', { roughness: 0.9 }), leaves));
+    const hull = (w, len) => { const p = new THREE.Shape(); p.moveTo(-len / 2, -w * 0.4); p.lineTo(len * 0.32, -w / 2); p.quadraticCurveTo(len * 0.47, -w * 0.3, len / 2, 0); p.quadraticCurveTo(len * 0.47, w * 0.3, len * 0.32, w / 2); p.lineTo(-len / 2, w * 0.4); p.closePath(); return p; };
+    const boat = new THREE.Group(), slab = (w, len, h, y, m) => { const o = new THREE.Mesh(new THREE.ExtrudeGeometry(hull(w, len), { depth: h, bevelEnabled: false }), m); o.rotation.x = -Math.PI / 2; o.position.y = y; boat.add(o); }, aqua = M.std('#2fb3b5', { roughness: 0.5 });
+    slab(1.7, 7, 0.55, 0, white); slab(1.76, 7.06, 0.1, 0.5, aqua); slab(1.4, 6.4, 0.02, 0.6, M.std('#e8e2d5', { roughness: 0.9 })); for (let i = 0; i < 6; i++) boat.add(box(0.32, 0.14, 1.2, i % 2 ? aqua : M.std('#d8407a', { roughness: 0.7 }), -2.6 + i * 0.85, 0.7, 0));
+    const name = textPlane('De Mient', 1.1, { font: '700 $px Caveat, cursive', color: '#1b4f63', ratio: 0.25, px: 512 }); name.position.set(-1.2, 0.33, 0.785); name.rotation.y = -0.03; boat.add(name); boat.position.set(1.2, -0.84, -7.2); add(boat);
+    const deck = z => 0.02 + Math.sin((QUAY - z) / (QUAY - FAR) * Math.PI) * 0.75, B = -7.7, n = 12; for (let i = 0; i < n; i++) { const z0 = lerp(QUAY + 0.1, FAR - 0.1, i / n), z1 = lerp(QUAY + 0.1, FAR - 0.1, (i + 1) / n), y0 = deck(z0), y1 = deck(z1), len = Math.hypot(z1 - z0, y1 - y0) + 0.02, turn = Math.atan2(y1 - y0, z0 - z1);
+      const part = (w, h, x, up, m) => { const o = box(w, h, len, m, x, (y0 + y1) / 2 + up, (z0 + z1) / 2); o.rotation.x = turn; add(o); }; part(2, 0.14, B, 0, stone); for (const s of [-1, 1]) { part(0.08, 0.3, B + s, -0.05, white); part(0.06, 0.06, B + s, 0.95, white); part(0.03, 0.03, B + s, 0.5, white); add(box(0.05, 0.95, 0.05, white, B + s, y0 + 0.47, z0)); } }
+    const green = M.std('#2f6b4f', { roughness: 0.8 }), cream = M.std('#efe6d2', { roughness: 0.85 }), chairs = []; for (let i = 0; i < 7; i++) { const x = -5.6 + i * 2.4, m = i % 2 ? cream : green, c = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.42, 8), m); add(cyl(0.025, 0.025, 2, stone, x, 1.05, FAR - 0.85)); c.position.set(x, 2.05, FAR - 0.85); add(c); add(cyl(0.3, 0.3, 0.03, white, x, 0.72, FAR - 0.85)); for (const s of [-1, 1]) chairs.push({ p: [x + s * 0.55, 0.3, FAR - 0.8], s: [0.32, 0.5, 0.32], c: BRIGHTS[(i + s + 8) % 8] }, { p: [x + s * 0.7, 0.65, FAR - 0.8], s: [0.04, 0.5, 0.32], c: BRIGHTS[(i + s + 8) % 8] }); }
+    add(instanced(new THREE.BoxGeometry(1, 1, 1), M.std('#ffffff', { roughness: 0.7 }), chairs));
+  }
   const stall = (x, z, ry, w, stripes, cloth) => {        // a table under a striped awning on four poles
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
     const [cv, ctx] = makeCanvas(512, 64); for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : stripes; ctx.fillRect(i * 512 / 12, 0, 43, 64); } const tex = canvasTexture(cv), aw = M.std('#ffffff', { map: tex, roughness: 0.8, side: THREE.DoubleSide });
@@ -4462,18 +4515,41 @@ function getTown() {
     g.add(box(w, 0.06, 1.1, M.std('#b08a62', { roughness: 0.8 }), 0, 0.86, 0.1, true)); g.add(box(w + 0.06, 0.62, 1.14, M.std(cloth, { roughness: 0.9 }), 0, 0.59, 0.1));
     const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)); solid(x, z, c * w / 2 + s * 0.8, s * w / 2 + c * 0.8); return g;
   };
-  { // Angela's stall: all fifteen bells, on two steps
-    const g = stall(0, -1.2, 0, 3.8, '#E84A8A', '#F4A9C4'); g.add(box(3.4, 0.16, 0.42, white, 0, 0.97, -0.16));
-    const laid = new THREE.Group(); laid.userData.live = true; g.add(laid);
-    for (let i = 0; i < BELLS.count; i++) bellPicture(i + 1).then(({ cv, circle, lever }) => { const back = i >= 8, bell = makeBell(canvasTexture(cv), circle, 0.13, lever); bell.position.set(back ? (i - 11) * 0.47 : (i - 3.5) * 0.42, back ? 1.08 : 0.93, back ? -0.14 : 0.36); bell.rotation.x = 0.42; laid.add(bell); if (laid.children.length === BELLS.count) { fuse(laid); town.userData.again?.(); } });
-    const sign = textPlane('Fietsbellen', 1.9, { font: '700 $px Caveat, cursive', bg: '#fffaf0', border: '#E84A8A', color: '#b3125f', ratio: 0.24, px: 768 }); sign.position.set(0, 1.75, -0.6); g.add(sign);
+  { // Angela's stall, as it really stands there: a cream roof, black velvet, hundreds of bells, a yellow bike with tulips and the round signs on a line
+    const g = new THREE.Group(), w = 4.4, z1 = 0.78, steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), velvet = M.std('#17141f', { roughness: 0.95 }), black = M.std('#1d1b20', { roughness: 0.35 }), chrome = M.std('#d5d9df', { metalness: 0.9, roughness: 0.25 }); g.position.set(0, 0, -1.2); add(g); solid(0, -1.2, w / 2 + 0.05, 0.86);
+    for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10));
+    for (const s of [-1, 1]) { const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 1.4), sail); roof.rotation.x = -Math.PI / 2 + s * 0.42; roof.position.set(0, 2.76, s * 0.62); g.add(roof); const hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.2), sail); hem.position.set(0, 2.39, s * 1.26); g.add(hem); }
+    g.add(box(w, 0.05, 1.5, velvet, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, velvet, 0, 0.45, 0.03)); const pleats = []; for (let i = 0; i < 46; i++) pleats.push({ p: [-w / 2 + 0.05 + i * (w - 0.1) / 45, 0.45, z1 + 0.012], s: [0.03 + rnd() * 0.02, 0.82, 0.02], c: '#231f2e' }); g.add(instanced(new THREE.CylinderGeometry(1, 1.25, 1, 8), M.std('#ffffff', { roughness: 0.95 }), pleats));
+    // two black blocks with a handlebar on them, to try a bell
+    const blocks = [-1.02, 1.3], top = 0.89; for (const x of blocks) { g.add(box(0.52, 0.15, 0.36, black, x, top + 0.075, 0.52, true)); g.add(cyl(0.014, 0.014, 0.26, chrome, x, top + 0.27, 0.46, true, 10)); const bar = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.3, 0.02, 0.12], [-0.2, 0.05, 0.02], [0, 0, -0.03], [0.2, 0.05, 0.02], [0.3, 0.02, 0.12]].map(v => new THREE.Vector3(...v))), 24, 0.012, 8), chrome); bar.position.set(x, top + 0.4, 0.48); g.add(bar); for (const s of [-1, 1]) { const grip = cyl(0.018, 0.018, 0.1, black, x + s * 0.32, top + 0.42, 0.63, true, 10); grip.rotation.set(Math.PI / 2, 0, -s * 0.3); g.add(grip); } }
+    const real = new THREE.Group(), loose = [...showBells().slice(60, 62), ...textBells().slice(12, 14)]; loose.forEach((b, i) => { b.userData.dome.material = bellSheet(i < 2 ? SHOW_BELLS.image : TEXT_BELLS.image, 'markt'); b.position.set(blocks[i % 2] + (i < 2 ? -0.16 : 0.16), top + 0.462, 0.49); b.rotation.x = 0.45; real.add(b); }); g.add(real);
+    // the bells: ten rows, painted ones at the two ends, the ones with words in the middle
+    const items = [], paintedOnes = SHOW_BELLS.count - SHOW_BELLS.orders; let a = 0, b = 0; for (let row = 0; row < 10; row++) for (let i = 0; i < 35; i++) {
+      const x = -w / 2 + 0.13 + i * 0.12 + (row % 2) * 0.06 + (rnd() - 0.5) * 0.012, z = 0.7 - row * 0.112 + (rnd() - 0.5) * 0.01; if (x > w / 2 - 0.08 || blocks.some(c => Math.abs(x - c) < 0.34 && z > 0.28) || (z < 0 && x > -2 && x < -0.95) || (z < -0.17 && Math.abs(x - 0.35) < 0.72 && z > -0.31)) continue;
+      const words = Math.abs(x) < 1.35 ? (i + row) % 6 !== 0 : (i * 3 + row) % 5 === 0; items.push([x, top + 0.028, z, words ? 1 : 0, words ? (a++ * 7 + row) % TEXT_BELLS.count : SHOW_BELLS.orders + (b++ * 11 + row) % paintedOnes, 0.6]); }
+    g.add(bellField(items));
+    // the yellow bike, with tulips in its basket
+    const bike = makeBike('#f2d84a', 0, true), yellow = M.std('#f2d84a', { roughness: 0.35 }); bike.scale.setScalar(0.78); bike.rotation.y = Math.PI; bike.position.set(0.35, top, -0.24); g.add(bike); bike.add(cyl(0.15, 0.11, 0.17, yellow, 0.52, 0.86, 0, true, 14)); const paper = M.std('#fdfbf5', { roughness: 0.8 }), bunch = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.24, 14, 1, true), paper); paper.side = THREE.DoubleSide; bunch.rotation.x = Math.PI; bunch.position.set(0.52, 0.99, 0); bike.add(bunch);
+    const tulips = [], stalks = []; for (let i = 0; i < 34; i++) { const t = i * 2.4, d = Math.sqrt(i / 34) * 0.2, y = 1.13 + (0.2 - d) * 0.6 + rnd() * 0.03; tulips.push({ p: [0.52 + Math.cos(t) * d, y, Math.sin(t) * d], s: [0.036, 0.05, 0.036], c: ['#e8452f', '#f6b21f', '#b32362', '#f58a2c', '#8e2a6b'][i % 5] }); stalks.push({ p: [0.52 + Math.cos(t) * d * 0.7, y - 0.1, Math.sin(t) * d * 0.7], s: [0.007, 0.07, 0.007], c: '#6fa84a' }); } bike.add(instanced(new THREE.SphereGeometry(1, 8, 6), M.std('#ffffff', { roughness: 0.6 }), [...tulips, ...stalks]));
+    [['#d8302f', 0.2, 0.75], ['#f4f1ea', 0.1, 0.62], ['#2456b8', 0.02, 0.48]].forEach(([c, x, y]) => { const o = ball(0.05, M.std(c, { roughness: 0.25 }), x, y, -0.04); o.scale.z = 0.7; bike.add(o); });
+    // the letter board, the pink box and a black crate
+    const [cv, ctx] = makeCanvas(420, 580); ctx.fillStyle = '#141318'; ctx.fillRect(0, 0, 420, 580); ctx.fillStyle = '#1e1c22'; for (let y = 6; y < 580; y += 12) ctx.fillRect(0, y, 420, 3); ctx.fillStyle = '#f7f5ef'; ctx.textAlign = 'center'; ctx.font = '500 38px Arial, Helvetica, sans-serif'; ["YOU CAN'T BUY", 'HAPPINESS', 'BUT YOU CAN BUY', 'A BELL', 'AND THAT IS', 'PRETTY CLOSE'].forEach((t, i) => ctx.fillText(t, 210, 84 + i * 88, 380));
+    const board = new THREE.Group(), face = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.58), M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.8 })); face.position.z = 0.016; board.add(box(0.46, 0.62, 0.028, M.std('#c69a66', { roughness: 0.7 }), 0, 0, 0, true), face); board.position.set(-1.72, top + 0.31, -0.2); board.rotation.set(-0.14, 0.16, 0); g.add(board);
+    g.add(box(0.34, 0.24, 0.3, black, -1.75, top + 0.12, -0.48, true), box(0.4, 0.09, 0.22, M.std('#e0337c', { roughness: 0.4 }), -1.2, top + 0.045, -0.24, true));
+    // the round signs on a line, and one big one
+    const signMat = bellSheet(TEXT_BELLS.image, 'markt'), kraft = M.std('#b99a72', { roughness: 0.9 }), pegs = [], n = 13; for (let i = 0; i < n; i++) { const t = i / (n - 1), x = lerp(-w / 2 + 0.12, w / 2 - 0.12, t), y = 2.29 - Math.sin(t * Math.PI) * 0.07; if (i === 6) { const [bc, bx] = makeCanvas(512, 512); bx.fillStyle = '#fdfbf6'; bx.fillRect(0, 0, 512, 512); bx.textAlign = 'center'; for (const [text, ty, px, color] of [['FIETSBELLEN', 170, 58, '#c0245f'], ['Met tekst of', 218, 36, '#26242a'], ['met de hand beschilderd', 260, 34, '#26242a'], ['BICYCLE BELLS', 338, 52, '#c0245f'], ['With slogan or handpainted', 384, 30, '#26242a']]) { bx.fillStyle = color; bx.font = `700 ${px}px Arial, Helvetica, sans-serif`; bx.fillText(text, 256, ty, 440); } const o = new THREE.Mesh(new THREE.CircleGeometry(0.24, 40), M.std('#ffffff', { map: canvasTexture(bc), roughness: 0.6 })); o.position.set(x, y - 0.2, 1.13); g.add(o); const back = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32), kraft); back.rotation.y = Math.PI; back.position.set(x, y - 0.2, 1.128); g.add(back); }
+      else { const k = (i * 5 + 1) % TEXT_BELLS.count, geo = new THREE.CircleGeometry(1, 32), P = geo.attributes.position, U = geo.attributes.uv; for (let j = 0; j < P.count; j++) U.setXY(j, (k % 4 + 0.5 + P.getX(j) * 0.47) / 4, 1 - (Math.floor(k / 4) + 0.5 - P.getY(j) * 0.47) / 4); const o = new THREE.Mesh(geo, signMat); o.scale.setScalar(0.145); o.position.set(x, y - 0.165, 1.13); g.add(o); const back = new THREE.Mesh(new THREE.CircleGeometry(0.145, 24), kraft); back.rotation.y = Math.PI; back.position.set(x, y - 0.165, 1.128); g.add(back); }
+      pegs.push({ p: [x, y - 0.01, 1.135], s: [0.012, 0.05, 0.02], c: BRIGHTS[i % 8] }); }
+    g.add(instanced(new THREE.BoxGeometry(1, 1, 1), M.std('#ffffff', { roughness: 0.5 }), pegs)); const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...Array(9)].map((_, i) => new THREE.Vector3(lerp(-w / 2 - 0.06, w / 2 + 0.06, i / 8), 2.29 - Math.sin(i / 8 * Math.PI) * 0.07, 1.13))), 40, 0.005, 5), steel); g.add(line);
+    // two folding chairs behind the table
+    for (const [x, turn] of [[-0.6, 0.3], [1.5, -0.4]]) { const c = new THREE.Group(), blue = M.std('#3d62a8', { roughness: 0.8 }); c.add(box(0.46, 0.03, 0.42, blue, 0, 0.44, 0), box(0.46, 0.4, 0.03, blue, 0, 0.72, -0.24)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.add(cyl(0.012, 0.012, sz < 0 ? 0.92 : 0.45, steel, sx * 0.23, sz < 0 ? 0.46 : 0.22, sz * 0.2 - 0.03)); c.position.set(x, 0, -1.55); c.rotation.y = turn; g.add(c); solid(x, -2.75, 0.24, 0.24); }
   }
   { // a flower stall and a fruit stall, for company
     const g = stall(-5.9, -3.4, 0.5, 2.8, '#1FB5AC', '#cfeeea'), f = []; for (let i = 0; i < 130; i++) { const b = i % 5, x = (b - 2) * 0.52 + (rnd() - 0.5) * 0.34, z = 0.1 + (rnd() - 0.5) * 0.7; f.push({ p: [x, 1.1 + rnd() * 0.2, z], s: 0.05 + rnd() * 0.03, c: i % 4 === 0 ? '#5aa550' : ['#ff6fb0', '#ffffff', '#ff8a3d', '#9B6BE8', '#ffd84d'][b] }); }
     for (let b = 0; b < 5; b++) g.add(cyl(0.2, 0.16, 0.24, M.std('#8a949c', { roughness: 0.4, metalness: 0.5 }), (b - 2) * 0.52, 1.0, 0.1)); g.add(instanced(new THREE.SphereGeometry(1, 10, 8), M.std('#ffffff', { roughness: 0.7 }), f));
     const h = stall(5.9, -3.2, -0.5, 2.8, '#FF8F3F', '#ffe6cf'), a = []; for (let i = 0; i < 100; i++) { const b = i % 4; a.push({ p: [(b - 1.5) * 0.64 + (rnd() - 0.5) * 0.4, 0.98 + rnd() * 0.12, 0.1 + (rnd() - 0.5) * 0.66], s: 0.06, c: ['#e8423a', '#ff9a2e', '#9ccc3c', '#8a4fd0'][b] }); } h.add(instanced(new THREE.SphereGeometry(1, 10, 8), M.std('#ffffff', { roughness: 0.4 }), a));
   }
-  const flags = []; for (const [x0, z0, x1, z1] of [[-9, -8.6, 9, -2], [-9, -2, 9, -8.6], [-9, 3, 9, 3]]) for (let i = 0; i <= 34; i++) { const t = i / 34; flags.push({ p: [lerp(x0, x1, t), 4.3 - Math.sin(t * Math.PI) * 1.0, lerp(z0, z1, t)], r: [0, Math.atan2(z0 - z1, x1 - x0), 0], c: BRIGHTS[i % 8] }); }
+  const flags = []; for (const [x0, z0, x1, z1] of [[-9, 1.6, 9, 1.6], [-9, 4.2, 9, 4.2]]) for (let i = 0; i <= 34; i++) { const t = i / 34; flags.push({ p: [lerp(x0, x1, t), 4.3 - Math.sin(t * Math.PI) * 1.0, lerp(z0, z1, t)], r: [0, Math.atan2(z0 - z1, x1 - x0), 0], c: BRIGHTS[i % 8] }); }
   const tri = new THREE.Shape(); tri.moveTo(-0.16, 0); tri.lineTo(0.16, 0); tri.lineTo(0, -0.36); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
   const bike = add(makeBike('#1FB5AC', 3)); bike.position.set(-5.6, 0, 6.15); bike.rotation.x = 0.1; solid(-5.6, 6.2, 0.8, 0.3);
   { // the interactive room sticks out two metres next to the glass front: here you see it from the outside
@@ -4492,7 +4568,7 @@ function buildMarketWorld() {
   const scene = new THREE.Scene(), rnd = mulberry32(78); scene.environment = ENV; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#cfeaf8');
   const W = { id: 'markt', scene, interactables: [], colliders: [...town.userData.colliders], back: 'H = terug naar binnen', label: 'Kaasmarkt Alkmaar, op de Mient', surface: 'wood', spawn: { x: 0, z: 5.3, yaw: 0 }, comeBack: { x: FRONT.x - 1.5, z: FRONT.z, yaw: Math.PI / 2 } };
   const add = o => { scene.add(o); return o; };
-  W.constrain = p => { p.x = clamp(p.x, -8.6, 8.6); p.z = clamp(p.z, -8, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
+  W.constrain = p => { p.x = clamp(p.x, -8.6, 8.6); p.z = clamp(p.z, -4.6, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
   const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
   const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
   const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
@@ -4505,11 +4581,11 @@ function buildMarketWorld() {
     g.add(shopFront(FRONT, { trim: white, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.1, roughness: 0.03 }), brass: M.std(BRASS, { metalness: 0.9, roughness: 0.28 }) }));
     const t = textPlane('Terug naar binnen', 1.7, { bg: '#3a2140', color: '#ffe3ee', ratio: 0.17, px: 512 }); t.position.set(0, 2.88, 0.14); g.add(t);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.98), M.basic('#ffffff', { map: canvasTexture(galleryBannerCanvas()) })); b.position.set(0, 5.35, 0.06); g.add(b);
-    const back = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 15), town.userData.paving)); back.rotation.x = -Math.PI / 2; back.position.set(0, -0.01, 14.3);
+    const back = add(new THREE.Mesh(new THREE.PlaneGeometry(44, 12.1), town.userData.paving)); back.rotation.x = -Math.PI / 2; back.position.set(0, -0.01, 12.9);
     W.interactables.push({ pos: new THREE.Vector3(0, 1.3, 6.8), normal: null, range: 3.2, label: 'Ga weer naar binnen', action: () => returnToGallery() });
   }
   W.interactables.push({ pos: new THREE.Vector3(0, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
-      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
+      info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient, langs het water. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
   W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); town.userData.light(power, k); };
   fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; };   // the square comes along
   W.update = () => { if (!transitioning && mode === 'play' && player.pos.z > 6.1 && Math.abs(player.pos.x) < FRONT.door / 2) returnToGallery(); }; return W;
