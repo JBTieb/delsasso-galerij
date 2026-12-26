@@ -2677,11 +2677,11 @@ function makeBell(tex, circle, radius = 0.09, leverColor = '#2b2630') {
   const pad = ball(radius * 0.2, lever, radius * 1.38, radius * 0.1, 0); pad.scale.set(1.25, 0.4, 0.9); arm.add(pad);
   g.userData = { dome, lever }; return g;
 }
-// The bells in the stepped display: 42 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, seven in a row). First the 29 that were made
-// to order, then 13 painted ones. LEVERS: the colour of the lever of each bell.
-const SHOW_BELLS = { image: 'fietsbel-bestelling.webp', orders: 29, count: 42, cols: 7, rows: 6 };
-const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0'];
-function showBells() {   // a list of 42 bells that all share one picture
+// The bells in the stepped display: 55 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, seven in a row). First the 29 that were made
+// to order, then 26 painted ones. LEVERS: the colour of the lever of each bell.
+const SHOW_BELLS = { image: 'fietsbel-bestelling.webp', orders: 29, count: 55, cols: 7, rows: 8 };
+const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#d8407a', '#d8407a', '#d8407a', '#1f1c22', '#d8407a'];
+function showBells() {   // a list of 55 bells that all share one picture
   const sheet = M.std('#ffffff', { roughness: 0.2, metalness: 0.15, emissive: '#ffffff', emissiveIntensity: 0.16 }), { cols, rows, count, image } = SHOW_BELLS;
   sheet.map = sheet.emissiveMap = canvasTexture(makeCanvas(4, 4)[0]);   // until the photo is there; fuse() needs to know that there will be one
   if (CAN_LOAD_IMAGES) new THREE.TextureLoader().load(IMG + image, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; sheet.map = sheet.emissiveMap = tex; sheet.needsUpdate = true; });
@@ -3520,7 +3520,7 @@ function buildGallery() {
     addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken, stuk voor stuk met de hand beschilderd. Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     // a stepped display in the middle of the room: the bells made to order on the side of the market, the painted ones on the side of the window
-    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.31, wide = 3.1, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.35, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
+    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.31, wide = 3.1, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.66, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
       const side = (list, tiers, flip) => {   // tiers: [height, number of bells], from the front to the middle
         const g = new THREE.Group(); if (flip) g.rotation.y = Math.PI; show.add(g); let n = 0;
         tiers.forEach(([y, count], row) => {
@@ -3529,12 +3529,12 @@ function buildGallery() {
         });
         return g;
       };
-      const front = side(bells.slice(0, N), [[0.6, 8], [0.8, 7], [1.0, 7], [1.2, 7]]), back = side(bells.slice(N), [[0.85, 7], [1.1, 6]], true);
+      const front = side(bells.slice(0, N), [[0.6, 8], [0.8, 7], [1.0, 7], [1.2, 7]]), back = side(bells.slice(N), [[0.6, 7], [0.8, 7], [1.0, 6], [1.2, 6]], true);
       for (const x of [-1.2, 1.2]) show.add(cyl(0.018, 0.018, 0.62, brass, x, 1.5, 0, true, 10)); show.add(box(2.7, 0.32, 0.05, trimMat, 0, 1.92, 0, true), box(wide, 0.34, 0.04, trimMat, 0, 1.36, 0, true));
       for (const [g, text] of [[front, 'Bellen op bestelling'], [back, 'Met de hand beschilderd']]) { const t = textPlane(text, 2.6, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.11, px: 1024 }); t.position.set(0, 1.92, 0.03); g.add(t); }
-      fuse(show); solid(9.65, -4.7, 0.98, 1.6);
-      addObjectInfo(new THREE.Vector3(10.4, 1.0, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-      addObjectInfo(new THREE.Vector3(8.8, 1.0, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+      fuse(show); solid(9.66, -4.7, 1.27, 1.6);
+      addObjectInfo(new THREE.Vector3(10.7, 1.0, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+      addObjectInfo(new THREE.Vector3(8.6, 1.0, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
     }
     // the sideboard with the oil burners
     add(box(3.4, 0.84, 0.6, trimMat, 8.75, 0.42, -0.47, true)); add(box(3.5, 0.05, 0.68, trimMat, 8.75, 0.865, -0.49, true)); solid(8.75, -0.47, 1.72, 0.34);
