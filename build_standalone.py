@@ -65,7 +65,7 @@ def main():
         if ext not in MIME:
             continue
         stem = name.rsplit('.', 1)[0]
-        if stem not in used and name not in html and name not in sheets and not stem.startswith(('fietsbel-', 'reuzenbel-', 'stallingbel-')):   # these names are put together in the code
+        if stem not in used and name not in html and name not in sheets and not stem.startswith('fietsbel-'):
             continue  # a photo the gallery does not use
         with open(os.path.join(folder, name), 'rb') as f:
             images['afbeeldingen/' + name] = 'data:%s;base64,%s' % (MIME[ext], base64.b64encode(f.read()).decode('ascii'))
