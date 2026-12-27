@@ -4530,7 +4530,8 @@ function mientKit() {
   K.door = (g, x, w, h, col, fan = true) => {   // a front door with a fanlight
     const m = K.std(col, { roughness: 0.4 }); g.add(box(w + 0.16, h + 0.6, 0.06, K.white, x, (h + 0.6) / 2, 0.02), box(w, h, 0.07, m, x, h / 2, 0.04));
     for (const [px, py] of [[-1, 0.3], [1, 0.3], [-1, 0.7], [1, 0.7]]) g.add(box(w * 0.36, h * 0.3, 0.02, m, x + px * w * 0.22, h * py, 0.085));
-    if (fan) g.add(box(w, 0.42, 0.02, K.pane, x, h + 0.26, 0.062), box(0.04, 0.42, 0.03, K.white, x, h + 0.26, 0.07));   // the fanlight sits in front of the frame, never in the same plane g.add(box(0.05, 0.05, 0.06, K.std('#c9a64a', { metalness: 0.9, roughness: 0.3 }), x + w * 0.36, h * 0.52, 0.1));
+    if (fan) g.add(box(w, 0.4, 0.02, K.pane, x, h + 0.26, 0.075), box(0.045, 0.4, 0.03, K.white, x, h + 0.26, 0.1));   /* the fanlight stands well in front of the frame, so the two never fight at a distance */
+    g.add(box(0.05, 0.05, 0.06, K.std('#c9a64a', { metalness: 0.9, roughness: 0.3 }), x + w * 0.36, h * 0.52, 0.1));
   };
 
   // ---- a whole house: wall with its gable, windows, cornice or copings, roof, shop or door ----
