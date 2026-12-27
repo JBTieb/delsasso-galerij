@@ -2050,7 +2050,7 @@ function walkTo(x, z, opt = {}) {
   turnTo = null;
   const free = (px, pz) => { const p = { x: px, z: pz }; if (world.id === 'gallery') resolveCollisions(p, world.colliders, CONFIG.playerRadius + 0.07); return [p.x, p.z]; };   // a spot against a pedestal: stand just beside it
   [x, z] = free(x, z);
-  const pts = walkAround(free(player.pos.x, player.pos.z), world.id === 'gallery' ? galleryRoute(player.pos.x, player.pos.z, x, z) : [[x, z]]);
+  const pts = walkAround(free(player.pos.x, player.pos.z), world.id === 'gallery' ? galleryRoute(player.pos.x, player.pos.z, x, z) : world.route ? world.route(player.pos.x, player.pos.z, x, z) : [[x, z]]);
   auto = { pts, face: opt.face ?? null, pitch: opt.pitch ?? 0, then: opt.then || null, turn: opt.turn !== false, lookAt: opt.lookAt || null, best: Infinity, since: performance.now() };
   if (auto.lookAt && auto.face !== null) auto.turnSign = Math.sign(angleDiff(auto.face, player.yaw));   // the view only turns this way, never back
   if (opt.marker !== false) showMarker(x, z);
@@ -4373,7 +4373,7 @@ function shopFront({ w, y1: H, door }, { trim, paint, dark, glass, brass }) {
    Market coordinates: +x runs south (to the arched stone bridge and the Langestraat), -x north (to the Waag);
    z = 7 is the row with the Poelier (Mient 18); the canal lies between z -5.2 and -15.2 and the houses
    across the water (Mient 1-33) stand at z -20.7. One shared set of parts, so every house is made the same careful way. */
-const MIENT = { QUAY: -5.2, FAR: -15.2, EAST: -20.7, WATER: -1.1, BRIDGE0: 1.95, BRIDGE1: 8.65, BATH: -51.6 };
+const MIENT = { QUAY: -5.2, FAR: -15.2, EAST: -20.7, WATER: -1.1, BRIDGE0: 1.95, BRIDGE1: 8.65, BATH: -51.6, STALL: -9.8 };
 let theKit = null;
 function mientKit() {
   if (theKit) return theKit;
@@ -4666,7 +4666,7 @@ function getTown() {
     add(box(END_S - END_N, 0.02, 0.18, K.granite, (END_S + END_N) / 2, 0.006, 5.6)); add(box(END_S - END_N, 0.02, 0.18, K.granite, (END_S + END_N) / 2, 0.006, EAST + 1.3));
   }
   { // the canal: dark water that mirrors the sky, brick quay walls with a stone edge and a band of moss, the two bridges
-    const len = BRIDGE1 - END_N, cx = (BRIDGE1 + END_N) / 2, ripples = (() => { const [cv, c] = makeCanvas(512, 512), r = mulberry32(12); c.fillStyle = '#34463d'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { const y = r() * 512, x = r() * 512, l = 20 + r() * 90, v = r(); c.fillStyle = v < 0.5 ? `rgba(120,150,150,${0.08 + r() * 0.12})` : v < 0.8 ? `rgba(20,30,26,${0.15 + r() * 0.2})` : `rgba(150,110,80,${0.06 + r() * 0.08})`; c.fillRect(x, y, l, 1.5 + r() * 2); c.fillRect(x - 512, y, l, 2); } const t = canvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(), water = add(K.plate(len, QUAY - FAR, M.std('#ffffff', { map: ripples, roughness: 0.14, metalness: 0.45 }), 6)); water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER, (QUAY + FAR) / 2);
+    const len = BRIDGE1 - END_N, cx = (BRIDGE1 + END_N) / 2, ripples = (() => { const [cv, c] = makeCanvas(512, 512), r = mulberry32(12); c.fillStyle = '#34463d'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { const y = r() * 512, x = r() * 512, l = 20 + r() * 90, v = r(); c.fillStyle = v < 0.5 ? `rgba(120,150,150,${0.08 + r() * 0.12})` : v < 0.8 ? `rgba(20,30,26,${0.15 + r() * 0.2})` : `rgba(150,110,80,${0.06 + r() * 0.08})`; c.fillRect(x, y, l, 1.5 + r() * 2); c.fillRect(x - 512, y, l, 2); } const t = canvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(), water = add(K.plate(len, QUAY - FAR, M.std('#ffffff', { map: ripples, roughness: 0.42, metalness: 0.3 }), 6)); water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER, (QUAY + FAR) / 2);
     const qb = K.brick('#6a4a3d'), moss = K.std('#38432e', { roughness: 1 }), edge = K.std('#9a948b', { roughness: 0.85 });
     for (const [z, turn, sz] of [[QUAY, Math.PI, -1], [FAR, 0, 1]]) { const wall = add(K.plate(len, -WATER + 0.4, qb, 1.2, 0.76)); wall.rotation.y = turn; wall.position.set(cx, (WATER - 0.4) / 2, z); const m = add(K.plate(len, 0.3, moss, 2)); m.rotation.y = turn; m.position.set(cx, WATER + 0.12, z + sz * 0.005); add(box(len, 0.1, 0.34, edge, cx, -0.025, z - sz * 0.16)); }
     { const end = add(K.plate(QUAY - FAR, -WATER + 0.4, qb, 1.2, 0.76)); end.rotation.y = Math.PI / 2; end.position.set(END_N, (WATER - 0.4) / 2, (QUAY + FAR) / 2); }   // where the canal turns away to the Voordam
@@ -4680,29 +4680,36 @@ function getTown() {
     add(K.leafMesh());
     // dark green lamp posts on both quays
     for (const x of [-41, -31.5, -23, -15.4, -7.3, 1.2]) { K.lamp(town, x, QUAY + 0.38); solid(x, QUAY + 0.38, 0.22, 0.22); }
-    for (const x of [-44, -33, -21.5, -9.5, 0.2, 11, 23, 33]) K.lamp(town, x, FAR - 0.42);
+    for (const x of [-44, -33, -21.5, -9.5, 0.2, 11, 23, 33]) { K.lamp(town, x, FAR - 0.42); solid(x, FAR - 0.42, 0.22, 0.22); }
     // the terrace by the water north of the Poelier, with the wooden cable drum they use as a table; bikes and scooters along the edge
-    for (const [x, z] of [[-17.2, -3.4], [-19.6, -4.1], [-22, -3.3], [-24.3, -4.1]]) K.terrace(town, x, z, 3);
+    for (const [x, z] of [[-17.2, -3.75], [-19.6, -4.1], [-22, -3.75], [-24.3, -4.1]]) { K.terrace(town, x, z, 3); solid(x, z, 0.85, 0.85); }
     { const wood = K.std('#a87a4e', { roughness: 0.85 }); for (const s of [-1, 1]) { const d = cyl(0.5, 0.5, 0.06, wood, -14.6 + s * 0.22, 0.5, -3.9); d.rotation.z = Math.PI / 2; add(d); } const core = cyl(0.2, 0.2, 0.44, wood, -14.6, 0.5, -3.9); core.rotation.z = Math.PI / 2; add(core); }
     K.bikes(town, [[-28.4, -4.55, Math.PI / 2, '#1d1d20'], [-29.1, -4.55, Math.PI / 2, '#e9e6de'], [-29.8, -4.5, -Math.PI / 2, '#2a3f5a'], [-30.5, -4.55, Math.PI / 2, '#1d1d20'], [-37.6, -4.5, -Math.PI / 2, '#6b2430'], [-38.3, -4.55, Math.PI / 2, '#1d1d20']]);
     K.scooter(town, -33.6, -4.5, Math.PI / 2, '#1c1c1f'); K.scooter(town, -34.6, -4.5, -Math.PI / 2, '#e7e2d6'); K.scooter(town, -44.5, -4.55, Math.PI / 2, '#3a3d42');
     K.bikes(town, [[0.6, -15.75, Math.PI / 2, '#1d1d20'], [1.3, -15.75, -Math.PI / 2, '#a9b8c2'], [10.6, -15.8, Math.PI / 2, '#1d1d20'], [11.3, -15.75, Math.PI / 2, '#d8cfb8'], [-12.6, -15.75, -Math.PI / 2, '#1d1d20']]);
     K.scooter(town, -6.8, -15.8, Math.PI / 2, '#1c1c1f'); K.scooter(town, 13, -15.8, -Math.PI / 2, '#8a1f22');
+    for (const [x, z] of [[-28.4, -4.55], [-29.1, -4.55], [-29.8, -4.5], [-30.5, -4.55], [-37.6, -4.5], [-38.3, -4.55], [-33.6, -4.5], [-34.6, -4.5], [-44.5, -4.55], [0.6, -15.75], [1.3, -15.75], [10.6, -15.8], [11.3, -15.75], [-12.6, -15.75], [-6.8, -15.8], [13, -15.8]]) solid(x, z, 0.3, 0.9);   // parked bikes and scooters stand in the way
     // terraces across the water, in front of Wolf, Portofino and Living Roots
-    for (const [x, col] of [[-27.6, '#efe7d6'], [-24.2, '#efe7d6'], [-20.4, '#2f6b4f'], [-17, '#2f6b4f']]) K.terrace(town, x, EAST + 2.4, 4, col);
-    for (const x of [-5.6, -3.4]) K.terrace(town, x, EAST + 2.0, 2);
+    for (const [x, col] of [[-27.6, '#efe7d6'], [-24.2, '#efe7d6'], [-20.4, '#2f6b4f'], [-17, '#2f6b4f']]) { K.terrace(town, x, EAST + 2.4, 4, col); solid(x, EAST + 2.4, 0.9, 0.9); }
+    for (const x of [-5.6, -3.4]) { K.terrace(town, x, EAST + 2.0, 2); solid(x, EAST + 2.0, 0.8, 0.8); }
     { // a canal tour boat moored on the far side: a long dark red hull, a white rim and rows of seats
       const hull = (w, l) => { const p = new THREE.Shape(); p.moveTo(-l / 2, -w * 0.42); p.lineTo(l * 0.3, -w / 2); p.quadraticCurveTo(l * 0.47, -w * 0.32, l / 2, 0); p.quadraticCurveTo(l * 0.47, w * 0.32, l * 0.3, w / 2); p.lineTo(-l / 2, w * 0.42); p.closePath(); return p; };
       const boat = new THREE.Group(), slab = (w, l, h, y, m) => { const o = new THREE.Mesh(new THREE.ExtrudeGeometry(hull(w, l), { depth: h, bevelEnabled: false }), m); o.rotation.x = -Math.PI / 2; o.position.y = y; boat.add(o); };
       slab(2.3, 9.5, 0.62, 0, K.std('#7e1f1c', { roughness: 0.45 })); slab(2.36, 9.56, 0.08, 0.6, white); slab(2.0, 8.8, 0.02, 0.62, K.std('#c9b99a', { roughness: 0.9 }));
-      for (let i = 0; i < 7; i++) boat.add(box(0.36, 0.42, 1.7, K.std('#efe6d2', { roughness: 0.7 }), -3.4 + i * 1.05, 0.84, 0), box(0.1, 0.5, 1.7, K.std('#efe6d2', { roughness: 0.7 }), -3.6 + i * 1.05, 1.05, 0));
+      const teak = K.std('#8a5a36', { roughness: 0.6 }), cushion = K.std('#1f3f6f', { roughness: 0.9 });   // benches across the boat: a wooden frame, a blue cushion and a low back
+      for (let i = 0; i < 7; i++) { const x = -3.4 + i * 1.05; boat.add(box(0.4, 0.06, 1.75, teak, x, 0.86, 0), box(0.36, 0.07, 1.65, cushion, x, 0.92, 0), box(0.04, 0.32, 1.75, teak, x - 0.2, 1.08, 0)); for (const s of [-1, 1]) boat.add(box(0.36, 0.24, 0.05, teak, x, 0.74, s * 0.84)); }
       boat.add(box(0.06, 0.55, 2.0, K.shopGlass, 3.3, 1.0, 0), box(0.5, 0.5, 0.6, K.black, 2.8, 0.9, 0.5));
       const nm = K.sign('Rondvaart Alkmaar', 2.6, 0.26, { bg: '#7e1f1c', color: '#ffffff', font: '700 $px Arial, sans-serif' }); nm.position.set(0, 0.34, 1.13); boat.add(nm);
       boat.position.set(-35.5, WATER - 0.2, FAR + 1.35); add(boat);
+      const cord = K.std('#d9cfb2', { roughness: 0.9 });   // moored: two ropes from bow and stern to black bollards on the quay
+      for (const [bx, qx] of [[-4.4, -40.6], [4.3, -30.6]]) { add(cyl(0.1, 0.13, 0.42, K.black, qx, 0.21, FAR - 0.32, true, 12), ball(0.11, K.black, qx, 0.44, FAR - 0.32)); solid(qx, FAR - 0.32, 0.14, 0.14);
+        const a = new THREE.Vector3(-35.5 + bx, WATER - 0.2 + 0.68, FAR + 0.3), b = new THREE.Vector3(qx, 0.34, FAR - 0.32), mid = a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.25, 0)); add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, mid, b), 16, 0.016, 5), cord)); }
     }
   }
   // across the water: Mient 1-33, house by house as on Street View – gables, brick, cornices and the shops that are there
   const east = (x0, x1, s) => K.house(town, (x0 + x1) / 2, EAST, 0, x1 - x0, s);
+  // north of Mient 1 the far row runs on to where the canal turns, so the street never ends in the sky
+  east(END_N, -56.5, { wall: '#8a5040', floors: 3, cols: 3, roof: 'tile', dormers: 2 }); east(-56.5, -52, { kind: 'plaster', wall: '#efe7d4', top: 'neck', floors: 2, cols: 2 }); east(-52, -47, { wall: '#7a4a3e', top: 'step', floors: 2, cols: 2, shop: { paint: '#2f4a3a', kind: 'cafe', room: '#e6d4b6' } });
   east(-47, -41.5, { kind: 'plaster', wall: '#eceae2', floors: 2, cols: 3, roof: 'slate', doorColor: '#2b3b4a' });
   east(-41.5, -35.5, { kind: 'plaster', wall: '#f2eee4', floors: 2, cols: 3, shop: { paint: '#ffffff', trim: '#e9e5da', awning: ['#c3302a', '#f6f2ea'], kind: 'shop', room: '#f3ece0' } });
   east(-35.5, -29.5, { kind: 'plaster', wall: '#e3dac8', floors: 2, cols: 3, shop: { paint: '#262529', sign: 'STUDIO DAY', font: '600 $px Arial, sans-serif', kind: 'clothes', room: '#f2ede6' } });
@@ -4728,8 +4735,8 @@ function getTown() {
   for (const [z0, z1, s] of [[-27, -21, { wall: '#8e5040', floors: 2, cols: 3, roof: 'tile', dormers: 2 }], [-21, -15.4, { kind: 'plaster', wall: '#ece5d4', top: 'neck', floors: 2, cols: 2 }], [-15.4, -9.6, { wall: '#7c4a3d', top: 'step', floors: 2, cols: 3 }], [-9.6, -3.8, { kind: 'plaster', wall: '#f1ede4', floors: 2, cols: 3, shop: { paint: '#20324a', kind: 'shop' } }], [-3.8, 2.2, { wall: '#9a5844', floors: 3, cols: 3 }], [2.2, 6.6, { wall: '#7f4637', top: 'bell', floors: 2, cols: 2 }]])
     K.house(town, END_S, (z0 + z1) / 2, -Math.PI / 2, z1 - z0, s);
   { // Angela's stall, as it really stands there: a cream roof, black velvet, hundreds of bells, a yellow bike with tulips and the round signs on a line
-    const g = new THREE.Group(), w = 4.4, z1 = 0.78, steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), velvet = M.std('#17141f', { roughness: 0.95 }), black = M.std('#1d1b20', { roughness: 0.35 }), chrome = M.std('#d5d9df', { metalness: 0.9, roughness: 0.25 }); g.position.set(0, 0, -1.2); add(g); solid(0, -1.2, w / 2 + 0.05, 0.86);
-    for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10));
+    const g = new THREE.Group(), w = 4.4, z1 = 0.78, steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), velvet = M.std('#17141f', { roughness: 0.95 }), black = M.std('#1d1b20', { roughness: 0.35 }), chrome = M.std('#d5d9df', { metalness: 0.9, roughness: 0.25 }); g.position.set(MIENT.STALL, 0, -1.2); add(g); solid(MIENT.STALL, -1.2, w / 2 + 0.05, 0.86);
+    for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10), box(0.24, 0.09, 0.24, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.045, pz), cyl(0.045, 0.045, 0.06, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.12, pz, false, 10));   // and a weight at the foot of every pole
     for (const s of [-1, 1]) { const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 1.4), sail); roof.rotation.x = -Math.PI / 2 + s * 0.42; roof.position.set(0, 2.76, s * 0.62); g.add(roof); const hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.2), sail); hem.position.set(0, 2.39, s * 1.26); g.add(hem); }
     g.add(box(w, 0.05, 1.5, velvet, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, velvet, 0, 0.45, 0.03)); const pleats = []; for (let i = 0; i < 46; i++) pleats.push({ p: [-w / 2 + 0.05 + i * (w - 0.1) / 45, 0.45, z1 + 0.012], s: [0.03 + rnd() * 0.02, 0.82, 0.02], c: '#231f2e' }); g.add(instanced(new THREE.CylinderGeometry(1, 1.25, 1, 8), M.std('#ffffff', { roughness: 0.95 }), pleats));
     // two black blocks with a handlebar on them, to try a bell
@@ -4758,14 +4765,15 @@ function getTown() {
   }
   { // the neighbours, as on Angela's photos: the same cream roofs in one row along the water
     const steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), plain = M.std('#ffffff', { roughness: 0.6 });
-    const tent = (x, w, cloth) => {   // poles, a cream roof with two slopes and a table under a cloth, like Angela's own stall
+    const banner = (g, text, w) => { const b = K.sign(text, Math.min(w * 0.55, 1.7), 0.28, { bg: '#f6f1e6', color: '#5a3b2b', font: '700 $px Georgia, serif' }); b.position.set(0, 2.15, 1.272); g.add(b); };   // a name cloth under the front of the roof
+    const tent = (x, w, cloth, label = '') => {   // poles, a cream roof with two slopes and a table under a cloth, like Angela's own stall
       const g = new THREE.Group(); g.position.set(x, 0, -1.2); add(g); solid(x, -1.2, w / 2 + 0.05, 0.86);
-      for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10));
+      for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10), box(0.24, 0.09, 0.24, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.045, pz), cyl(0.045, 0.045, 0.06, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.12, pz, false, 10));   // and a weight at the foot of every pole
       for (const s of [-1, 1]) { const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 1.4), sail); roof.rotation.x = -Math.PI / 2 + s * 0.42; roof.position.set(0, 2.76, s * 0.62); g.add(roof); const hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.2), sail); hem.position.set(0, 2.39, s * 1.26); g.add(hem); }
-      g.add(box(w, 0.05, 1.5, cloth, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, cloth, 0, 0.45, 0.03)); return g;
+      g.add(box(w, 0.05, 1.5, cloth, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, cloth, 0, 0.45, 0.03)); if (label) banner(g, label, w); return g;
     };
     { // left: glass. Spoon rests made of flattened bottles, on white satin
-      const satin = M.std('#f3f0ea', { roughness: 0.5 }), g = tent(-4.75, 3.8, satin), folds = [], spoons = [], C = ['#2f7a3d', '#3d9a5a', '#1f5fa8', '#2c8fbf', '#6b4a2a', '#8a5a2b', '#1d1d1f', '#7cc0d8', '#9fd3a0'];
+      const satin = M.std('#f3f0ea', { roughness: 0.5 }), g = tent(-14.25, 3.8, satin), folds = [], spoons = [], C = ['#2f7a3d', '#3d9a5a', '#1f5fa8', '#2c8fbf', '#6b4a2a', '#8a5a2b', '#1d1d1f', '#7cc0d8', '#9fd3a0'];
       for (let i = 0; i < 40; i++) folds.push({ p: [-1.88 + i * 0.096, 0.45, 0.8], s: [0.035, 0.84, 0.025], c: '#ebe7df' }); g.add(instanced(new THREE.CylinderGeometry(1, 1.3, 1, 8), plain, folds));
       for (let r = 0; r < 7; r++) for (let i = 0; i < 9; i++) { if (r > 3 && i > 5) continue; spoons.push({ p: [-1.62 + i * 0.37 + (r % 2) * 0.1, 0.905, 0.6 - r * 0.17], r: [0, 0.4 + (rnd() - 0.5) * 0.25, 0], s: [0.16, 0.014, 0.045], c: C[(r * 4 + i) % C.length] }); }
       g.add(instanced(new THREE.SphereGeometry(1, 12, 6), M.std('#ffffff', { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.88 }), spoons));
@@ -4773,7 +4781,7 @@ function getTown() {
       const bottles = []; for (let i = 0; i < 9; i++) bottles.push({ p: [0.86 + (i % 5) * 0.14, 1.21 + (i > 4 ? 0.06 : 0) + 0.1, -0.38 - (i > 4 ? 0.17 : 0)], s: [0.035, 0.2, 0.035], c: C[i % C.length] }); g.add(instanced(new THREE.CylinderGeometry(1, 1, 1, 10), M.std('#ffffff', { roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }), bottles));
     }
     { // right: bracelets and stones, with a batik cloth hanging in front of the table
-      const cloth = M.std('#f4f1ea', { roughness: 0.8 }), g = tent(4.75, 3.8, cloth);
+      const cloth = M.std('#f4f1ea', { roughness: 0.8 }), g = tent(-5.35, 3.8, cloth);
       const [cv, ctx] = makeCanvas(1024, 256), r2 = mulberry32(5); ctx.fillStyle = '#7b4a24'; ctx.fillRect(0, 0, 1024, 256); ctx.fillStyle = '#9a6430'; for (let i = 0; i < 260; i++) ctx.fillRect(r2() * 1024, r2() * 256, 6, 2);
       for (let i = 0; i < 6; i++) { const x = 90 + i * 170, y = 128 + (i % 2 ? 30 : -30); ctx.save(); ctx.translate(x, y); ctx.rotate(i % 2 ? 0.35 : -0.3); ctx.fillStyle = '#2b170b'; ctx.beginPath(); ctx.ellipse(0, 0, 58, 26, 0, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.moveTo(52, 0); ctx.lineTo(92, -26); ctx.lineTo(92, 26); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#d29a4a'; ctx.lineWidth = 4; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(k * 16 - 6, -18); ctx.lineTo(k * 16 + 6, 18); ctx.stroke(); } ctx.fillStyle = '#d29a4a'; ctx.beginPath(); ctx.arc(-36, -4, 5, 0, TAU); ctx.fill(); ctx.restore(); }
       const batik = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.8), M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.95, side: THREE.DoubleSide })); batik.position.set(-0.15, 0.46, 0.812); g.add(batik);   // just in front of the table cloth, so the two never flicker
@@ -4784,17 +4792,91 @@ function getTown() {
       for (let i = 0; i < 26; i++) stones.push({ p: [0.25 + (i % 9) * 0.13, 0.91, -0.05 - Math.floor(i / 9) * 0.13], s: [0.05, 0.025, 0.04], c: G[(i * 7) % G.length] }); g.add(instanced(new THREE.SphereGeometry(1, 10, 6), M.std('#ffffff', { roughness: 0.3 }), stones));
     }
     { // further along: cheese, because it is the cheese market of Alkmaar
-      const g = tent(-9.1, 3.4, M.std('#e9dcbc', { roughness: 0.85 })), wheels = []; for (let i = 0; i < 7; i++) for (let k = 0; k < 3 - (i % 2); k++) wheels.push({ p: [-1.35 + i * 0.45, 0.94 + k * 0.105, 0.25 - (i % 3) * 0.32], s: [0.19, 0.1, 0.19], c: ['#f2bd36', '#e8a52a', '#f5cd4a', '#f2bd36', '#c8322b'][(i + k) % 5] });
+      const g = tent(-1.4, 3.4, M.std('#e9dcbc', { roughness: 0.85 }), 'Boerenkaas'), wheels = []; for (let i = 0; i < 7; i++) for (let k = 0; k < 3 - (i % 2); k++) wheels.push({ p: [-1.35 + i * 0.45, 0.94 + k * 0.105, 0.25 - (i % 3) * 0.32], s: [0.19, 0.1, 0.19], c: ['#f2bd36', '#e8a52a', '#f5cd4a', '#f2bd36', '#c8322b'][(i + k) % 5] });
       g.add(instanced(new THREE.CylinderGeometry(1, 1, 1, 20), M.std('#ffffff', { roughness: 0.55 }), wheels)); const big = cyl(0.38, 0.38, 0.16, M.std('#f0b52e', { roughness: 0.55 }), 1.15, 0.97, -0.45, true, 28); g.add(big);
     }
     { // and tulips, in buckets
-      const g = tent(9.1, 3.4, M.std('#dfe9d6', { roughness: 0.85 })), flowers = []; for (let b = 0; b < 8; b++) { const bx = -1.3 + (b % 4) * 0.86, bz = b < 4 ? 0.35 : -0.35; g.add(cyl(0.2, 0.15, 0.3, M.std('#3f6f5a', { roughness: 0.5 }), bx, 1.03, bz, true, 14)); for (let i = 0; i < 22; i++) { const a = i * 2.4, d = Math.sqrt(i / 22) * 0.17; flowers.push({ p: [bx + Math.cos(a) * d, 1.36 + (0.17 - d) * 0.5 + rnd() * 0.04, bz + Math.sin(a) * d], s: [0.034, 0.05, 0.034], c: ['#e8452f', '#f6b21f', '#b32362', '#f58a2c', '#f4f1ea', '#8e2a6b', '#ff7aa8', '#e8452f'][b] }); } }
+      const g = tent(-18.2, 3.4, M.std('#dfe9d6', { roughness: 0.85 }), 'Tulpen'), flowers = []; for (let b = 0; b < 8; b++) { const bx = -1.3 + (b % 4) * 0.86, bz = b < 4 ? 0.35 : -0.35; g.add(cyl(0.2, 0.15, 0.3, M.std('#3f6f5a', { roughness: 0.5 }), bx, 1.03, bz, true, 14)); for (let i = 0; i < 22; i++) { const a = i * 2.4, d = Math.sqrt(i / 22) * 0.17; flowers.push({ p: [bx + Math.cos(a) * d, 1.36 + (0.17 - d) * 0.5 + rnd() * 0.04, bz + Math.sin(a) * d], s: [0.034, 0.05, 0.034], c: ['#e8452f', '#f6b21f', '#b32362', '#f58a2c', '#f4f1ea', '#8e2a6b', '#ff7aa8', '#e8452f'][b] }); } }
       g.add(instanced(new THREE.SphereGeometry(1, 8, 6), M.std('#ffffff', { roughness: 0.6 }), flowers));
     }
-    for (const x of [-13.1, 13.1]) { const g = tent(x, 3.4, M.std(x < 0 ? '#e3d8f0' : '#f6e1d0', { roughness: 0.85 })), goods = []; for (let i = 0; i < 40; i++) goods.push({ p: [-1.5 + (i % 10) * 0.33, 0.95, 0.45 - Math.floor(i / 10) * 0.3], s: [0.13, 0.08, 0.1], c: BRIGHTS[(i * 3) % 8] }); g.add(instanced(new THREE.BoxGeometry(1, 1, 1), plain, goods)); }   // the row goes on
+    // further north the arts and crafts market goes on, towards the Waagplein; behind every stall a folding chair and a stack of crates
+    const behind = (x, w, seed) => {
+      const r = mulberry32(seed), crate = K.std(['#2f5f8a', '#3a3a3c', '#7a2a2a'][seed % 3], { roughness: 0.7 }), chair = K.std('#2b2b2e', { roughness: 0.6 }), z = -2.45;
+      for (let k = 0; k < 2 + (seed % 2); k++) add(box(0.6, 0.3, 0.4, crate, x - w / 2 + 0.5, 0.15 + k * 0.31, z));
+      const c = new THREE.Group(); c.position.set(x + 0.3 + r() * 0.6, 0, z); c.rotation.y = (r() - 0.5) * 0.8; add(c);
+      c.add(box(0.44, 0.04, 0.4, chair, 0, 0.45, 0), box(0.44, 0.36, 0.04, chair, 0, 0.72, -0.2)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.add(box(0.03, 0.45, 0.03, chair, sx * 0.2, 0.22, sz * 0.17));
+      solid(x, z, w / 2, 0.3);
+    };
+    { // candles, on a stepped shelf and in front
+      const g = tent(-21.95, 3.4, K.std('#efe4d2', { roughness: 0.85 }), 'Kaarsen'), C = ['#f4d6c6', '#e9b8c8', '#c9d9ea', '#f2e6b8', '#d7e8c9', '#f6f1e6', '#c99bd0', '#e8a07a'], wood = K.std('#9a7550', { roughness: 0.8 }), r = mulberry32(31);
+      for (let i = 0; i < 3; i++) { const h = 0.16 * (i + 1), z = -0.18 - i * 0.2; g.add(box(3.0, h, 0.2, wood, 0, 0.89 + h / 2, z)); for (let k = 0; k < 12; k++) { const ch = 0.08 + r() * 0.16, cr = 0.035 + r() * 0.03; g.add(cyl(cr, cr, ch, K.std(C[(i * 5 + k) % 8], { roughness: 0.7 }), -1.38 + k * 0.25, 0.89 + h + ch / 2, z, false, 12)); } }
+      for (let k = 0; k < 14; k++) { const ch = 0.06 + r() * 0.1, cr = 0.04 + r() * 0.025; g.add(cyl(cr, cr, ch, K.std(C[(k * 3) % 8], { roughness: 0.7 }), -1.45 + k * 0.22, 0.89 + ch / 2, 0.32 + (k % 2) * 0.17, false, 12)); }
+      behind(-21.95, 3.4, 1);
+    }
+    { // Delft blue: plates leaning on a bench, vases and tiles
+      const g = tent(-25.7, 3.4, K.std('#f4f4f0', { roughness: 0.7 }), 'Delfts Blauw'), blue = '#1f3f8f';
+      const plateTex = (() => { const [cv, c] = makeCanvas(256, 256); c.fillStyle = '#f7f6f1'; c.fillRect(0, 0, 256, 256); c.strokeStyle = blue; c.fillStyle = blue; c.lineWidth = 10; c.beginPath(); c.arc(128, 128, 118, 0, TAU); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(128, 128, 100, 0, TAU); c.stroke();
+        for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; c.beginPath(); c.ellipse(128 + Math.cos(a) * 44, 128 + Math.sin(a) * 44, 22, 9, a, 0, TAU); c.fill(); } c.beginPath(); c.arc(128, 128, 16, 0, TAU); c.fill(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; c.beginPath(); c.arc(128 + Math.cos(a) * 109, 128 + Math.sin(a) * 109, 4, 0, TAU); c.fill(); } return canvasTexture(cv); })();
+      const tileTex = (() => { const [cv, c] = makeCanvas(128, 128); c.fillStyle = '#f5f3ec'; c.fillRect(0, 0, 128, 128); c.strokeStyle = blue; c.fillStyle = blue; c.lineWidth = 3; for (const [x, y] of [[0, 0], [128, 0], [0, 128], [128, 128]]) { c.beginPath(); c.arc(x, y, 20, 0, TAU); c.stroke(); } c.beginPath(); c.moveTo(64, 30); c.lineTo(64, 98); c.moveTo(30, 64); c.lineTo(98, 64); c.stroke(); c.beginPath(); c.arc(64, 64, 12, 0, TAU); c.fill(); return canvasTexture(cv); })();
+      const pm = M.std('#ffffff', { map: plateTex, roughness: 0.25 }), tm = M.std('#ffffff', { map: tileTex, roughness: 0.3 }), porc = K.std('#f7f6f1', { roughness: 0.25 }), cob = K.std(blue, { roughness: 0.3 }), wood = K.std('#6b4a32', { roughness: 0.8 });
+      g.add(box(3.1, 0.06, 0.3, wood, 0, 0.92, -0.45));
+      for (let i = 0; i < 9; i++) { const x = -1.35 + i * 0.34, r0 = 0.11 + (i % 3) * 0.025, p = new THREE.Mesh(new THREE.CircleGeometry(r0, 28), pm); p.position.set(x, 0.95 + r0, -0.46); p.rotation.x = -0.25; g.add(p); const back = cyl(r0, r0, 0.012, porc, x, 0.95 + r0, -0.468, false, 28); back.rotation.x = Math.PI / 2 - 0.25; g.add(back); g.add(box(0.03, 0.07, 0.04, wood, x, 0.98, -0.36)); }
+      for (let i = 0; i < 6; i++) { const x = -1.3 + i * 0.52, h = 0.22 + (i % 3) * 0.08; g.add(cyl(0.06, 0.07, h, porc, x, 0.89 + h / 2, 0.05, true, 16), cyl(0.074, 0.074, 0.03, cob, x, 0.89 + h * 0.55, 0.05, false, 16), cyl(0.035, 0.05, 0.08, porc, x, 0.89 + h + 0.04, 0.05, false, 12), cyl(0.04, 0.04, 0.015, cob, x, 0.89 + h + 0.075, 0.05, false, 12)); }
+      for (let i = 0; i < 24; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13), tm); t.rotation.x = -Math.PI / 2; t.position.set(-1.4 + (i % 12) * 0.145 + (i < 12 ? 0 : 0.07), 0.894, 0.48 + Math.floor(i / 12) * 0.15); g.add(t); }
+      behind(-25.7, 3.4, 2);
+    }
+    { // art prints and cards: a black grid panel with framed prints, cards on the table and in a box
+      const g = tent(-29.45, 3.4, K.std('#2b2b2e', { roughness: 0.9 }), 'Kunst & Kaarten'), [cv, c] = makeCanvas(512, 256), r = mulberry32(17);
+      for (let i = 0; i < 8; i++) { const x0 = (i % 4) * 128, y0 = Math.floor(i / 4) * 128; c.fillStyle = ['#f6efe0', '#1f3f6f', '#f3d9c9', '#e8f1f4', '#2d2d33', '#fbe6a8', '#d8efe0', '#f7d0dc'][i]; c.fillRect(x0, y0, 128, 128);
+        for (let k = 0; k < 7; k++) { c.fillStyle = BRIGHTS[(i * 3 + k) % 8]; c.globalAlpha = 0.85; const s = 14 + r() * 40; if (k % 3 === 0) { c.beginPath(); c.arc(x0 + 20 + r() * 88, y0 + 20 + r() * 88, s / 2, 0, TAU); c.fill(); } else c.fillRect(x0 + 8 + r() * 80, y0 + 8 + r() * 80, s, s * (0.4 + r())); }
+        c.globalAlpha = 1; c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.strokeRect(x0 + 3, y0 + 3, 122, 122); }
+      const art = M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.7 }), cell = (w, h, i) => { const geo = new THREE.PlaneGeometry(w, h), U = geo.attributes.uv, u0 = (i % 4) / 4, v0 = 1 - (Math.floor(i / 4) + 1) / 2; for (let k = 0; k < U.count; k++) U.setXY(k, u0 + U.getX(k) / 4, v0 + U.getY(k) / 2); return new THREE.Mesh(geo, art); };
+      const black = K.std('#1d1d1f', { roughness: 0.6 }), oak = K.std('#b48a5a', { roughness: 0.7 });
+      for (const sx of [-1, 1]) g.add(box(0.04, 1.3, 0.04, black, sx * 1.4, 1.54, -0.62));
+      for (let k = 0; k < 6; k++) g.add(box(2.84, 0.015, 0.015, black, 0, 0.95 + k * 0.24, -0.63));
+      for (let k = 0; k < 13; k++) g.add(box(0.015, 1.25, 0.015, black, -1.4 + k * 0.233, 1.52, -0.63));
+      [[-1.0, 1.65, 0.5, 0.62], [-0.3, 1.75, 0.6, 0.5], [0.45, 1.6, 0.48, 0.6], [1.08, 1.75, 0.42, 0.42], [-0.65, 1.13, 0.42, 0.32], [0.75, 1.13, 0.5, 0.36]].forEach(([x, y, w, h], i) => { g.add(box(w + 0.05, h + 0.05, 0.025, i % 2 ? oak : black, x, y, -0.6)); const p = cell(w, h, i); p.position.set(x, y, -0.586); g.add(p); });
+      for (let i = 0; i < 16; i++) { const p = cell(0.11, 0.15, (i * 3) % 8); p.rotation.x = -Math.PI / 2; p.position.set(-1.35 + (i % 8) * 0.17, 0.893, 0.22 + Math.floor(i / 8) * 0.22); g.add(p); }
+      g.add(box(0.95, 0.12, 0.34, oak, 0.9, 0.95, 0.35));
+      for (let i = 0; i < 9; i++) { const p = cell(0.2, 0.26, (i * 5) % 8); p.rotation.x = -0.3; p.position.set(0.9 + ((i % 3) - 1) * 0.3, 1.06, 0.26 + Math.floor(i / 3) * 0.08); g.add(p); }
+      behind(-29.45, 3.4, 3);
+    }
+    { // wooden clogs, plain and painted, little windmills and wooden tulips
+      const g = tent(-33.2, 3.4, K.std('#e6dcc8', { roughness: 0.85 }), 'Klompen & Hout'), r = mulberry32(23), CL = ['#f2c84a', '#f2c84a', '#e9d8b0', '#c8322b', '#2f5fa8', '#f4f1ea'], dark = K.std('#3b2a1e', { roughness: 0.9 });
+      const clog = (x, y, z, col) => { const m = ball(0.055, K.std(col, { roughness: 0.55 }), x, y + 0.04, z); m.scale.set(1, 0.75, 2.1); g.add(m); const hole = ball(0.036, dark, x, y + 0.07, z - 0.045); hole.scale.set(1, 0.3, 1.3); g.add(hole); };
+      for (let i = 0; i < 10; i++) for (const s of [-1, 1]) clog(-1.45 + i * 0.3 + s * 0.065, 0.89, 0.47 - (i % 2) * 0.27, CL[i % CL.length]);
+      for (let i = 0; i < 4; i++) { const x = -1.12 + i * 0.75; g.add(cyl(0.05, 0.09, 0.34, K.std('#e9e2d4', { roughness: 0.7 }), x, 1.06, -0.4, true, 8)); const cap = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.1, 8), K.std('#6b4a32', { roughness: 0.8 })); cap.position.set(x, 1.28, -0.4); g.add(cap);
+        const hub = new THREE.Group(); hub.position.set(x, 1.24, -0.33); hub.rotation.z = r() * 2; g.add(hub); for (let k = 0; k < 4; k++) { const arm = new THREE.Group(); arm.rotation.z = k * Math.PI / 2; arm.add(box(0.04, 0.22, 0.006, K.std('#f4f1ea', { roughness: 0.7 }), 0, 0.12, 0)); hub.add(arm); } }
+      for (const [bx, bz] of [[1.42, 0.05], [-1.5, -0.1]]) { g.add(cyl(0.12, 0.1, 0.22, K.std('#7a8f9a', { metalness: 0.5, roughness: 0.4 }), bx, 1.0, bz, true, 12)); for (let k = 0; k < 9; k++) { const a = k * 2.4, d = 0.03 + (k % 3) * 0.025, tx = bx + Math.cos(a) * d, tz = bz + Math.sin(a) * d, h = 0.35 + r() * 0.15; g.add(cyl(0.006, 0.006, h, K.std('#4f7a34'), tx, 1.11 + h / 2, tz, false, 5), cyl(0.028, 0.02, 0.06, K.std(['#e8452f', '#f6b21f', '#b32362', '#f4f1ea'][k % 4], { roughness: 0.5 }), tx, 1.11 + h + 0.03, tz, false, 8)); } }
+      behind(-33.2, 3.4, 4);
+    }
+    { // honey and jam, jars stacked in little pyramids, and a straw bee skep
+      const g = tent(-36.95, 3.4, K.std('#f0e2bd', { roughness: 0.85 }), 'Honing & Jam'), lid = K.std('#f4f1ea', { roughness: 0.5 }), check = K.std('#c8322b', { roughness: 0.6 });
+      const jar = (x, y, z, col) => g.add(cyl(0.045, 0.045, 0.1, K.std(col, { roughness: 0.15 }), x, y + 0.05, z, false, 12), cyl(0.048, 0.048, 0.022, col === '#4a1f3a' || col === '#7a1f2e' ? check : lid, x, y + 0.111, z, false, 12));
+      for (const [cx, col] of [[-1.05, '#d48a1c'], [-0.15, '#e8a830'], [0.75, '#7a1f2e']]) { let y = 0.89; for (let layer = 0; layer < 4; layer++) { const n = 4 - layer; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) jar(cx + (i - (n - 1) / 2) * 0.1, y, 0.12 + (j - (n - 1) / 2) * 0.1, layer === 3 ? '#4a1f3a' : col); y += 0.122; } }
+      const straw = K.std('#c9a25a', { roughness: 1 }), sk = ball(0.2, straw, 1.35, 0.89, -0.3); sk.scale.set(1, 1.15, 1); g.add(sk);
+      for (let k = 1; k < 6; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.2 * Math.sqrt(1 - (k / 6) ** 2) + 0.004, 0.012, 6, 24), K.std('#b38a46', { roughness: 1 })); t.rotation.x = Math.PI / 2; t.position.set(1.35, 0.89 + 0.23 * k / 6, -0.3); g.add(t); }
+      g.add(box(0.06, 0.04, 0.02, K.std('#2a1f14'), 1.35, 0.92, -0.105));
+      { const e = new THREE.Group(), oak = K.std('#8a6a48', { roughness: 0.7 }); e.position.set(1.3, 0.89, 0.55); e.rotation.x = -0.3; g.add(e); e.add(box(0.36, 0.28, 0.015, oak, 0, 0.15, 0), box(0.32, 0.24, 0.01, K.black, 0, 0.15, 0.011)); const leg = box(0.025, 0.3, 0.02, oak, 0, 0.14, -0.08); leg.rotation.x = 0.55; e.add(leg); }   // a little slate on its own stand
+      behind(-36.95, 3.4, 5);
+    }
+    { // scarves on a rail, and folded knitwear
+      const g = tent(-40.7, 3.4, K.std('#e9e4ef', { roughness: 0.85 }), 'Sjaals & Wol'), rail = K.std('#9aa0a6', { metalness: 0.7, roughness: 0.3 }), r = mulberry32(29), C = ['#b23a48', '#e0a43a', '#2f6f8f', '#6a3d8f', '#3f8f5a', '#d8d2c4', '#e86a8a', '#5a7fbf', '#f2c84a', '#8a5a2b'];
+      for (const sx of [-1, 1]) g.add(cyl(0.015, 0.015, 1.16, rail, sx * 1.35, 1.47, -0.6, false, 8));
+      const bar = cyl(0.012, 0.012, 2.74, rail, 0, 2.05, -0.6, false, 8); bar.rotation.z = Math.PI / 2; g.add(bar);
+      for (let i = 0; i < 10; i++) { const x = -1.2 + i * 0.27, m = K.std(C[i], { roughness: 0.95 }), l = 0.85 + r() * 0.15; for (const [dz, len] of [[0.014, l], [-0.014, l - 0.18]]) { const s = box(0.2, len, 0.012, m, x, 2.05 - len / 2 - 0.012, -0.6 + dz); s.rotation.z = (r() - 0.5) * 0.06; g.add(s); } if (i % 3 === 1) g.add(box(0.202, 0.06, 0.03, K.std(C[(i + 4) % 10], { roughness: 0.95 }), x, 2.05 - l + 0.12, -0.6)); }
+      for (let s = 0; s < 6; s++) for (let k = 0; k < 4; k++) g.add(box(0.34, 0.045, 0.26, K.std(C[(s * 3 + k) % 10], { roughness: 0.95 }), -1.3 + s * 0.52, 0.89 + 0.0225 + k * 0.047, 0.3));
+      behind(-40.7, 3.4, 6);
+    }
+    { // jewellery: necklaces on tilted black boards, rings on a tray
+      const g = tent(-44.45, 3.4, K.std('#1d1b22', { roughness: 0.95 }), 'Sieraden'), board = K.std('#141218', { roughness: 1 }), beads = [], G = ['#d9b04a', '#d5d9df', '#d5d9df', '#b23a48', '#2f6f8f', '#3f8f5a', '#e86a8a', '#f4f1ea'], th = -0.45, ct = Math.cos(th), st = Math.sin(th);
+      for (let b = 0; b < 3; b++) { const bx = -1.05 + b * 1.05, panel = box(0.9, 0.7, 0.03, board, bx, 0.89 + 0.35 * ct, -0.25 + 0.35 * st); panel.rotation.x = th; g.add(panel);
+        for (let n = 0; n < 3; n++) { const cy = 0.62 - n * 0.2, col = G[(b * 3 + n) % 8]; for (let k = 0; k <= 24; k++) { const t = k / 24, x = (t - 0.5) * 0.62, y = cy - Math.sin(t * Math.PI) * 0.13, z = 0.025; beads.push({ p: [bx + x, 0.89 + y * ct - z * st, -0.25 + y * st + z * ct], s: k === 12 ? 0.022 : 0.009, c: k === 12 ? G[(b + n + 3) % 8] : col }); } } }
+      g.add(box(0.9, 0.035, 0.3, board, 0, 0.907, 0.45)); for (let i = 0; i < 24; i++) beads.push({ p: [-0.38 + (i % 8) * 0.11, 0.94, 0.36 + Math.floor(i / 8) * 0.09], s: 0.016, c: G[(i * 3) % 8] });
+      g.add(instanced(new THREE.SphereGeometry(1, 8, 6), M.std('#ffffff', { roughness: 0.25, metalness: 0.6 }), beads));
+      behind(-44.45, 3.4, 7);
+    }
   }
-  const flags = []; for (const [x0, z0, x1, z1] of [[-11.5, 1.6, 11.5, 1.6], [-11.5, 4.2, 11.5, 4.2]]) for (let i = 0; i <= 42; i++) { const t = i / 42; flags.push({ p: [lerp(x0, x1, t), 4.3 - Math.sin(t * Math.PI) * 1.0, lerp(z0, z1, t)], r: [0, Math.atan2(z0 - z1, x1 - x0), 0], c: BRIGHTS[i % 8] }); }
-  const tri = new THREE.Shape(); tri.moveTo(-0.16, 0); tri.lineTo(0.16, 0); tri.lineTo(0, -0.36); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
   { // the interactive room sticks out two metres next to the glass front: here you see it from the outside
     const pink = M.std(PINK, { roughness: 0.9 }); for (const [w, x, z, turn] of [[10.15, 10.03, 4.72, Math.PI], [2.05, 4.95, 5.75, -Math.PI / 2], [2.05, 15.1, 5.75, Math.PI / 2]]) { const side = add(new THREE.Mesh(new THREE.PlaneGeometry(w, 5), pink)); side.position.set(x, 2.5, z); side.rotation.y = turn; }   // only the outsides: the room itself is inside it
     solid(10.03, 5.75, 5.08, 1.03);
@@ -4811,7 +4893,14 @@ function buildMarketWorld() {
   const scene = new THREE.Scene(), rnd = mulberry32(78); scene.environment = ENV; scene.environmentIntensity = 0.5; scene.background = new THREE.Color('#cfeaf8');
   const W = { id: 'markt', scene, interactables: [], colliders: [...town.userData.colliders], back: 'H = terug naar binnen', label: 'Kaasmarkt Alkmaar, op de Mient', surface: 'wood', spawn: { x: 0, z: 5.3, yaw: 0 }, comeBack: { x: FRONT.x - 1.5, z: FRONT.z, yaw: Math.PI / 2 } };
   const add = o => { scene.add(o); return o; };
-  W.constrain = p => { p.x = clamp(p.x, -11.6, 11.6); p.z = clamp(p.z, -4.6, 6.3); resolveCollisions(p, W.colliders, CONFIG.playerRadius); };
+  { // where you can walk: the street along the stalls, over the Gewelfde Stenenbrug, the square over the vault and the far quay
+    const { QUAY, FAR, EAST, BRIDGE0, BRIDGE1 } = MIENT, R = CONFIG.playerRadius, N = -48.5, S = 11.6, rise = 0.55;
+    const zones = [[N, S, QUAY + 0.6, 6.3], [BRIDGE0 + 0.32 + R, BRIDGE1 - 0.32 - R, FAR - 0.6, QUAY + 0.6], [BRIDGE1 + R, S, EAST + 0.8, QUAY + 0.6], [N, S, EAST + 0.8, FAR - 0.3]];
+    W.constrain = p => { let bx = p.x, bz = p.z, bd = Infinity; for (const [x0, x1, z0, z1] of zones) { const x = clamp(p.x, x0, x1), z = clamp(p.z, z0, z1), d = (x - p.x) ** 2 + (z - p.z) ** 2; if (d < bd) { bd = d; bx = x; bz = z; } } p.x = bx; p.z = bz; resolveCollisions(p, W.colliders, R); for (const [x0, x1, z0, z1] of zones) if (p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1) return; p.x = bx; p.z = bz; };   // never pushed off a table into the water
+    W.heightAt = (x, z) => (x > BRIDGE0 && x < BRIDGE1 && z < QUAY && z > FAR ? 0.02 + Math.sin((QUAY - z) / (QUAY - FAR) * Math.PI) * rise : 0);   // up and down the hump of the bridge
+    const wet = (x, z) => z < QUAY + 0.6 && z > FAR - 0.3 && x < BRIDGE1 + R && !(x > BRIDGE0 + 0.32 + R && x < BRIDGE1 - 0.32 - R);
+    W.route = (x0, z0, x1, z1) => { for (let i = 1; i < 24; i++) { const t = i / 24; if (wet(lerp(x0, x1, t), lerp(z0, z1, t))) { const mid = (BRIDGE0 + BRIDGE1) / 2, near = [mid, QUAY + 0.9], far = [mid, FAR - 0.9], front = z => (z > -2.2 ? [[mid, 1.2]] : []); return z0 > z1 ? [...front(z0), near, far, [x1, z1]] : [far, near, ...front(z1), [x1, z1]]; } } return [[x1, z1]]; };   // over the water: by way of the bridge
+  }
   const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
   const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
   const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
@@ -4907,8 +4996,20 @@ function buildMarketWorld() {
     row(15.1, 21, { kind: 'plaster', wall: '#e9e0cf', floors: 2, cols: 3, shop: { paint: '#2b2b2d', sign: 'Darras', kind: 'cafe', room: '#e6d2b2' } });
     row(21, 26.5, { wall: '#8b4d3c', top: 'neck', floors: 2, cols: 2, shop: { paint: '#5a2a2a', kind: 'shop' } }); row(26.5, 32, { wall: '#7a4a3e', floors: 3, cols: 3, roof: 'tile', dormers: 2 }); row(32, 38, { kind: 'plaster', wall: '#efe9dd', top: 'bell', floors: 2, cols: 2 });
     K.waag(scene, -72, 12);   // the Waag, with the cheese museum: its tower rises above the roofs at the end of the street
+    W.colliders.push({ x0: -10.8, x1: -9.0, z0: 6.12, z1: 6.78 });   // the black bike by the Poelier
+    { // bunting across the street, as on market days: from a hook on the house fronts down to the lamp posts by the water, and back up again
+      const L = [-41, -31.5, -23, -15.4, -7.3, 1.2], LZ = MIENT.QUAY + 0.38, HZ = 6.84, pts = [[-45.6, 4.75, HZ]], iron = K.std('#2b2b2d', { metalness: 0.6, roughness: 0.4 }), cord = K.std('#3a3a3c', { roughness: 0.7 }), flags = [];
+      L.forEach((x, i) => { pts.push([x, 3.35, LZ + 0.07]); if (i < L.length - 1) pts.push([(x + L[i + 1]) / 2, 4.75, HZ]); });
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = new THREE.Vector3(...pts[i]), b = new THREE.Vector3(...pts[i + 1]), len = a.distanceTo(b), sag = 0.25 + len * 0.012, at = t => new THREE.Vector3().lerpVectors(a, b, t).setY(lerp(a.y, b.y, t) - sag * 4 * t * (1 - t));
+        add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...Array(13)].map((_, k) => at(k / 12))), 28, 0.007, 4), cord));
+        const n = Math.floor(len / 0.38), turn = Math.atan2(a.z - b.z, b.x - a.x); for (let k = 1; k < n; k++) { const q = at(k / n); flags.push({ p: [q.x, q.y, q.z], r: [0, turn, 0], c: BRIGHTS[(i * 5 + k) % 8] }); }
+      }
+      for (const [x, y, z] of pts) if (z > 6) add(box(0.09, 0.09, 0.02, iron, x, y, 6.86), cyl(0.008, 0.008, 0.04, iron, x, y, z + 0.01)); else add(cyl(0.075, 0.075, 0.03, iron, x, y, z - 0.07, false, 12));   // a hook on the wall, a ring round the post
+      const tri = new THREE.Shape(); tri.moveTo(-0.13, 0); tri.lineTo(0.13, 0); tri.lineTo(0, -0.28); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
+    }
   }
-  W.interactables.push({ pos: new THREE.Vector3(0, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
+  W.interactables.push({ pos: new THREE.Vector3(MIENT.STALL, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
       info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient, langs het water. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
   W.applyNight = k => { hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); for (const m of W.shopLit) { m.color.setScalar(lerp(1, 0.85, k)); if (m.emissiveMap) m.emissiveIntensity = k * 0.9; } town.userData.light(power, k); };
   fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; };   // the square comes along
@@ -6035,7 +6136,7 @@ window.gallery = {
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
   enterWorld, returnToGallery, openCard, cardSheet, makeMusic, roundNet, openGame, getWorld, goToItem: (it, walk) => goToItem(it, walk), goHome, interact, openPainter, setMode, startPlaying, setNight, openTitles, store, night, mm, vr, raycaster, pickAt, clickAt,
-  photo() { wantPhoto = true; },
+  photo() { wantPhoto = true; }, walkTo,
 };
 </script>
 <!-- Visitor counter (GoatCounter, no cookies). Left out of the double-click file by build_standalone.py. -->
