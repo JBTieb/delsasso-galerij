@@ -1646,9 +1646,9 @@ const audio = {
   step(surface = 'wood') { this.sweep(92 + Math.random() * 22, 52, 0.07, surface === 'sand' ? 0.028 : 0.042); },   // a soft, low footstep
   click(on) { this.burst(0.06, 0.025, 'highpass', 2500); this.note(on ? 1320 : 880, 0.035, 0.14, 'triangle'); },
   // A real bicycle bell: the little hammer hits the dome many times in a row – "trrring, trrring".
-  bikeBell(vol = 0.1) {
+  bikeBell(vol = 0.1, pitch = 1) {   // pitch < 1: a bigger bell, a deeper ring
     if (!this.ctx || !this.on) return;
-    const c = this.ctx, base = 2380, partials = [[1, 1], [2.01, 0.5], [2.74, 0.38], [4.1, 0.2], [5.43, 0.1]], t0 = c.currentTime + 0.01;
+    const c = this.ctx, base = 2380 * pitch, partials = [[1, 1], [2.01, 0.5], [2.74, 0.38], [4.1, 0.2], [5.43, 0.1]], t0 = c.currentTime + 0.01;
     const strike = (t, gain, ring) => partials.forEach(([mult, amp], i) => {
       const o = c.createOscillator(), g = c.createGain(), len = ring / (1 + i * 0.45);
       o.frequency.value = base * mult; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * gain * amp, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
@@ -2753,6 +2753,7 @@ function bellDomes(tex) {
 }
 // The photo (or a painted stand-in) for one of Angela's bells: resolves with { cv, circle, lever }.
 function bellPicture(i) {
+  if (typeof i === 'string') return loadCanvas(IMG + i, 256).then(cv => ({ cv: cv || makeCanvas(4, 4)[0], circle: { u: 0.5, v: 0.5, ru: 0.485, rv: 0.485 }, lever: '#2b2630' }));   // a photo of the bell seen from above, filling the square
   return loadCanvas(IMG + 'fietsbel-' + String(i).padStart(2, '0') + '.webp', 256).then(cv => {
     if (cv) {   // the round bell fills the left part of the photo, the lever sticks out at the lower right
       const k = cv.height / cv.width, d = cv.getContext('2d').getImageData(Math.round(cv.width * 0.93), Math.round(cv.height * 0.76), 1, 1).data;
@@ -3562,38 +3563,44 @@ function buildGallery() {
   /* ---- Bicycle bells ---- */
   inRoom('bellen', room => {
     // a table with bells you can ring
-    const tx = 16.9, tz = -2.65; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
+    const tx = 15.6, tz = -2.4; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
     const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [...Array(BELLS.count)].map((_, i) => { const [n, k, far] = i < 1 ? [1, 0, 0] : i < 6 ? [5, i - 1, 0.27] : [9, i - 6, 0.54], a = k / n * TAU + far; return [Math.cos(a) * far, Math.sin(a) * far, i + 1]; }).forEach(([dx, dz, n], i, all) => bellPicture(n).then(({ cv, circle, lever }) => {
       const bell = makeBell(canvasTexture(cv), circle, BELL, lever); bell.position.set(tx + dx, 0.847, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === all.length) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
     { const ring = new THREE.Group(); textBells().forEach((bell, i) => { const a = i / TEXT_BELLS.count * TAU; bell.position.set(tx + Math.cos(a) * 0.74, 0.847, tz + Math.sin(a) * 0.74); bell.rotation.y = Math.PI / 2 - a; ring.add(bell); }); add(fuse(ring)); }
     addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken: in het midden met de hand beschilderd, langs de rand met een vrolijke tekst. Loop maar eens om de tafel heen! Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
       { category: 'Fietsbellen', label: 'Bekijk de bellen op tafel', range: 2.7, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-    // a stepped display in the middle of the room: the bells made to order on the side of the market, the painted ones on the side of the window
-    { const show = new THREE.Group(), here = cur, bells = showBells(), step = 0.155, wide = 2.3, plinth = M.std(FUCHSIA, { roughness: 0.6 }), N = SHOW_BELLS.orders; show.position.set(9.6, 0, -4.7); show.rotation.y = Math.PI / 2; here.add(show);
-      const side = (list, tiers, pitch, flip) => {   // tiers: [height, number of bells], from the front to the middle
-        const g = new THREE.Group(); if (flip) g.rotation.y = Math.PI; show.add(g); let n = 0;
-        tiers.forEach(([y, count], row) => {
-          const z = (tiers.length - row - 0.5) * step; g.add(box(wide, y - 0.1, step, trimMat, 0, 0.1 + (y - 0.1) / 2, z, true)); if (!row) g.add(box(wide - 0.08, 0.1, tiers.length * step - 0.04, plinth, 0, 0.05, tiers.length * step / 2 - 0.02), box(wide + 0.05, 0.03, 0.04, plinth, 0, y - 0.03, tiers.length * step, true));
-          for (let i = 0; i < count; i++) { const b = new THREE.Group(), bell = list[n++]; b.position.set((i - (count - 1) / 2) * pitch, y + 0.052, z); b.rotation.x = 0.85; bell.rotation.y = 0.36; b.add(bell); g.add(b); }   // leaning towards the visitor, the words level
-        });
-        return g;
-      };
-      const front = side(bells.slice(0, N), [[0.86, 10], [0.98, 10], [1.1, 9]], 0.215), back = side(bells.slice(N), [[0.8, 13], [0.92, 12], [1.04, 12], [1.16, 12]], 0.17, true);
-      show.add(box(wide, 0.52, 0.03, trimMat, 0, 1.34, 0, true));
-      for (const [g, text] of [[front, 'Bellen op bestelling'], [back, 'Met de hand beschilderd']]) { const t = textPlane(text, 1.7, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.1, px: 1024 }); t.position.set(0, 1.48, 0.02); g.add(t); }
-      fuse(show); solid(9.52, -4.7, 0.58, 1.18);
-      addObjectInfo(new THREE.Vector3(10.1, 1.05, -4.7), new THREE.Vector3(1, 0, 0), { title: 'Bellen op bestelling', desc: 'Deze bellen zijn op verzoek gemaakt: voor een bruiloft, een kleinkind, een opa of oma, of een club. Met een naam, een datum of een plaatje wordt elke bel een cadeautje.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de bellen op bestelling', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-      addObjectInfo(new THREE.Vector3(8.95, 1.05, -4.7), new THREE.Vector3(-1, 0, 0), { title: 'Met de hand beschilderd', desc: 'Eerst een spetterende ster van verf, daarna stip voor stip de kleuren erop. Zo wordt elke bel een klein schilderij.', extra: '★ Druk nog een keer op E en luister: tring tring!' }, { category: 'Fietsbellen', label: 'Bekijk de beschilderde bellen', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+    // Giant bells: four of Angela's bells, blown up to sculptures on a chrome handlebar. Around each plinth lie real ones, at their real size.
+    { const chrome = M.std('#d5d9df', { metalness: 0.95, roughness: 0.2 }), grip = M.std('#2b2630', { roughness: 0.6 }), plinth = M.std(FUCHSIA, { roughness: 0.75 }), small = showBells(); let n = 0;
+      const GIANTS = [   // [x, z, radius, height of the centre, look at x, z, share of the small bells, pitch of the sound]
+        [10.0, -4.6, 0.62, 1.32, 14.5, -3.2, 26, 0.32], [9.4, -7.4, 0.46, 1.02, 7.0, -4.6, 18, 0.42], [11.6, -6.7, 0.4, 0.9, 14.0, -1.5, 17, 0.5], [8.6, -2.2, 0.36, 0.82, 13.5, -5.0, 17, 0.58]];
+      GIANTS.forEach(([x, z, R, H, lx, lz, count, pitch], k) => {
+        const g = new THREE.Group(), yaw = Math.atan2(lx - x, lz - z); g.position.set(x, 0, z); add(g);
+        const pr = R + 0.34; g.add(cyl(pr, pr + 0.02, 0.3, plinth, 0, 0.15, 0, true, 40), cyl(pr - 0.02, pr - 0.02, 0.012, M.std('#ffffff', { roughness: 0.5 }), 0, 0.306, 0, false, 40)); solid(x, z, pr * 0.8, pr * 0.8);
+        const turn = new THREE.Group(); turn.rotation.y = yaw; g.add(turn);
+        turn.add(cyl(0.055, 0.07, H - 0.3, chrome, 0, 0.3 + (H - 0.3) / 2, -R * 0.42, true, 16));                                  // the post
+        const bar = cyl(R * 0.11, R * 0.11, R * 2.6, chrome, 0, H, -R * 0.42, true, 20); bar.rotation.z = Math.PI / 2; turn.add(bar);   // the handlebar
+        for (const s of [-1, 1]) { const gp = cyl(R * 0.15, R * 0.15, R * 0.6, grip, s * R * 1.5, H, -R * 0.42, true, 16); gp.rotation.z = Math.PI / 2; turn.add(gp); }
+        const tex = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; const big = makeBell(tex, { u: 0.5, v: 0.5, ru: 0.485, rv: 0.485 }, R, LEVERS[k * 7]);
+        const hold = new THREE.Group(); hold.position.set(0, H, -R * 0.12); hold.rotation.x = Math.PI / 2 - 0.32; hold.add(big); turn.add(hold);   // faces the visitor, tilted back a little
+        loadCanvas(IMG + `reuzenbel-${k + 1}.webp`, 1024).then(cv => { if (!cv) return; tex.image = cv; tex.anisotropy = 8; tex.needsUpdate = true; });
+        for (let i = 0; i < count && n < small.length; i++, n++) { const a = (i + 0.5) / count * TAU, b = new THREE.Group(), r0 = pr - 0.13; b.position.set(Math.cos(a) * r0, 0.312, Math.sin(a) * r0); b.rotation.y = -a + Math.PI / 2; const lean = new THREE.Group(); lean.rotation.x = 0.35; lean.add(small[n]); b.add(lean); g.add(b); }
+        fuse(g);
+        addObjectInfo(new THREE.Vector3(x, H, z), null, { title: k ? 'Nog een reuzenbel' : 'Reuzenbellen', desc: k ? 'Ook deze is een echte bel van Angela, heel groot gemaakt. Kijk eens hoe precies elke stip is gezet. Rondom liggen de echte, net zo groot als op je eigen fiets.' : 'Vier van Angela\'s fietsbellen, zo groot gemaakt dat je elke stip en elke lijn ziet. In het echt passen ze in je hand: rondom liggen ze op ware grootte. Sommige zijn op bestelling gemaakt, voor een bruiloft, een kleinkind of een club; andere zijn gewoon vrij geschilderd.', extra: '★ Druk nog een keer op E: trrring!' },
+          { category: 'Fietsbellen', label: 'Bekijk de reuzenbel', range: 3.2 + R, keepPanel: true, enter: () => audio.bikeBell(0.16, pitch), enterLabel: 'Trrring!' });
+      });
     }
     // the sideboard with the oil burners
     add(box(3.4, 0.84, 0.6, trimMat, 8.75, 0.42, -0.47, true)); add(box(3.5, 0.05, 0.68, trimMat, 8.75, 0.865, -0.49, true)); solid(8.75, -0.47, 1.72, 0.34);
     for (let i = 0; i < 3; i++) { add(box(1.06, 0.66, 0.02, M.std('#fbf3f7', { roughness: 0.5 }), 7.62 + i * 1.13, 0.44, -0.78)); add(ball(0.022, brass, 7.62 + i * 1.13, 0.62, -0.8)); }
     const name = textPlane('Oliebranders', 1.7, { font: '500 $px Arial, Helvetica, sans-serif', color: '#151515', ratio: 0.16, px: 1024 }), N = wallAnchor(room, 'S', 8.75 - 13, 1.75); name.position.copy(N.pos).addScaledVector(N.normal, 0.01); name.rotation.y = N.rotY; add(name);
-    // a bicycle with one of the bells on its handlebar
-    const bike = makeBike('#E84A8A', 6); bike.position.set(17.2, 0, -0.62); bike.rotation.x = 0.1; add(bike); solid(17.2, -0.5, 0.8, 0.32);
-    addObjectInfo(new THREE.Vector3(17.2, 1.0, -0.75), null, { title: 'Een fiets met een bel van Angela', desc: 'Daar zijn ze voor gemaakt: op het stuur van deze fiets zit een van de handbeschilderde fietsbellen.', extra: '★ Druk nog een keer op E: trrring!' }, { category: 'Fietsbellen', label: 'Bekijk de fiets', range: 2.8, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
-    bench(7.1, -5, true); bench(9.4, -7.4, false);
+    // a bike rack along the glass front, as in every Dutch street: every bike has one of her bells on the handlebar (you see them from the market too)
+    { const steel = M.std('#aeb4ba', { metalness: 0.7, roughness: 0.35 }), colours = ['#E84A8A', '#1FB5AC', '#FFC93C', '#4AA8E0', '#FF6B5E', '#8BC34A', '#8E5BD9', '#FF8F3F'];
+      [-8.6, -7.85, -7.1, -6.35, -3.65, -2.9, -2.15, -1.4].forEach((z, i) => { const bike = makeBike(colours[i], `stallingbel-${i + 1}.webp`); bike.position.set(18.95, 0, z); bike.rotation.x = 0.06 * (i % 2 ? 1 : -1); add(bike); });
+      for (const [z0, z1] of [[-9.0, -6.0], [-4.0, -1.0]]) { const bar = cyl(0.025, 0.025, z1 - z0, steel, 19.42, 0.42, (z0 + z1) / 2, true, 10); bar.rotation.x = Math.PI / 2; add(bar); for (const z of [z0, z1]) add(cyl(0.025, 0.025, 0.42, steel, 19.42, 0.21, z, true, 10)); W.colliders.push({ x0: 18.05, x1: 19.95, z0: z0 - 0.15, z1: z1 + 0.15 }); }
+      for (const z of [-7.5, -2.5]) addObjectInfo(new THREE.Vector3(18.9, 1.05, z), null, { title: 'De fietsenstalling', desc: 'Daar zijn ze voor gemaakt: op het stuur. Elke fiets in het rek heeft een bel van Angela, en iedere bel is anders. Zo rijdt niemand meer met een saaie bel.', extra: '★ Druk nog een keer op E: trrring!' }, { category: 'Fietsbellen', label: 'Bekijk de fietsenstalling', range: 3.0, keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!' });
+    }
+    bench(7.1, -5, true);   // looking at the giant bells
     { // a glass front: you see the market, and the door stands open
       const { x, z, w, door } = FRONT, g = shopFront(FRONT, { trim: trimMat, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: glassMat, brass }), go = () => enterWorld('markt', { title: 'De markt' }); g.position.set(x - T / 2, 0, z); g.rotation.y = Math.PI / 2; add(g);
       for (const s of [-1, 1]) { const a = z + s * door / 2, b = z + s * w / 2; W.colliders.push({ x0: x - 0.2, x1: x + 0.1, z0: Math.min(a, b), z1: Math.max(a, b) }, { x0: x, x1: x + 1.2, z0: Math.min(a, a + s * 0.2), z1: Math.max(a, a + s * 0.2) }); }
@@ -3641,8 +3648,8 @@ function buildGallery() {
       for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3, r = 0.13 + (i % 2) * 0.05, st = makeStone(300 + i, 0.07); st.position.set(tx + Math.cos(a) * r, 0.86 + (i % 3) * 0.008, tz + Math.sin(a) * r); add(st); }
       // places where a stone can lie: [x, height, z] – on the floor, on a bench, on a window sill, on top of a door or a frame
       const L = DH + 0.17, SPOTS = [[1.0, 0, 9.5], [-4.1, 0.56, 9.3], [1.6, 0.62, 0.27], [-16.4, 0, 9.5], [-12.4, 0.56, 4.4], [-15.5, 0, -9.4], [-13.4, 0.56, -5.6], [-6.27, 0.62, -4.2], [-21.4, 0, -10.6], [-14.1, 0.56, -16.8],
-        [-5.5, 0, -34.4], [5.5, 0, -12.0], [0, 0.56, -26.5], [-1.6, 0.62, -10.27], [19.4, 0, -21.3], [15.9, 0.56, -17.2], [10.3, 0.89, -0.45], [19.5, 0, -1.8], [7.4, 0, 9.5], [-5.75, L, 5.8], [5.75, L, 4.3], [-11.8, L, -0.25], [12.3, L, -10.25], [12.3, L, 0.25],
-        [4.7, 0.56, 9.3], [-11.9, 0.56, 7.1], [-7.1, 0.56, -4.5], [-18.2, 0.56, -16.2], [-11, 0.56, -17.3], [0, 0.56, -29.7], [-0.5, 0.56, -11.2], [10.1, 0.56, -17.2], [9.9, 0.56, -7.4], [13.5, 0.56, 4.35], [11.1, 0.56, 7.5]];
+        [-5.5, 0, -34.4], [5.5, 0, -12.0], [0, 0.56, -26.5], [-1.6, 0.62, -10.27], [19.4, 0, -21.3], [15.9, 0.56, -17.2], [10.3, 0.89, -0.45], [19.5, 0, -0.45], [7.4, 0, 9.5], [-5.75, L, 5.8], [5.75, L, 4.3], [-11.8, L, -0.25], [12.3, L, -10.25], [12.3, L, 0.25],
+        [4.7, 0.56, 9.3], [-11.9, 0.56, 7.1], [-7.1, 0.56, -4.5], [-18.2, 0.56, -16.2], [-11, 0.56, -17.3], [0, 0.56, -29.7], [-0.5, 0.56, -11.2], [10.1, 0.56, -17.2], [7.1, 0.56, -5.6], [13.5, 0.56, 4.35], [11.1, 0.56, 7.5]];
       for (const id of ['potlood-04', 'potlood-07', 'potlood-03']) { const w = W.works[id].work, A = w.anchor; SPOTS.push([A.pos.x + A.normal.x * 0.07, w.y + w.size[1] / 2 + w.frameW, A.pos.z + A.normal.z * 0.07]); }
       const N = 20, stones = [], glintTex = glowTexture('rgba(255,255,255,0.95)'); let count = 0, round = 0;
       const [bc, bctx] = makeCanvas(512, 150), boardTex = canvasTexture(bc);
@@ -4519,11 +4526,17 @@ function buildMarketWorld() {
   const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
   const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
   { // the gallery itself: the same glass front as inside, with a glimpse of the bell room behind it
-    const g = new THREE.Group(), s = new THREE.Shape(), wall = M.std(PINK, { roughness: 0.9 }), white = M.std('#ffffff', { roughness: 0.55 }); g.position.set(0, 0, 6.87); g.rotation.y = Math.PI; add(g); g.add(box(10.4, 4.7, 5, wall, 0, 2.35, -2.62));
+    const g = new THREE.Group(), s = new THREE.Shape(), wall = M.std(PINK, { roughness: 0.9 }), white = M.std('#ffffff', { roughness: 0.55 }); g.position.set(0, 0, 6.87); g.rotation.y = Math.PI; add(g); g.add(box(10.4, 1.4, 5, wall, 0, 4.0, -2.62), box(10.4, 3.3, 2.9, wall, 0, 1.65, -3.67)); for (const s of [-1, 1]) g.add(box(1.1, 3.3, 2.0, wall, s * 4.65, 1.65, -1.12));   // hollow behind the glass: a real bit of the bell room
     s.moveTo(-5.4, 0); s.lineTo(5.4, 0); s.lineTo(0, 3.1); s.closePath(); const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 5.2, bevelEnabled: false }), [wall, M.std('#6a5a66', { roughness: 0.8 })]); roof.position.set(0, 4.7, -5.2); g.add(roof);
-    const [cv, ctx] = makeCanvas(1024, 412), grad = ctx.createLinearGradient(0, 0, 0, 412); grad.addColorStop(0, '#fff3ee'); grad.addColorStop(0.2, '#f6b3d0'); grad.addColorStop(0.7, '#ee9cc1'); grad.addColorStop(0.7, '#e7c195'); grad.addColorStop(1, '#f1d7b2'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 412);
+    const [cv, ctx] = makeCanvas(1024, 412), grad = ctx.createLinearGradient(0, 0, 0, 412); grad.addColorStop(0, '#fff3ee'); grad.addColorStop(0.2, '#ffc27a'); grad.addColorStop(0.7, '#ffb257'); grad.addColorStop(0.7, '#e7c195'); /* the orange walls of the bell room */ grad.addColorStop(1, '#f1d7b2'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 412);
     for (const [x0, n] of [[70, 8], [650, 7]]) { ctx.fillStyle = '#fffafc'; ctx.fillRect(x0, 92, 310, 152); for (let i = 0; i < n; i++) dot(ctx, x0 + 45 + (i % 4) * 73, 132 + Math.floor(i / 4) * 72, 27, BRIGHTS[(i * 3 + n) % 8]); }
-    const inside = new THREE.Mesh(new THREE.PlaneGeometry(FRONT.w, FRONT.y1), M.basic('#ffffff', { map: canvasTexture(cv) })); inside.position.set(0, FRONT.y1 / 2, -0.1); g.add(inside); W.insideMat = inside.material;
+    const inside = new THREE.Mesh(new THREE.PlaneGeometry(FRONT.w, FRONT.y1), M.basic('#ffffff', { map: canvasTexture(cv) })); inside.position.set(0, FRONT.y1 / 2, -2.1); g.add(inside); W.insideMat = inside.material;
+    { // inside, just behind the glass: the oak floor, the orange walls and the bike rack, as in the bell room itself
+      const oak = M.std('#e9cfa6', { roughness: 0.8 }), orange = M.std('#FFB257', { roughness: 0.9 }), steel = M.std('#aeb4ba', { metalness: 0.7, roughness: 0.35 }), colours = ['#E84A8A', '#1FB5AC', '#FFC93C', '#4AA8E0', '#FF6B5E', '#8BC34A', '#8E5BD9', '#FF8F3F'];
+      g.add(box(FRONT.w, 0.02, 2.1, oak, 0, 0.01, -1.05), box(FRONT.w, 0.02, 2.1, M.std('#fbf6f0', { roughness: 0.9 }), 0, FRONT.y1, -1.05)); for (const s of [-1, 1]) g.add(box(0.02, FRONT.y1, 2.1, orange, s * FRONT.w / 2, FRONT.y1 / 2, -1.05));
+      [-8.6, -7.85, -7.1, -6.35, -3.65, -2.9, -2.15, -1.4].forEach((z, i) => { const bike = makeBike(colours[i], `stallingbel-${i + 1}.webp`); bike.position.set(-(z - FRONT.z), 0, -1.05); bike.rotation.set(0.06 * (i % 2 ? 1 : -1), -Math.PI / 2, 0, 'YXZ'); g.add(bike); });
+      for (const [z0, z1] of [[-9.0, -6.0], [-4.0, -1.0]]) { const x0 = -(z0 - FRONT.z), x1 = -(z1 - FRONT.z), bar = cyl(0.025, 0.025, Math.abs(x1 - x0), steel, (x0 + x1) / 2, 0.42, -0.58, false, 10); bar.rotation.z = Math.PI / 2; g.add(bar); }
+    }
     g.add(shopFront(FRONT, { trim: white, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.1, roughness: 0.03 }), brass: M.std(BRASS, { metalness: 0.9, roughness: 0.28 }) }));
     const t = textPlane('Terug naar binnen', 1.7, { bg: '#3a2140', color: '#ffe3ee', ratio: 0.17, px: 512 }); t.position.set(0, 2.88, 0.14); g.add(t);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.98), M.basic('#ffffff', { map: canvasTexture(galleryBannerCanvas()) })); b.position.set(0, 5.35, 0.06); g.add(b);
