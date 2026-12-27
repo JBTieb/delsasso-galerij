@@ -38,7 +38,7 @@ def embed_vendor(html):
                '    "three/addons/": "./vendor/three/addons/"')
     assert html.count(old_map) == 1, 'import map in index.html changed'
     modules = {'three': 'three/three.module.min.js'}
-    for addon in ('environments/RoomEnvironment.js', 'geometries/RoundedBoxGeometry.js'):
+    for addon in ('environments/RoomEnvironment.js', 'geometries/RoundedBoxGeometry.js', 'objects/Reflector.js'):
         modules['three/addons/' + addon] = 'three/addons/' + addon
     new_map = ',\n'.join('    %s: %s' % (json.dumps(k), json.dumps(data_url(os.path.join(vendor, v), 'text/javascript'))) for k, v in modules.items())
     html = html.replace(old_map, new_map)
