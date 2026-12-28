@@ -3210,11 +3210,11 @@ function buildGallery() {
       const item = register(work, A, room); work.anchor = A; streams.push({ work, item, room, mesh: null, state: 0 });
     });
     const low = picture(null), sheet = SHEETS.files[room.id], plain = () => { const [cv, ctx] = makeCanvas(512, 512); ART.strokes(ctx, 512, 512, mulberry32(3), {}); low.map = canvasTexture(cv); low.needsUpdate = true; };
-    if (sheet && CAN_LOAD_IMAGES) loader.load(IMG + sheet, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; small.map = tex; if (!small.big) { low.map = tex; low.needsUpdate = true; } }, undefined, plain); else plain();
+    if (sheet && CAN_LOAD_IMAGES) loader.load(IMG + sheet, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; small.map = tex; if (!small.big) { low.map = tex; low.needsUpdate = true; } }, undefined, () => { if (!small.big) plain(); }); else plain();
     for (const w of mine) w.picture = low;
     // the same sheet twice as fine: for the room you are in and the ones you can see (see part 2)
     const big = IMG + String(sheet).replace('zaal-', 'groot-'), small = { room, map: null, big: null, state: FINE_SHEETS && sheet && CAN_LOAD_IMAGES && room.id !== 'potlood' && !(EMBEDDED && !EMBEDDED[big]) ? 0 : 3, work: { image: big },
-      put: tex => { small.big = low.map = tex; small.state = 2; }, drop: () => { low.map = small.map; small.big.dispose(); small.big = null; small.state = 0; } }; sheets.push(small);
+      put: tex => { small.big = low.map = tex; low.needsUpdate = true; small.state = 2; }, drop: () => { low.map = small.map; low.needsUpdate = true; if (!low.map) plain(); small.big.dispose(); small.big = null; small.state = 0; } }; sheets.push(small);   /* needsUpdate: a material that first had no picture only shows one after it is rebuilt, whichever sheet comes in first */
     add(pics.mesh(low)); const fm = frames.mesh(frameMat); fm.castShadow = fm.receiveShadow = true; add(fm);
     for (const [B, mat, order] of [[shades, shadowMat, 1], [rounds, roundMat, 1], [plates, sharpen(M.basic('#ffffff', { map: titleTex, transparent: true, depthWrite: false, toneMapped: false })), 2]]) if (B.i.length) { const m = B.mesh(mat); m.renderOrder = order; add(m); }
   });
