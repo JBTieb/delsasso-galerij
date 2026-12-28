@@ -1771,11 +1771,40 @@ function updateNight(dt) {
   night.k = Math.abs(goal - night.k) < 0.004 ? goal : night.k + (goal - night.k) * Math.min(1, dt * 2.4);
   night.applied = world; world.applyNight?.(night.k);
 }
-function nightSkyTexture() {   // what the skylights show in the evening
-  const [cv, ctx] = makeCanvas(256, 256), rnd = mulberry32(404), g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#0b1026'); g.addColorStop(1, '#1d2a55'); ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 70; i++) { ctx.fillStyle = `rgba(255,255,${220 + Math.round(rnd() * 35)},${0.4 + rnd() * 0.6})`; ctx.beginPath(); ctx.arc(rnd() * 256, rnd() * 256, 0.5 + rnd() * 1.3, 0, TAU); ctx.fill(); }
-  return canvasTexture(cv);
+// The evening sky in the skylights: worked out per pixel from the direction you look in, so it lies far away like a real sky
+// (the stars stay put while you walk under them), with stars of every size and colour that twinkle, a faint Milky Way and the moon.
+function nightSkyMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 } },
+    vertexShader: `varying vec3 vWorld; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vWorld = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+    fragmentShader: `uniform float time; varying vec3 vWorld;
+      vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+      float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = 0.0;
+        for (int k = 0; k < 8; k++) { vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)); vec3 w = mix(1.0 - f, f, o); n += hash33(i + o).x * w.x * w.y * w.z; } return n; }
+      float fbm(vec3 p) { float a = 0.5, n = 0.0; for (int i = 0; i < 4; i++) { n += a * noise(p); p *= 2.03; a *= 0.5; } return n; }
+      vec3 stars(vec3 dir, float scale, float chance) {
+        vec3 p = dir * scale, id = floor(p), f = fract(p), h = hash33(id); if (h.z > chance) return vec3(0.0);
+        vec3 sp = 0.22 + 0.56 * hash33(id + 7.1); float dist = length(f - sp), b = pow(hash33(id + 3.7).x, 3.0), r = mix(0.035, 0.11, b);
+        float fw = fwidth(dist) * 1.4, re = max(r, fw), core = smoothstep(re, 0.0, dist) * (r * r) / (re * re);
+        float tw = 0.72 + 0.28 * sin(time * (0.7 + 2.6 * h.x) + h.y * 60.0);
+        vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.66), h.x);
+        return tint * core * (0.6 + 3.0 * b) * tw;
+      }
+      void main() {
+        vec3 dir = normalize(vWorld - cameraPosition);
+        vec3 col = mix(vec3(0.0035, 0.005, 0.016), vec3(0.012, 0.02, 0.05), pow(1.0 - clamp(dir.y, 0.0, 1.0), 2.0));
+        vec3 axis = normalize(vec3(0.32, 0.46, 0.83)); float across = dot(dir, axis), band = exp(-across * across / 0.03);
+        float cloud = fbm(dir * 5.0 + 3.0) * fbm(dir * 11.0 - 1.7);
+        col += vec3(0.05, 0.055, 0.075) * band * smoothstep(0.12, 0.42, cloud);
+        col += stars(dir, 95.0, 0.42) * 1.2 + stars(dir, 210.0, 0.5) * 0.6 + stars(dir, 380.0, 0.7) * 0.45 * band;
+        vec3 md = normalize(vec3(0.3, 0.86, -0.42)); float a = dot(dir, md), disc = smoothstep(0.99962, 0.99968, a);
+        vec3 q = normalize(dir - md * a); float rr = clamp(sqrt(max(0.0, 1.0 - a * a)) / 0.0265, 0.0, 1.0), maria = fbm(dir * 140.0) * 0.6 + fbm(dir * 420.0) * 0.4;   /* the dark seas, the light at the edge falling off */
+        vec3 moon = vec3(0.78, 0.76, 0.7) * (0.55 + 0.55 * smoothstep(0.38, 0.62, maria)) * (1.0 - 0.45 * rr * rr) * (0.85 + 0.15 * dot(q, normalize(vec3(-1.0, 0.0, 0.3))));
+        col = mix(col, moon, disc); col += vec3(0.5, 0.52, 0.6) * pow(max(a, 0.0), 2600.0) * 0.6 + vec3(0.05, 0.06, 0.09) * pow(max(a, 0.0), 120.0);
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
 }
 
 // Keeps a circle (the visitor) out of a list of axis-aligned boxes.
@@ -3094,7 +3123,7 @@ function buildGallery() {
   const trimMat = M.std('#ffffff', { roughness: 0.55 }), woodMat = M.std(WOOD, { roughness: 0.45 }), steelMat = M.std('#c9ced6', { metalness: 0.8, roughness: 0.3 });
   const brass = M.std(BRASS, { metalness: 0.9, roughness: 0.28 }), marbleMat = M.std('#ffffff', { roughness: 0.35 });
   const ceilMat = M.std('#ffffff', { roughness: 1, emissive: '#fff4f2', emissiveIntensity: 0.2 });
-  const skyMat = M.basic('#ffffff', { toneMapped: false, transparent: true }), starMat = M.basic('#ffffff', { map: nightSkyTexture(), toneMapped: false });
+  const skyMat = M.basic('#ffffff', { toneMapped: false, transparent: true }), starMat = nightSkyMaterial(); W.animated.push(() => { starMat.uniforms.time.value = performance.now() / 1000; });
   nightParts.push(k => { skyMat.opacity = 1 - k; ceilMat.emissiveIntensity = lerp(0.5, 0.015, k); for (const c in wallMats) wallMats[c].emissiveIntensity = lerp(0.3, 0.015, k); for (const [m, p] of plain) if (p.isMeshLambertMaterial) p.emissiveIntensity = m.emissiveIntensity + (m === ceilMat ? lerp(VR_LIGHT.ceil, VR_LIGHT.ceilEve, k) : lerp(VR_LIGHT.wall, VR_LIGHT.wallEve, k)); });   // the daylight in the skylights fades and the stars behind it show
   const glassMat = new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.05, roughness: 0.03, metalness: 0.2 });
 
