@@ -1771,13 +1771,14 @@ function updateNight(dt) {
   night.k = Math.abs(goal - night.k) < 0.004 ? goal : night.k + (goal - night.k) * Math.min(1, dt * 2.4);
   night.applied = world; world.applyNight?.(night.k);
 }
-// The evening sky in the skylights: worked out per pixel from the direction you look in, so it lies far away like a real sky
-// (the stars stay put while you walk under them), with stars of every size and colour that twinkle, a faint Milky Way and the moon.
-function nightSkyMaterial() {
+// The sky, worked out per pixel from the direction you look in, so it lies far away like a real sky (it stays put while you walk under it).
+// By day: deep blue overhead, hazy towards the horizon, the sun's glow and slow drifting clouds. In the evening: stars of every size and
+// colour that twinkle, a faint Milky Way and the moon. The skylights of the gallery show the evening one, the market the whole day.
+function nightSkyMaterial(o = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 } },
+    uniforms: { time: { value: 0 }, night: { value: o.day ? 0 : 1 }, clouds: { value: o.day ? 1 : 0 }, moonDir: { value: (o.moon || new THREE.Vector3(0.3, 0.86, -0.42)).clone().normalize() }, sunDir: { value: (o.sun || new THREE.Vector3(0.5, 0.8, 0.3)).clone().normalize() } },
     vertexShader: `varying vec3 vWorld; void main() { vec4 p = modelMatrix * vec4(position, 1.0); vWorld = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-    fragmentShader: `uniform float time; varying vec3 vWorld;
+    fragmentShader: `uniform float time, night, clouds; uniform vec3 moonDir, sunDir; varying vec3 vWorld;
       vec3 hash33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
       float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float n = 0.0;
         for (int k = 0; k < 8; k++) { vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1)); vec3 w = mix(1.0 - f, f, o); n += hash33(i + o).x * w.x * w.y * w.z; } return n; }
@@ -1790,17 +1791,36 @@ function nightSkyMaterial() {
         vec3 tint = mix(vec3(0.72, 0.82, 1.0), vec3(1.0, 0.86, 0.66), h.x);
         return tint * core * (0.6 + 3.0 * b) * tw;
       }
-      void main() {
-        vec3 dir = normalize(vWorld - cameraPosition);
+      vec3 nightSky(vec3 dir) {
         vec3 col = mix(vec3(0.0035, 0.005, 0.016), vec3(0.012, 0.02, 0.05), pow(1.0 - clamp(dir.y, 0.0, 1.0), 2.0));
         vec3 axis = normalize(vec3(0.32, 0.46, 0.83)); float across = dot(dir, axis), band = exp(-across * across / 0.03);
         float cloud = fbm(dir * 5.0 + 3.0) * fbm(dir * 11.0 - 1.7);
         col += vec3(0.05, 0.055, 0.075) * band * smoothstep(0.12, 0.42, cloud);
         col += stars(dir, 95.0, 0.42) * 1.2 + stars(dir, 210.0, 0.5) * 0.6 + stars(dir, 380.0, 0.7) * 0.45 * band;
-        vec3 md = normalize(vec3(0.3, 0.86, -0.42)); float a = dot(dir, md), disc = smoothstep(0.99962, 0.99968, a);
+        vec3 md = moonDir; float a = dot(dir, md), disc = smoothstep(0.99962, 0.99968, a);
         vec3 q = normalize(dir - md * a); float rr = clamp(sqrt(max(0.0, 1.0 - a * a)) / 0.0265, 0.0, 1.0), maria = fbm(dir * 140.0) * 0.6 + fbm(dir * 420.0) * 0.4;   /* the dark seas, the light at the edge falling off */
         vec3 moon = vec3(0.78, 0.76, 0.7) * (0.55 + 0.55 * smoothstep(0.38, 0.62, maria)) * (1.0 - 0.45 * rr * rr) * (0.85 + 0.15 * dot(q, normalize(vec3(-1.0, 0.0, 0.3))));
         col = mix(col, moon, disc); col += vec3(0.5, 0.52, 0.6) * pow(max(a, 0.0), 2600.0) * 0.6 + vec3(0.05, 0.06, 0.09) * pow(max(a, 0.0), 120.0);
+        return col;
+      }
+      void main() {
+        vec3 dir = normalize(vWorld - cameraPosition); float h = clamp(dir.y, 0.0, 1.0);
+        vec3 col = night > 0.999 ? nightSky(dir) : vec3(0.0);
+        if (night < 0.999) {
+          vec3 day = mix(vec3(0.60, 0.74, 0.87), vec3(0.085, 0.25, 0.6), pow(h, 0.5));
+          float sd = max(dot(dir, sunDir), 0.0); day += vec3(1.0, 0.86, 0.62) * (pow(sd, 6.0) * 0.18 + pow(sd, 90.0) * 0.5) + vec3(1.6, 1.5, 1.3) * smoothstep(0.99955, 0.9997, sd);
+          day = mix(day, vec3(0.75, 0.8, 0.86), (1.0 - smoothstep(0.0, 0.12, h)) * 0.35);   /* the haze just above the roofs */
+          col = night > 0.001 ? mix(day, nightSky(dir), smoothstep(0.0, 1.0, night)) : day;
+          col += vec3(0.42, 0.16, 0.06) * night * (1.0 - night) * 3.0 * pow(1.0 - h, 3.0);   /* a warm glow low in the sky as the evening falls */
+        }
+        if (clouds > 0.0 && dir.y > 0.0) {   /* clouds on a far, flat layer: they shrink towards the horizon and drift slowly */
+          vec2 uv = dir.xz / (dir.y + 0.12) * 1.15 + vec2(time * 0.006, time * 0.0025);
+          float c = fbm(vec3(uv, time * 0.004)) * 0.65 + fbm(vec3(uv * 2.6 + 4.0, time * 0.006)) * 0.35;
+          float cover = smoothstep(0.47, 0.68, c) * smoothstep(0.015, 0.2, dir.y) * clouds, lit = smoothstep(0.42, 0.82, fbm(vec3(uv * 1.3 + sunDir.xz * 0.12, 1.7)) + (c - 0.5));
+          vec3 dayCloud = mix(vec3(0.6, 0.65, 0.74), vec3(1.05, 1.04, 1.02), lit) + vec3(0.25, 0.2, 0.12) * pow(max(dot(dir, sunDir), 0.0), 8.0);
+          vec3 eve = mix(vec3(0.62, 0.38, 0.32), vec3(0.018, 0.022, 0.04), smoothstep(0.3, 1.0, night));
+          col = mix(col, mix(dayCloud, eve, smoothstep(0.0, 0.85, night)), cover * mix(0.95, 0.75, night));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -3645,7 +3665,8 @@ function buildGallery() {
       const flag = new THREE.Shape(), F = []; flag.moveTo(-0.11, 0); flag.lineTo(0.11, 0); flag.lineTo(0, -0.25); flag.closePath();
       for (const s of [-1, 1]) { const A = [12.9, 3.75, z + s * 4.75], B = [x - 0.2, 3.95, z + s * 1.85]; for (let i = 0; i <= 26; i++) { const t = i / 26; F.push({ p: [lerp(A[0], B[0], t), lerp(A[1], B[1], t) - Math.sin(t * Math.PI) * 0.55, lerp(A[2], B[2], t)], r: [0, Math.atan2(A[2] - B[2], B[0] - A[0]), 0], c: BRIGHTS[i % 8] }); } }
       add(instanced(new THREE.ShapeGeometry(flag), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), F));
-      W.onEnter = () => { town.traverse(o => o.layers.enable(0)); groups.town.add(town); night.applied = null; };
+      W.onEnter = () => { town.traverse(o => o.layers.enable(0)); groups.town.add(town); night.applied = null; castShadows(town, false); };
+      W.animated.push((dt, t) => { if (groups.town.visible && town.parent === groups.town) town.userData.crowd.tick(false, dt, t); });   // the people outside walk on while you look out
     }
     const tag = textPlane('Naar de markt', 3, { font: '700 $px Arial, Helvetica, sans-serif', color: '#1b1b1b', bg: '#ffffff', ratio: 0.17, px: 1024 }), E = wallAnchor(room, 'E', 0, FRONT.y1 + 0.5); tag.position.copy(E.pos).addScaledVector(E.normal, 0.02); tag.rotation.y = E.rotY; add(tag);
   });
@@ -4416,7 +4437,10 @@ const MIENT = { QUAY: -5.2, FAR: -15.2, EAST: -20.7, WATER: -1.1, BRIDGE0: 1.95,
 let theKit = null;
 function mientKit() {
   if (theKit) return theKit;
-  const K = theKit = { inside: [] }, cache = new Map();
+  const K = theKit = { inside: [], blooms: [], leaves: [], flowersOn: new Set() }, cache = new Map();
+  K.flowerMeshes = parent => {   // all the flowers of one street as two instanced meshes: blossoms and the leaves under them
+    const b = K.blooms.filter(f => f.on === parent), l = K.leaves.filter(f => f.on === parent); if (!b.length) return;
+    const made = [instanced(new THREE.IcosahedronGeometry(1, 0), M.std('#ffffff', { roughness: 0.75 }), b), instanced(new THREE.IcosahedronGeometry(1, 0), M.std('#ffffff', { roughness: 0.85 }), l)]; parent.add(...made); return made; };
   const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const shade = (c, f) => `rgb(${c.map(v => Math.round(clamp(v * f, 0, 255))).join(',')})`;
   const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
@@ -4648,6 +4672,12 @@ function mientKit() {
     const cols = s.cols ?? 3, [ww, wh] = s.win ?? [Math.min(1.12, (w / cols) * 0.56), fh * 0.6], wo = { frame: s.frame ? K.std(s.frame, { roughness: 0.5 }) : K.white, bars: s.bars, lintel: s.lintel ?? (brick ? 'arch' : null), archMat: brick ? K.brick(s.archBrick || K.darker(s.wall, 0.8)) : null, shutters: s.shutters ? K.std(s.shutters, { roughness: 0.6 }) : null };
     const rr = mulberry32(Math.round(Math.abs(cx * 13 + cz * 7 + w * 101)) + 99);
     for (let f = 0; f < floors; f++) for (let k = 0; k < cols; k++) K.window(g, (k - (cols - 1) / 2) * (w / cols), gh + f * fh + 0.62, ww, wh, { ...wo, dark: rr() < 0.4 });
+    { const fr = mulberry32(Math.round(cx * 31 + cz * 17) + 5); if (K.flowersOn.has(parent) && fr() < 0.34) {   // flower boxes under the windows of the first floor
+      const tone = [['#c8202f', '#e23a4a'], ['#e05a9a', '#f28cbc'], ['#f4f1ea', '#e9e4da'], ['#c8202f', '#f4f1ea'], ['#7a4fb0', '#e05a9a']][Math.floor(fr() * 5)], boxM = K.std(fr() < 0.5 ? '#5a3a24' : '#7d8489', { roughness: 0.7 });
+      g.updateMatrix(); for (let k = 0; k < cols; k++) { const x = (k - (cols - 1) / 2) * (w / cols), y = gh + 0.62 - 0.11, bw = Math.min(ww * 0.95, 1.2);
+        g.add(box(bw, 0.17, 0.2, boxM, x, y, 0.2), box(0.04, 0.12, 0.2, K.iron, x - bw * 0.35, y - 0.12, 0.14), box(0.04, 0.12, 0.2, K.iron, x + bw * 0.35, y - 0.12, 0.14));
+        for (let n = 0; n < Math.round(bw * 11); n++) { const u = (n + 0.5) / Math.round(bw * 11) - 0.5, v = new THREE.Vector3(x + u * bw * 0.92, y + 0.12 + fr() * 0.06, 0.2 + (fr() - 0.5) * 0.12).applyMatrix4(g.matrix);
+          K.blooms.push({ on: parent, p: [v.x, v.y + 0.04, v.z], s: 0.034 + fr() * 0.018, c: tone[n % 2] }); K.leaves.push({ on: parent, p: [v.x, v.y - 0.01, v.z], s: [0.06, 0.05, 0.06], c: fr() < 0.5 ? '#2f6a2f' : '#3e7d36' }); } } } }
     if (top === 'neck') { for (const k of [-1, 1]) K.window(g, k * gw * 0.24, H + 0.55, ww * 0.85, wh * 0.85, { ...wo, dark: rr() < 0.4 }); K.window(g, 0, H + fh * 0.95 + 0.3, ww * 0.8, wh * 0.7, { ...wo, dark: true }); }
     if (top === 'step') { const two = w > 5.2; for (const k of two ? [-1, 1] : [0]) K.window(g, k * w * 0.16, H + 0.55, ww * 0.85, wh * 0.8, { ...wo, dark: rr() < 0.5 }); if (gH > 3.4) K.window(g, 0, H + gH * 0.58, ww * 0.7, wh * 0.55, { ...wo, dark: true, lintel: null }); }
     if (top === 'bell') K.window(g, 0, H + 0.45, ww * 0.9, Math.min(wh * 0.8, gH * 0.38), { ...wo, dark: rr() < 0.5 });
@@ -4711,7 +4741,7 @@ function mientKit() {
   K.terrace = (parent, x, z, chairs = 3, umbrella = null) => {   // a round table with woven chairs, maybe under an umbrella
     const wood = K.std('#a9845c', { roughness: 0.7 }), weave = K.std('#7d7266', { roughness: 0.9 }), r = mulberry32(Math.round(x * 7 + z * 13) + 7);
     parent.add(cyl(0.38, 0.38, 0.04, wood, x, 0.74, z, true, 18), cyl(0.03, 0.03, 0.72, K.black, x, 0.37, z), cyl(0.22, 0.24, 0.03, K.black, x, 0.015, z));
-    for (let i = 0; i < chairs; i++) { const a = i / chairs * TAU + r() * 0.6, cx = x + Math.cos(a) * 0.62, cz = z + Math.sin(a) * 0.62, c = new THREE.Group(); c.position.set(cx, 0, cz); c.rotation.y = -a - Math.PI / 2; parent.add(c);
+    for (let i = 0; i < chairs; i++) { const a = i / chairs * TAU + r() * 0.6, cx = x + Math.cos(a) * 0.62, cz = z + Math.sin(a) * 0.62, c = new THREE.Group(); c.position.set(cx, 0, cz); c.rotation.y = -a - Math.PI / 2; parent.add(c); MARKET_SEATS.push({ x: cx, z: cz, ry: c.rotation.y, y: 0.48, table: [x, z] });
       c.add(box(0.46, 0.06, 0.44, weave, 0, 0.45, 0, true), box(0.46, 0.42, 0.05, weave, 0, 0.7, -0.21, true)); for (const sx of [-1, 1]) { c.add(box(0.05, 0.22, 0.42, weave, sx * 0.22, 0.6, 0)); for (const sz of [-1, 1]) c.add(box(0.035, 0.45, 0.035, K.black, sx * 0.2, 0.22, sz * 0.18)); } }
     if (umbrella) { parent.add(cyl(0.022, 0.022, 2.3, K.std('#d9d2c6'), x, 1.15, z)); const u = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.45, 8, 1, true), K.std(umbrella, { roughness: 0.9, side: THREE.DoubleSide })); u.position.set(x, 2.32, z); parent.add(u); }
   };
@@ -4773,12 +4803,222 @@ const WATER_SHADER = { name: 'CanalWater', uniforms: { color: { value: null }, t
       #include <colorspace_fragment>
     }` };
 let theTown = null;
+// People on the Mient: strollers in both streets, people on the terraces, the stallholders on their chairs, customers at the stalls,
+// and pigeons. Every body part is one instanced mesh (a few draw calls for the whole crowd); the joints are posed each frame.
+const MARKET_SEATS = [], MARKET_STALLS = [];
+function buildCrowd(town, colliders, few) {
+  const rnd = mulberry32(2412), pick = a => a[Math.floor(rnd() * a.length)], { QUAY, FAR } = MIENT;
+  const SKIN = ['#f1c9a5', '#e8b48f', '#d39b77', '#b97c55', '#8d5a3b', '#6b4430', '#f5d3b8', '#e0a98a'];
+  const HAIR = ['#2a1d14', '#4a3121', '#6e4a2a', '#a87a46', '#d9b77a', '#1a1a1a', '#8a8a8a', '#c9c3bb', '#7a2e1a', '#3b2a20'];
+  const TOP = ['#2f4a7a', '#f2f0ea', '#b8323a', '#2f6b4f', '#e3b23c', '#d86a9a', '#3a3a3c', '#7a9cc6', '#c46a3a', '#5e4a7a', '#e9e1cf', '#1f2a3a', '#9cb88a', '#8a2f4f', '#f0d7c8', '#486a8a'];
+  const LEGS = ['#2b3a55', '#1f1f22', '#4a5a7a', '#c9b48a', '#6b6b6b', '#3a2f28', '#e8e2d4', '#556b4f', '#3d4f6e'];
+  const SHOE = ['#1d1d1f', '#f2f2f2', '#6b4a2a', '#3a3a3c', '#b03a3a', '#e9e4da', '#2f3f5a'];
+  const BAG = ['#c9a77a', '#2f2f33', '#e9e1cf', '#8a3a3a', '#3f6a5a', '#d8b26a'];
+  const HIP = 0.9;
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 3, 8).translate(0, -len / 2, 0);   // hangs from its joint: the joint is the centre of the top end
+  const hairShort = new THREE.SphereGeometry(0.117, 14, 7, 0, TAU, 0, Math.PI * 0.53);
+  const hairLong = (() => { const a = new THREE.SphereGeometry(0.118, 14, 7, 0, TAU, 0, Math.PI * 0.56), b = new THREE.CapsuleGeometry(0.088, 0.15, 3, 8).scale(1.05, 1, 0.62).translate(0, -0.1, -0.058);
+    const m = new THREE.BufferGeometry(), parts = [a.toNonIndexed(), b.toNonIndexed()]; for (const k of ['position', 'normal']) m.setAttribute(k, new THREE.Float32BufferAttribute(parts.flatMap(p => [...p.attributes[k].array]), 3)); return m; })();
+  const shoeGeo = new THREE.CapsuleGeometry(0.048, 0.15, 3, 8).rotateX(Math.PI / 2).scale(0.95, 0.85, 1).translate(0, 0.002, 0.045);
+  const skirtGeo = new THREE.CylinderGeometry(0.17, 0.28, 0.5, 12, 1, true).translate(0, -0.2, 0);
+  const bagGeo = new RoundedBoxGeometry(0.26, 0.3, 0.08, 2, 0.02).translate(0, -0.17, 0);
+  const PARTS = {
+    thigh: cap(0.078, 0.44), shin: cap(0.062, 0.42), shoe: shoeGeo, pelvis: new THREE.SphereGeometry(1, 10, 7), torso: new THREE.CapsuleGeometry(0.155, 0.3, 3, 12), skirt: skirtGeo,
+    arm: cap(0.05, 0.27), fore: cap(0.043, 0.25), hand: new THREE.SphereGeometry(0.048, 8, 6), neck: cap(0.048, 0.08), head: new THREE.SphereGeometry(0.108, 14, 10),
+    hairS: hairShort, hairL: hairLong, eye: new THREE.SphereGeometry(0.013, 8, 6), nose: new THREE.SphereGeometry(0.02, 8, 6), bag: bagGeo,
+  };
+  const PER = { thigh: 2, shin: 2, shoe: 2, arm: 2, fore: 2, hand: 2, eye: 2 };
+  const people = [], mat = M.std('#ffffff', { roughness: 0.78 });
+
+  const person = (o = {}) => {
+    const p = { s: 0.92 + rnd() * 0.16, w: 0.92 + rnd() * 0.22, x: 0, z: 0, yaw: 0, ...o };
+    const top = pick(TOP), long = rnd() < 0.45;
+    p.c = { skin: pick(SKIN), hair: rnd() < 0.1 ? null : pick(HAIR), top, sleeve: long ? top : null, legs: pick(LEGS), shoe: pick(SHOE), skirt: rnd() < 0.22 ? pick([...TOP, '#2b3a55', '#1f1f22']) : null, bag: rnd() < 0.3 ? pick(BAG) : null };
+    p.longHair = p.c.hair && rnd() < 0.45; p.phase = rnd() * TAU; p.look = 0; p.lookTo = 0; p.lookAt = rnd() * 4; p.talk = rnd() * TAU;
+    people.push(p); return p;
+  };
+
+  // --- the strollers: each one walks up and down its own stretch of street, stops at a window now and then, and steps aside for others and for you
+  const LANES = [
+    ...[1.35, 1.9, 2.45, 3.0, 3.55, 4.05].map(z => ({ z, lo: 0.6, hi: 4.25, x0: -58, x1: 36, shop: 1 })),
+    { z: -17.3, lo: -17.6, hi: -17.1, x0: -14, x1: 36, shop: -1 }, { z: -20.0, lo: -20.35, hi: -19.8, x0: -58, x1: 36, shop: -1 },
+  ];
+  const nWalk = few ? 14 : 34;
+  for (let i = 0; i < nWalk; i++) {
+    const L = LANES[i % LANES.length], len = 14 + rnd() * 30, a = L.x0 + rnd() * Math.max(0, L.x1 - L.x0 - len);
+    const p = person({ kind: 'walk', lane: L, a, b: Math.min(L.x1, a + len), dir: rnd() < 0.5 ? 1 : -1, speed: 1.05 + rnd() * 0.35, off: 0 });
+    p.x = p.a + rnd() * (p.b - p.a); p.z = L.z; p.yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; p.v = p.speed; p.pause = 0;
+    p.box = { x0: 0, x1: 0, z0: 0, z1: 0 }; colliders.push(p.box);
+  }
+  // --- customers at the stalls, looking at what lies on the table
+  for (const st of MARKET_STALLS.filter(st => st.x !== MIENT.STALL)) { const n = few ? (rnd() < 0.4 ? 1 : 0) : (rnd() < 0.3 ? 2 : rnd() < 0.75 ? 1 : 0);
+    for (let k = 0; k < n; k++) { const x = st.x + (n === 1 ? (rnd() - 0.5) * st.w * 0.5 : (k - 0.5) * st.w * 0.45); const p = person({ kind: 'stand', x, z: 0.12 + rnd() * 0.1, yaw: Math.PI + (rnd() - 0.5) * 0.5, reach: rnd() < 0.5 });
+      colliders.push({ x0: x - 0.22, x1: x + 0.22, z0: p.z - 0.2, z1: p.z + 0.2 }); } }
+  // --- two by two, having a chat in the street
+  for (const [x, z] of few ? [[-27.5, 4.95]] : [[-27.5, 4.95], [-14, 4.95], [21, 4.95], [-43, 4.95]]) { const a = rnd() * 0.6 - 0.3;
+    for (const s of [-1, 1]) { const px = x + Math.cos(a) * 0.38 * s, pz = z + Math.sin(a) * 0.38 * s, p = person({ kind: 'stand', x: px, z: pz, yaw: Math.atan2(x - px, z - pz), chat: true }); colliders.push({ x0: px - 0.22, x1: px + 0.22, z0: pz - 0.22, z1: pz + 0.22 }); } }
+  // --- on the terraces and behind the stalls
+  for (const seat of MARKET_SEATS) if (rnd() < (seat.vendor ? 0.85 : few ? 0.3 : 0.6)) { const p = person({ kind: 'sit', x: seat.x, z: seat.z, yaw: seat.ry, seat, chat: !seat.vendor }); p.s = 1; }
+  // a cup in front of everyone at a table
+  const cups = [], saucers = []; for (const p of people) if (p.kind === 'sit' && p.seat.table) { const [tx, tz] = p.seat.table, f = 0.62; const cx = lerp(p.x, tx, f), cz = lerp(p.z, tz, f); cups.push({ p: [cx, 0.8, cz], c: rnd() < 0.5 ? '#f4f1ea' : '#e9e4da' }); saucers.push({ p: [cx, 0.765, cz], c: '#f4f1ea' }); }
+  if (cups.length) { town.add(instanced(new THREE.CylinderGeometry(0.038, 0.03, 0.07, 14), M.std('#ffffff', { roughness: 0.3 }), cups), instanced(new THREE.CylinderGeometry(0.07, 0.06, 0.012, 18), M.std('#ffffff', { roughness: 0.3 }), saucers)); }
+
+  // one instanced mesh per body part, coloured per person
+  const meshes = {}, col = new THREE.Color();
+  const noMirror = town.userData.noMirror;
+  for (const k in PARTS) { const im = new THREE.InstancedMesh(PARTS[k], mat, people.length * (PER[k] || 1)); im.frustumCulled = false; im.userData.live = true; meshes[k] = im; town.add(im); if (['eye', 'nose', 'hand', 'shoe', 'neck', 'bag'].includes(k)) noMirror.push(im); }
+  const colourOf = (k, p) => ({ thigh: p.c.legs, shin: p.c.skirt ? p.c.skin : p.c.legs, shoe: p.c.shoe, pelvis: p.c.skirt || p.c.legs, torso: p.c.top, skirt: p.c.skirt || '#000', arm: p.c.top, fore: p.c.sleeve || p.c.skin, hand: p.c.skin, neck: p.c.skin, head: p.c.skin, hairS: p.c.hair || '#000', hairL: p.c.hair || '#000', eye: '#2a2220', nose: p.c.skin, bag: p.c.bag || '#000' })[k];
+  people.forEach((p, i) => { for (const k in PARTS) for (let j = 0; j < (PER[k] || 1); j++) meshes[k].setColorAt(i * (PER[k] || 1) + j, col.set(colourOf(k, p))); });
+  for (const k in meshes) meshes[k].instanceColor.needsUpdate = true;
+  // a soft shadow under everyone who stands or walks
+  const blob = (() => { const [cv, c] = makeCanvas(64, 64), g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); return canvasTexture(cv); })();
+  const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, color: '#ffffff' }), people.length);
+  shadows.frustumCulled = false; shadows.userData.live = true; shadows.renderOrder = 1; town.add(shadows); noMirror.push(shadows);
+
+  // ---- posing: every joint as a matrix on top of its parent
+  const T = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), root = new THREE.Matrix4(), up = new THREE.Matrix4(), m = new THREE.Matrix4(), leg = new THREE.Matrix4(), knee = new THREE.Matrix4(), arm = new THREE.Matrix4(), fore = new THREE.Matrix4(), head = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0), q = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+  const put = (k, i, mm) => meshes[k].setMatrixAt(i, mm);
+  const t = (x, y, z) => T.makeTranslation(x, y, z), rx = a => R.makeRotationX(a), sc = (x, y, z) => S.makeScale(x, y, z);
+  const pose = (p, i, P) => {   // P: legs [thighL, kneeL, thighR, kneeR], arms [armL, elbowL, armR, elbowR], lean, bob, sit, headYaw, headPitch, side (arm out)
+    q.setFromAxisAngle(yAxis, p.yaw); root.compose(v.set(p.x, P.y ?? 0, p.z), q, new THREE.Vector3(p.w, p.s, p.w));
+    for (let s = 0; s < 2; s++) { const sx = s ? 0.095 : -0.095;
+      leg.copy(root).multiply(t(sx, HIP + P.bob, 0)).multiply(rx(-P.legs[s * 2])); put('thigh', i * 2 + s, leg);
+      knee.copy(leg).multiply(t(0, -0.44, 0)).multiply(rx(P.legs[s * 2 + 1])); put('shin', i * 2 + s, knee);
+      m.copy(knee).multiply(t(0, -0.42, 0)).multiply(rx(P.legs[s * 2] - P.legs[s * 2 + 1] + (P.toe?.[s] || 0))); put('shoe', i * 2 + s, m); }
+    up.copy(root).multiply(t(0, HIP + P.bob, 0)).multiply(rx(P.lean));
+    put('pelvis', i, m.copy(root).multiply(t(0, HIP + P.bob + 0.03, 0)).multiply(sc(0.17, 0.12, 0.115)));
+    put('torso', i, m.copy(up).multiply(t(0, 0.3, 0)).multiply(sc(1.12, 1, 0.7)));
+    put('skirt', i, p.c.skirt ? m.copy(root).multiply(t(0, HIP + P.bob + 0.07, 0)).multiply(sc(1, P.sit ? 0.55 : 1, P.sit ? 1.5 : 0.8)) : zero);
+    for (let s = 0; s < 2; s++) { const sx = s ? 0.205 : -0.205;
+      arm.copy(up).multiply(t(sx, 0.5, 0)).multiply(R.makeRotationZ((s ? 1 : -1) * (0.07 + (P.side?.[s] || 0)))).multiply(rx(-P.arms[s * 2])); put('arm', i * 2 + s, arm);
+      fore.copy(arm).multiply(t(0, -0.27, 0)).multiply(rx(-P.arms[s * 2 + 1])); put('fore', i * 2 + s, fore);
+      m.copy(fore).multiply(t(0, -0.28, 0)); put('hand', i * 2 + s, m);
+      if (s === 1) put('bag', i, p.c.bag && !P.sit ? m.copy(fore).multiply(t(0, -0.3, 0)).multiply(rx(P.arms[2] + P.arms[3] - P.lean)) : zero); }
+    put('neck', i, m.copy(up).multiply(t(0, 0.6, 0)));
+    head.copy(up).multiply(t(0, 0.77, 0)).multiply(R.makeRotationY(P.headYaw || 0)).multiply(rx(P.headPitch || 0));
+    put('hairS', i, p.c.hair && !p.longHair ? m.copy(head).multiply(rx(-0.62)).multiply(sc(0.94, 1.06, 1.02)) : zero);
+    put('hairL', i, p.longHair ? m.copy(head).multiply(rx(-0.6)).multiply(sc(0.95, 1.06, 1.03)) : zero);
+    head.multiply(sc(0.92, 1.1, 1)); put('head', i, head);
+    for (let s = 0; s < 2; s++) put('eye', i * 2 + s, m.copy(head).multiply(t(s ? 0.04 : -0.04, 0.012, 0.094))); put('nose', i, m.copy(head).multiply(t(0, -0.018, 0.1)).multiply(sc(0.8, 1.1, 0.9)));
+    if (P.sit) shadows.setMatrixAt(i, zero); else { const ss = 0.62 * p.w; q.identity(); shadows.setMatrixAt(i, m.compose(v.set(p.x + 0.06, 0.013, p.z - 0.04), q, new THREE.Vector3(ss, 1, ss * 0.9))); }
+  };
+  const turn = a => a - TAU * Math.round(a / TAU);
+  let last = performance.now();
+  const tick = (here, step, time) => {   // step and time in seconds when the caller keeps its own clock (the gallery); else the real clock
+    const now = performance.now(), dt = step ?? Math.min(0.1, (now - last) / 1000), tt = time ?? now / 1000; last = now;
+    for (const p of people) {
+      p.lookAt -= dt; if (p.lookAt < 0) { p.lookTo = (rnd() - 0.5) * (p.kind === 'walk' ? 0.9 : 1.3); p.lookAt = 2 + rnd() * 5; } p.look += (p.lookTo - p.look) * Math.min(1, dt * 2);
+      if (p.kind !== 'walk') continue;
+      const L = p.lane;
+      if (p.pause > 0) { p.pause -= dt; const want = p.pause > 0.9 ? (L.shop > 0 ? 0 : Math.PI) : (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2); p.yaw += turn(want - p.yaw) * Math.min(1, dt * 3); p.v = 0; continue; }
+      // who is ahead of me, in my way?
+      let side = 0, slow = p.speed;
+      const near = (ox, oz, odir, ov) => { const dx = (ox - p.x) * p.dir, dz = oz - (p.z); if (dx < -0.2 || dx > 2.4 || Math.abs(dz) > 0.62) return;
+        if (odir === p.dir && ov !== undefined) { if (dx < 1.0) slow = Math.min(slow, ov * 0.95); if (dx > 0.3) side = side || (dz > 0 ? -1 : 1) * (ov < p.speed - 0.1 ? 1 : 0); return; }
+        side = side || (dz > 0 ? -1 : dz < 0 ? 1 : p.dir); if (dx < 0.55) slow = 0; };
+      for (const o of people) if (o !== p) near(o.x, o.z, o.kind === 'walk' ? (o.pause > 0 ? 0 : o.dir) : 0, o.kind === 'walk' && o.pause <= 0 ? o.v : undefined);
+      if (here) near(player.pos.x, player.pos.z, 0);
+      p.off += ((side * 0.5) - p.off) * Math.min(1, dt * 1.6);
+      p.z = clamp(L.z + p.off, L.lo, L.hi);
+      p.v += (slow - p.v) * Math.min(1, dt * 3); p.x += p.v * p.dir * dt; p.phase += p.v * dt / 1.32 * TAU;
+      p.yaw = (p.dir > 0 ? Math.PI / 2 : -Math.PI / 2) - p.off * 0.0;
+      if ((p.dir > 0 && p.x > p.b) || (p.dir < 0 && p.x < p.a)) { p.dir = -p.dir; p.pause = 1.6 + rnd() * 4; }
+      p.box.x0 = p.x - 0.2; p.box.x1 = p.x + 0.2; p.box.z0 = p.z - 0.2; p.box.z1 = p.z + 0.2;
+    }
+    people.forEach((p, i) => {
+      if (p.kind === 'walk' && p.v > 0.05) { const a = Math.sin(p.phase), k = Math.min(1, p.v / 1.2);
+        const kneeL = 0.12 + Math.max(0, Math.sin(p.phase + 1.9)) * 0.75, kneeR = 0.12 + Math.max(0, Math.sin(p.phase + 1.9 + Math.PI)) * 0.75;
+        pose(p, i, { legs: [0.42 * a * k, kneeL * k, -0.42 * a * k, kneeR * k], arms: [-0.36 * a * k, 0.28, 0.36 * a * k, 0.28 + (p.c.bag ? -0.2 : 0)], lean: 0.05, bob: -0.022 * Math.abs(Math.sin(p.phase)) * k, headYaw: p.look * 0.5, headPitch: 0.04 });
+      } else if (p.kind === 'sit') { const s = p.seat, hipY = s.y + 0.03, kneeY = hipY - 0.44 * Math.cos(1.46), shin = Math.acos(clamp((kneeY - 0.048) / 0.42, -1, 1));
+        const talk = p.chat ? Math.max(0, Math.sin(tt * 0.7 + p.talk)) : 0;
+        pose(p, i, { y: hipY - HIP, legs: [1.46, 1.46 - shin + 0.12, 1.46, 1.46 - shin + 0.06], arms: [0.55 + talk * 0.5, 0.75 + talk * 0.5, 0.5, 0.85], lean: -0.04, bob: 0, sit: true, headYaw: p.look, headPitch: 0.08 + talk * -0.08 });
+      } else { const sway = Math.sin(tt * 0.9 + p.talk) * 0.02, talk = p.chat ? Math.max(0, Math.sin(tt * 1.1 + p.talk)) : 0, reach = p.reach ? Math.max(0, Math.sin(tt * 0.35 + p.talk)) : 0;
+        pose(p, i, { legs: [0.02 + sway, 0.04, -0.02 - sway, 0.04], arms: [0.08 + talk * 0.55, 0.15 + talk * 0.9, 0.06 + reach * 0.75, 0.2 + reach * 0.5], lean: reach * 0.12, bob: 0, headYaw: p.chat ? p.look * 0.4 : p.look * 0.6, headPitch: p.kind === 'stand' && !p.chat ? 0.32 : 0.02 });
+      }
+    });
+    for (const k in meshes) meshes[k].instanceMatrix.needsUpdate = true; shadows.instanceMatrix.needsUpdate = true;
+    pigeons(here, dt, tt);
+  };
+
+  // ---- pigeons: they peck about, walk away from you, and fly off when you come too close
+  const birds = [], BC = [['#8d939c', '#5f6b78'], ['#9aa0a8', '#6a7684'], ['#7d828a', '#4f5a66'], ['#e9e6df', '#d8d4cc'], ['#8a6f5a', '#6a5444']];
+  for (const [x, z, n] of few ? [[-30, 2.6, 4], [20, -9, 4]] : [[-30, 2.6, 5], [20, -9, 6], [8, -18.6, 4], [-46, 1.8, 3]]) for (let i = 0; i < n; i++) { const c = pick(BC); birds.push({ home: [x, z], x: x + (rnd() - 0.5) * 3, z: z + (rnd() - 0.5) * 2, yaw: rnd() * TAU, c, peck: rnd() * TAU, step: 0, fly: null, wait: rnd() * 3 }); }
+  const BP = { body: new THREE.SphereGeometry(1, 14, 10), head: new THREE.SphereGeometry(0.042, 12, 8), beak: new THREE.ConeGeometry(0.011, 0.04, 6).rotateX(Math.PI / 2), tail: new THREE.ConeGeometry(0.05, 0.13, 4).rotateX(-Math.PI / 2).scale(1, 0.25, 1), wing: new THREE.SphereGeometry(1, 10, 8), leg: new THREE.CylinderGeometry(0.006, 0.006, 0.05, 4) };
+  const BPER = { wing: 2, leg: 2 }, bm = {};
+  for (const k in BP) { const im = new THREE.InstancedMesh(BP[k], mat, birds.length * (BPER[k] || 1)); im.frustumCulled = false; im.userData.live = true; bm[k] = im; town.add(im); noMirror.push(im);
+    birds.forEach((b, i) => { for (let j = 0; j < (BPER[k] || 1); j++) im.setColorAt(i * (BPER[k] || 1) + j, col.set(k === 'beak' ? '#2b2b2b' : k === 'leg' ? '#c0605a' : k === 'head' ? b.c[1] : k === 'tail' || k === 'wing' ? b.c[1] : b.c[0])); }); im.instanceColor.needsUpdate = true; }
+  const B = new THREE.Matrix4(), bq = new THREE.Quaternion(), e = new THREE.Euler();
+  const pigeons = (here, dt, tt) => {
+    birds.forEach((b, i) => {
+      const px = here ? player.pos.x : 1e3, pz = here ? player.pos.z : 1e3, d = Math.hypot(b.x - px, b.z - pz);
+      if (b.fly) { const f = b.fly; f.t += dt / f.dur; if (f.t >= 1) { b.x = f.to[0]; b.z = f.to[1]; b.fly = null; b.wait = 2; } else { const s = f.t * f.t * (3 - 2 * f.t); b.x = lerp(f.from[0], f.to[0], s); b.z = lerp(f.from[1], f.to[1], s); b.y = Math.sin(f.t * Math.PI) * f.h; b.yaw = Math.atan2(f.to[0] - f.from[0], f.to[1] - f.from[1]); } }
+      else if (d < 1.3) { const a = rnd() * TAU, r = 7 + rnd() * 8; let to = [b.home[0] + Math.cos(a) * r * 0.5, b.home[1] + Math.sin(a) * 1.2]; if (Math.hypot(to[0] - px, to[1] - pz) < 5) to = [b.home[0] - (px - b.home[0]), b.home[1]]; b.fly = { from: [b.x, b.z], to, t: 0, dur: 2.2 + rnd(), h: 2.5 + rnd() * 2.5 }; }
+      else if (d < 2.6) { const a = Math.atan2(b.x - px, b.z - pz); b.yaw += turn(a - b.yaw) * Math.min(1, dt * 6); b.x += Math.sin(b.yaw) * 0.75 * dt; b.z += Math.cos(b.yaw) * 0.75 * dt; b.step += dt * 14; }
+      else { b.wait -= dt; if (b.wait < 0) { b.wait = 0.6 + rnd() * 2.5; b.go = rnd() < 0.55 ? 0.5 + rnd() * 0.6 : 0; b.yaw += (rnd() - 0.5) * 2; const hx = b.home[0] - b.x, hz = b.home[1] - b.z; if (hx * hx + hz * hz > 6) b.yaw = Math.atan2(hx, hz); }
+        if (b.go > 0) { b.go -= dt; b.x += Math.sin(b.yaw) * 0.32 * dt; b.z += Math.cos(b.yaw) * 0.32 * dt; b.step += dt * 11; } }
+      if (!b.fly) b.y = 0;
+      const flying = !!b.fly, walk = Math.sin(b.step), pk = !flying && !(b.go > 0) && d > 2.6 ? Math.max(0, Math.sin(tt * 3.1 + b.peck * 3)) ** 3 : 0;
+      bq.setFromAxisAngle(yAxis, b.yaw); B.compose(v.set(b.x, b.y + 0.105, b.z), bq, new THREE.Vector3(1, 1, 1));
+      bm.body.setMatrixAt(i, m.copy(B).multiply(R.makeRotationX(flying ? 0.05 : -0.22)).multiply(sc(0.085, 0.08, 0.15)));
+      const nod = flying ? 0 : (b.go > 0 || d < 2.6 ? Math.sin(b.step) * 0.025 : 0);
+      bm.head.setMatrixAt(i, m.copy(B).multiply(t(0, 0.075 - pk * 0.1, 0.1 + nod + pk * 0.04)));
+      bm.beak.setMatrixAt(i, m.copy(B).multiply(t(0, 0.07 - pk * 0.1, 0.15 + nod + pk * 0.04)).multiply(rx(pk * 0.9)));
+      bm.tail.setMatrixAt(i, m.copy(B).multiply(t(0, 0.02, -0.17)).multiply(rx(flying ? 0 : 0.35)));
+      const flap = flying ? Math.sin(tt * 26 + i) * 0.9 : 0;
+      for (let s = 0; s < 2; s++) { const sx = s ? 1 : -1; m.copy(B).multiply(t(sx * 0.07, 0.03, -0.01)).multiply(R.makeRotationZ(sx * (flying ? 0.3 + flap : 0.1))).multiply(t(sx * (flying ? 0.09 : 0), 0, 0)).multiply(sc(flying ? 0.13 : 0.03, 0.015 + (flying ? 0 : 0.045), flying ? 0.08 : 0.12)); bm.wing.setMatrixAt(i * 2 + s, m);
+        bm.leg.setMatrixAt(i * 2 + s, flying ? zero : m.copy(B).multiply(t(sx * 0.03, -0.08, 0.01 + (s ? walk : -walk) * 0.02))); }
+    });
+    for (const k in bm) bm[k].instanceMatrix.needsUpdate = true;
+  };
+  tick(false);
+  return { tick, people };
+}
+
+// A moored canal boat ("sloep"): a lofted hull with a rubbing strake, a wooden floor, benches, cushions and an outboard; it rocks a little on the water.
+function makeSloop(o = {}) {
+  const L = o.len ?? 5.6, Bm = o.beam ?? 1.9, D = 0.72, g = new THREE.Group(), N = 28, ring = 11;
+  const half = u => Bm / 2 * (1 - 0.1 * (1 - u) ** 2) * (u > 0.6 ? Math.sqrt(Math.max(0, 1 - ((u - 0.6) / 0.4) ** 2)) : 1);
+  const bottom = u => -D * (u > 0.62 ? 1 - ((u - 0.62) / 0.38) ** 1.7 * 0.78 : 1) * (u < 0.08 ? 0.9 + u * 1.25 : 1), sheer = u => 0.12 * ((u - 0.45) * 2) ** 2 + 0.02;
+  const pos = [], idx = [];
+  for (let i = 0; i <= N; i++) { const u = i / N, x = (u - 0.5) * L, b = Math.max(0.004, half(u)), y0 = bottom(u), y1 = sheer(u);
+    for (let j = 0; j <= ring; j++) { const s = j / ring * 2 - 1, a = Math.abs(s), side = Math.sign(s) || 1;   // from one gunwale under the keel to the other
+      const t = 1 - a, z = side * b * Math.cos(t * Math.PI / 2) ** 0.55, y = y1 - (y1 - y0) * Math.sin(t * Math.PI / 2) ** 1.6; pos.push(x, y, z); } }
+  for (let i = 0; i < N; i++) for (let j = 0; j < ring; j++) { const a = i * (ring + 1) + j, b = a + ring + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const hull = new THREE.BufferGeometry(); hull.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hull.setIndex(idx); hull.computeVertexNormals();
+  const paint = M.std(o.hull ?? '#1f3b5a', { roughness: 0.35, side: THREE.DoubleSide }), wood = M.std('#9a6a3e', { roughness: 0.55 }), teak = M.std('#b5895a', { roughness: 0.6 });
+  g.add(new THREE.Mesh(hull, paint));
+  { const tr = new THREE.Shape(); for (let j = 0; j <= ring; j++) { const k = j * 3; j ? tr.lineTo(pos[k + 2], pos[k + 1]) : tr.moveTo(pos[k + 2], pos[k + 1]); } const m = new THREE.Mesh(new THREE.ShapeGeometry(tr), paint); m.rotation.y = Math.PI / 2; m.position.x = -L / 2 + 0.002; g.add(m); }   // the flat stern
+  for (const side of [-1, 1]) { const pts = []; for (let i = 0; i <= N; i++) { const u = i / N; pts.push(new THREE.Vector3((u - 0.5) * L, sheer(u) + 0.01, side * Math.max(0.004, half(u)))); }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.035, 6), teak)); }   // the wooden gunwale on both sides
+  const floorY = -D * 0.55; g.add(box(L * 0.78, 0.03, Bm * 0.72, wood, -L * 0.06, floorY, 0));
+  for (let k = 0; k < 7; k++) g.add(box(L * 0.78, 0.004, 0.012, M.std('#5a3a20'), -L * 0.06, floorY + 0.017, -Bm * 0.33 + k * Bm * 0.11));
+  // benches: one across at the stern, two along the sides, cushions on top
+  const cush = M.std(o.cushion ?? '#e9e1cf', { roughness: 0.95 });
+  g.add(box(0.5, 0.36, Bm * 0.86, teak, -L / 2 + 0.36, floorY + 0.18, 0)); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.1, Bm * 0.8, 2, 0.04), cush)); g.children.at(-1).position.set(-L / 2 + 0.36, floorY + 0.41, 0);
+  for (const side of [-1, 1]) { g.add(box(L * 0.42, 0.32, 0.36, teak, -L * 0.12, floorY + 0.16, side * (Bm / 2 - 0.27))); const c = new THREE.Mesh(new RoundedBoxGeometry(L * 0.4, 0.09, 0.34, 2, 0.035), cush); c.position.set(-L * 0.12, floorY + 0.37, side * (Bm / 2 - 0.27)); g.add(c); }
+  g.add(box(0.36, 0.3, 0.36, teak, L * 0.18, floorY + 0.15, 0)); g.add(cyl(0.05, 0.05, 0.03, M.std('#d9d9d9', { metalness: 0.8, roughness: 0.3 }), L * 0.18, floorY + 0.32, 0, false, 12));   // a little console with a cleat
+  // the outboard on the stern
+  const motor = M.std('#2a2a2c', { roughness: 0.4 }); g.add(new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.42, 0.3, 3, 0.07), motor)); g.children.at(-1).position.set(-L / 2 - 0.18, sheer(0) + 0.05, 0);
+  g.add(box(0.08, 0.6, 0.1, motor, -L / 2 - 0.22, sheer(0) - 0.4, 0)); g.add(box(0.04, 0.04, 0.38, M.std('#cfcfcf', { metalness: 0.7, roughness: 0.3 }), -L / 2 - 0.02, sheer(0) - 0.02, 0));
+  if (o.cover) { const c = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.16, Bm * 0.7, 3, 0.07), M.std(o.cover, { roughness: 0.95 })); c.position.set(L * 0.3, floorY + 0.12, 0); g.add(c); }   // a folded cover at the bow
+  return g;
+}
 function getTown() {
   if (theTown) return theTown;
   const town = theTown = new THREE.Group(), rnd = mulberry32(77), colliders = []; town.userData.live = true; town.userData.colliders = colliders;
   const add = o => { town.add(o); return o; }, solid = (x, z, hx, hz) => colliders.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz });
-  const K = mientKit(), { QUAY, FAR, EAST, WATER, BRIDGE0, BRIDGE1, BATH } = MIENT, END_N = -61.8, END_S = 40;
+  const K = mientKit(), { QUAY, FAR, EAST, WATER, BRIDGE0, BRIDGE1, BATH } = MIENT, END_N = -61.8, END_S = 40; K.flowersOn.add(town);
   const white = K.white, glass = M.std('#a9cfe0', { roughness: 0.15, metalness: 0.2, emissive: '#ffcf80', emissiveIntensity: 0 });
+  // hanging flower baskets from both ends of the arm of a lamp post: three chains, a dark bowl, flowers on top and ivy trailing over the edge
+  const fr = mulberry32(606), chainM = K.iron, bowlM = K.std('#3b3328', { roughness: 0.9 }), bowlGeo = new THREE.SphereGeometry(0.22, 18, 8, 0, TAU, Math.PI / 2, Math.PI / 2);
+  const basket = (x, z, h = 3.9) => { const tone = [['#e23a4a', '#f4f1ea', '#7a4fb0'], ['#f28cbc', '#e05a9a', '#f4f1ea'], ['#f2a33a', '#e23a4a', '#f6d24a']][Math.floor(fr() * 3)];
+    for (const sx of [-1, 1]) { const bx = x + sx * 0.36, top = h - 0.78, rim = top - 0.5, bowl = new THREE.Mesh(bowlGeo, bowlM); bowl.position.set(bx, rim, z); town.add(bowl);
+      for (let k = 0; k < 3; k++) { const a = k / 3 * TAU, from = new THREE.Vector3(bx, top - 0.02, z), to = new THREE.Vector3(bx + Math.cos(a) * 0.2, rim, z + Math.sin(a) * 0.2), c = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, from.distanceTo(to), 4), chainM);
+        c.position.copy(from).add(to).multiplyScalar(0.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()); town.add(c); }
+      for (let n = 0; n < 26; n++) { const a = fr() * TAU, r = Math.sqrt(fr()) * 0.24, y = rim + 0.03 + (0.24 - r) * 0.45 + fr() * 0.05;
+        K.blooms.push({ on: town, p: [bx + Math.cos(a) * r, y + 0.03, z + Math.sin(a) * r], s: 0.032 + fr() * 0.022, c: tone[n % 3] }); K.leaves.push({ on: town, p: [bx + Math.cos(a) * r * 0.9, y - 0.02, z + Math.sin(a) * r * 0.9], s: [0.07, 0.055, 0.07], c: fr() < 0.5 ? '#2f6a2f' : '#3e7d36' }); }
+      for (let n = 0; n < 9; n++) { const a = n / 9 * TAU + fr() * 0.4, len = 0.16 + fr() * 0.22; for (let k = 0; k < 4; k++) K.leaves.push({ on: town, p: [bx + Math.cos(a) * (0.23 + k * 0.01), rim - k * len / 4, z + Math.sin(a) * (0.23 + k * 0.01)], s: [0.035, 0.05, 0.035], c: k % 2 ? '#2a5a2a' : '#3a7a34' }); }
+    } };
   { // the ground: herringbone clinkers on both quays and over the vaulted canal south of the bridge, granite kerbs along the houses
     const ground = (x0, x1, z0, z1) => { const f = add(K.plate(x1 - x0, z1 - z0, K.paving, 2)); f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2); };
     ground(END_N - 2, END_S + 2, QUAY, 6.9); ground(END_N - 2, END_S + 2, EAST - 3, FAR); ground(BRIDGE1, END_S + 2, FAR, QUAY); town.userData.paving = K.paving;
@@ -4788,7 +5028,7 @@ function getTown() {
     const len = BRIDGE1 - END_N, cx = (BRIDGE1 + END_N) / 2, ripples = (() => { const [cv, c] = makeCanvas(512, 512), r = mulberry32(12); c.fillStyle = '#34463d'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { const y = r() * 512, x = r() * 512, l = 20 + r() * 90, v = r(); c.fillStyle = v < 0.5 ? `rgba(120,150,150,${0.08 + r() * 0.12})` : v < 0.8 ? `rgba(20,30,26,${0.15 + r() * 0.2})` : `rgba(150,110,80,${0.06 + r() * 0.08})`; c.fillRect(x, y, l, 1.5 + r() * 2); c.fillRect(x - 512, y, l, 2); } const t = canvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(), water = add(K.plate(len, QUAY - FAR, M.std('#ffffff', { map: ripples, roughness: 0.42, metalness: 0.3 }), 6)); water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER, (QUAY + FAR) / 2); town.userData.water = water;
     { const tw = 896, m = new Reflector(new THREE.PlaneGeometry(len, QUAY - FAR), { textureWidth: tw, textureHeight: Math.round(tw * innerHeight / Math.max(1, innerWidth)), clipBias: 0.003, color: '#ffffff', shader: WATER_SHADER });   // the mirror, only on the market itself (not on phones or in a headset)
       m.rotation.x = -Math.PI / 2; m.position.set(cx, WATER + 0.004, (QUAY + FAR) / 2); m.visible = false; m.userData.live = true; add(m); town.userData.mirror = m;
-      const draw = m.onBeforeRender; m.onBeforeRender = function (...a) { if (world.id !== 'markt' || vr.on) { m.visible = false; water.visible = true; return; } draw.apply(m, a); }; }
+      const draw = m.onBeforeRender; m.onBeforeRender = function (...a) { if (world.id !== 'markt' || vr.on) { m.visible = false; water.visible = true; return; } const hide = town.userData.noMirror || []; for (const o of hide) o.visible = false; draw.apply(m, a); for (const o of hide) o.visible = true; }; }   /* the little things (eyes, flowers, pigeons) are too small to see in the water */
     const qb = K.brick('#6a4a3d'), moss = K.std('#38432e', { roughness: 1 }), edge = K.std('#9a948b', { roughness: 0.85 });
     for (const [z, turn, sz] of [[QUAY, Math.PI, -1], [FAR, 0, 1]]) { const wall = add(K.plate(len, -WATER + 0.4, qb, 1.2, 0.76)); wall.rotation.y = turn; wall.position.set(cx, (WATER - 0.4) / 2, z); const m = add(K.plate(len, 0.3, moss, 2)); m.rotation.y = turn; m.position.set(cx, WATER + 0.12, z + sz * 0.005); add(box(len, 0.1, 0.34, edge, cx, -0.025, z - sz * 0.16)); }
     { const end = add(K.plate(QUAY - FAR, -WATER + 0.4, qb, 1.2, 0.76)); end.rotation.y = Math.PI / 2; end.position.set(END_N, (WATER - 0.4) / 2, (QUAY + FAR) / 2); }   // where the canal turns away to the Voordam
@@ -4801,8 +5041,8 @@ function getTown() {
     for (const [x, z, h] of [[-46, -4.5, 9.4], [-36, -4.5, 9], [-27, -4.5, 9.6], [-19, -4.5, 9.1], [-11.2, -4.5, 9.3], [-3.3, -4.5, 8.8], [12.5, -7.5, 9.5], [21.5, -11, 9]]) { K.tree(town, x, z, h); solid(x, z, 0.26, 0.26); }
     add(K.leafMesh());
     // dark green lamp posts on both quays
-    for (const x of [-41, -31.5, -23, -15.4, -7.3, 1.2]) { K.lamp(town, x, QUAY + 0.38); solid(x, QUAY + 0.38, 0.22, 0.22); }
-    for (const x of [-44, -33, -21.5, -9.5, 0.2, 11, 23, 33]) { K.lamp(town, x, FAR - 0.42); solid(x, FAR - 0.42, 0.22, 0.22); }
+    for (const x of [-41, -31.5, -23, -15.4, -7.3, 1.2]) { K.lamp(town, x, QUAY + 0.38); solid(x, QUAY + 0.38, 0.22, 0.22); basket(x, QUAY + 0.38); }
+    for (const x of [-44, -33, -21.5, -9.5, 0.2, 11, 23, 33]) { K.lamp(town, x, FAR - 0.42); solid(x, FAR - 0.42, 0.22, 0.22); basket(x, FAR - 0.42); }
     // the terrace by the water north of the Poelier, with the wooden cable drum they use as a table; bikes and scooters along the edge
     for (const [x, z] of [[-17.2, -3.75], [-19.6, -4.1], [-22, -3.75], [-24.3, -4.1]]) { K.terrace(town, x, z, 3); solid(x, z, 0.7, 0.7); }
     { const wood = K.std('#a87a4e', { roughness: 0.85 }); for (const s of [-1, 1]) { const d = cyl(0.5, 0.5, 0.06, wood, -14.6 + s * 0.22, 0.5, -3.9); d.rotation.z = Math.PI / 2; add(d); } const core = cyl(0.2, 0.2, 0.44, wood, -14.6, 0.5, -3.9); core.rotation.z = Math.PI / 2; add(core); }
@@ -4857,7 +5097,7 @@ function getTown() {
   for (const [z0, z1, s] of [[-27, -21, { wall: '#8e5040', floors: 2, cols: 3, roof: 'tile', dormers: 2 }], [-21, -15.4, { kind: 'plaster', wall: '#ece5d4', top: 'neck', floors: 2, cols: 2 }], [-15.4, -9.6, { wall: '#7c4a3d', top: 'step', floors: 2, cols: 3 }], [-9.6, -3.8, { kind: 'plaster', wall: '#f1ede4', floors: 2, cols: 3, shop: { paint: '#20324a', kind: 'shop' } }], [-3.8, 2.2, { wall: '#9a5844', floors: 3, cols: 3 }], [2.2, 6.6, { wall: '#7f4637', top: 'bell', floors: 2, cols: 2 }]])
     K.house(town, END_S, (z0 + z1) / 2, -Math.PI / 2, z1 - z0, s);
   { // Angela's stall, as it really stands there: a cream roof, black velvet, hundreds of bells, a yellow bike with tulips and the round signs on a line
-    const g = new THREE.Group(), w = 4.4, z1 = 0.78, steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), velvet = M.std('#17141f', { roughness: 0.95 }), black = M.std('#1d1b20', { roughness: 0.35 }), chrome = M.std('#d5d9df', { metalness: 0.9, roughness: 0.25 }); g.position.set(MIENT.STALL, 0, -1.2); add(g); solid(MIENT.STALL, -1.2, w / 2 + 0.05, 0.86);
+    const g = new THREE.Group(), w = 4.4, z1 = 0.78, steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), velvet = M.std('#17141f', { roughness: 0.95 }), black = M.std('#1d1b20', { roughness: 0.35 }), chrome = M.std('#d5d9df', { metalness: 0.9, roughness: 0.25 }); g.position.set(MIENT.STALL, 0, -1.2); MARKET_STALLS.push({ x: MIENT.STALL, w }); add(g); solid(MIENT.STALL, -1.2, w / 2 + 0.05, 0.86);
     for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10), box(0.24, 0.09, 0.24, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.045, pz), cyl(0.045, 0.045, 0.06, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.12, pz, false, 10));   // and a weight at the foot of every pole
     for (const s of [-1, 1]) { const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 1.4), sail); roof.rotation.x = -Math.PI / 2 + s * 0.42; roof.position.set(0, 2.76, s * 0.62); g.add(roof); const hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.2), sail); hem.position.set(0, 2.39, s * 1.26); g.add(hem); }
     g.add(box(w, 0.05, 1.5, velvet, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, velvet, 0, 0.45, 0.03)); const pleats = []; for (let i = 0; i < 46; i++) pleats.push({ p: [-w / 2 + 0.05 + i * (w - 0.1) / 45, 0.45, z1 + 0.012], s: [0.03 + rnd() * 0.02, 0.82, 0.02], c: '#231f2e' }); g.add(instanced(new THREE.CylinderGeometry(1, 1.25, 1, 8), M.std('#ffffff', { roughness: 0.95 }), pleats));
@@ -4889,7 +5129,7 @@ function getTown() {
     const steel = M.std('#8f979c', { metalness: 0.5, roughness: 0.45 }), sail = M.std('#f6f1e6', { roughness: 0.9, side: THREE.DoubleSide }), plain = M.std('#ffffff', { roughness: 0.6 });
     const banner = (g, text, w) => { const b = K.sign(text, Math.min(w * 0.55, 1.7), 0.28, { bg: '#f6f1e6', color: '#5a3b2b', font: '700 $px Georgia, serif' }); b.position.set(0, 2.15, 1.272); g.add(b); };   // a name cloth under the front of the roof
     const tent = (x, w, cloth, label = '') => {   // poles, a cream roof with two slopes and a table under a cloth, like Angela's own stall
-      const g = new THREE.Group(); g.position.set(x, 0, -1.2); add(g); solid(x, -1.2, w / 2 + 0.05, 0.86);
+      const g = new THREE.Group(); g.position.set(x, 0, -1.2); add(g); solid(x, -1.2, w / 2 + 0.05, 0.86); MARKET_STALLS.push({ x, w });
       for (const sx of [-1, 1]) for (const [pz, ph] of [[0.95, 2.5], [0, 3], [-0.95, 2.5]]) g.add(cyl(0.028, 0.028, ph, steel, sx * (w / 2 + 0.06), ph / 2, pz, true, 10), box(0.24, 0.09, 0.24, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.045, pz), cyl(0.045, 0.045, 0.06, K.std('#3b3d40', { roughness: 0.9 }), sx * (w / 2 + 0.06), 0.12, pz, false, 10));   // and a weight at the foot of every pole
       for (const s of [-1, 1]) { const roof = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 1.4), sail); roof.rotation.x = -Math.PI / 2 + s * 0.42; roof.position.set(0, 2.76, s * 0.62); g.add(roof); const hem = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.5, 0.2), sail); hem.position.set(0, 2.39, s * 1.26); g.add(hem); }
       g.add(box(w, 0.05, 1.5, cloth, 0, 0.865, 0.03, true)); g.add(box(w + 0.03, 0.84, 1.52, cloth, 0, 0.45, 0.03)); if (label) banner(g, label, w); return g;
@@ -4925,7 +5165,7 @@ function getTown() {
     const behind = (x, w, seed) => {
       const r = mulberry32(seed), crate = K.std(['#2f5f8a', '#3a3a3c', '#7a2a2a'][seed % 3], { roughness: 0.7 }), chair = K.std('#2b2b2e', { roughness: 0.6 }), z = -2.45;
       for (let k = 0; k < 2 + (seed % 2); k++) add(box(0.6, 0.3, 0.4, crate, x - w / 2 + 0.5, 0.15 + k * 0.31, z));
-      const c = new THREE.Group(); c.position.set(x + 0.3 + r() * 0.6, 0, z); c.rotation.y = (r() - 0.5) * 0.8; add(c);
+      const c = new THREE.Group(); c.position.set(x + 0.3 + r() * 0.6, 0, z); c.rotation.y = (r() - 0.5) * 0.8; add(c); MARKET_SEATS.push({ x: c.position.x, z, ry: c.rotation.y, y: 0.47, vendor: true });
       c.add(box(0.44, 0.04, 0.4, chair, 0, 0.45, 0), box(0.44, 0.36, 0.04, chair, 0, 0.72, -0.2)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.add(box(0.03, 0.45, 0.03, chair, sx * 0.2, 0.22, sz * 0.17));
       solid(x - w / 2 + 0.5, z, 0.32, 0.22); solid(c.position.x, z, 0.3, 0.3);
     };
@@ -5004,11 +5244,38 @@ function getTown() {
     solid(10.03, 5.75, 5.08, 1.03);
     add(box(10.3, 0.14, 2.2, white, 10.03, 5.05, 5.75)); for (const x of [6.6, 8.6]) { add(box(1.36, 1.56, 0.05, white, x, 1.75, 4.71)); add(box(1.2, 1.4, 0.07, glass, x, 1.75, 4.71)); add(box(0.05, 1.4, 0.09, white, x, 1.75, 4.71)); }
   }
+  { // boats moored along both quay walls, as everywhere in the canals of Alkmaar, each with two ropes to a bollard
+    const boats = []; town.userData.boats = boats;
+    for (const [x, side, o] of [[-40, 1, { hull: '#1f3b5a', cushion: '#e9e1cf' }], [-27.5, 1, { hull: '#f2efe8', cushion: '#2b3a55', cover: '#2b3a55' }], [-7, 1, { hull: '#6b2a2a', cushion: '#e9e1cf', len: 5.0 }], [-34, -1, { hull: '#2f4f3f', cushion: '#d8c9a8', cover: '#3a3f2a' }], [-12.5, -1, { hull: '#8a5a34', cushion: '#b8323a', len: 5.2, beam: 1.8 }]]) {
+      const b = makeSloop(o), z = side > 0 ? FAR + 1.08 : QUAY - 1.08, edge = side > 0 ? FAR : QUAY; b.position.set(x, WATER + 0.33, z); b.rotation.set(fr() * 0.02 - 0.01, side > 0 ? 0 : Math.PI, 0); town.add(b); boats.push({ b, x, z });   /* still water: the boats lie quietly, and melt into the street's few draw calls */
+      for (const e of [-1, 1]) { const bx = x + e * (o.len ?? 5.6) * 0.38, bz = edge + side * 0.035, ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), K.iron); ring.position.set(bx, -0.3, bz); town.add(ring, box(0.05, 0.05, 0.05, K.iron, bx, -0.24, edge + side * 0.01));   // an iron ring in the quay wall
+        const from = new THREE.Vector3(bx, -0.36, bz + side * 0.01), to = new THREE.Vector3(x + e * (o.len ?? 5.6) * 0.42, WATER + 0.33 + 0.1, z + (side > 0 ? -0.75 : 0.75)), mid = from.clone().lerp(to, 0.5).add(new THREE.Vector3(0, -0.16, 0));
+        town.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(from, mid, to), 10, 0.012, 5), K.std('#d8cfb8', { roughness: 0.95 }))); }
+    }
+  }
+  { // chalk boards on the pavement in front of the shops
+    const boards = [['Verse', 'appeltaart', '& koffie'], ['Vandaag', 'kaas', 'proeven'], ['Lunch:', 'soep van', 'de dag'], ['Welkom!', 'open', '10 - 18 uur']];
+    for (const [i, x] of [-36.2, -24.6, 18.4, 29.3].entries()) { const [cv, c] = makeCanvas(256, 384), lines = boards[i]; c.fillStyle = '#1c1f1d'; c.fillRect(0, 0, 256, 384); c.fillStyle = 'rgba(255,255,255,0.05)'; for (let k = 0; k < 60; k++) c.fillRect(fr() * 256, fr() * 384, 30, 2);
+      c.textAlign = 'center'; c.fillStyle = '#f4f1ea'; lines.forEach((t, k) => { c.font = (k ? '600 46px' : 'italic 700 54px') + ' Georgia, serif'; c.fillStyle = k === 1 ? '#f6d48a' : '#f4f1ea'; c.fillText(t, 128, 110 + k * 92); });
+      c.strokeStyle = 'rgba(244,241,234,0.7)'; c.lineWidth = 3; c.strokeRect(16, 16, 224, 352);
+      const face = M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.95 }), wood = K.std('#6b4a2a', { roughness: 0.75 }), g = new THREE.Group(); g.position.set(x, 0, 5.95); g.rotation.y = Math.PI; town.add(g);
+      for (const s of [-1, 1]) { const leaf = new THREE.Group(); leaf.position.z = s * 0.2; leaf.rotation.x = -s * 0.2; g.add(leaf);   // two boards that meet at the top
+        leaf.add(box(0.62, 0.96, 0.035, wood, 0, 0.49, 0)); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.84), face); f.position.set(0, 0.5, s * 0.019); if (s < 0) f.rotation.y = Math.PI; leaf.add(f); }
+      solid(x, 5.95, 0.36, 0.3); }
+  }
+  town.userData.noMirror = [...(K.flowerMeshes(town) || [])];
   fuse(town);
+  town.userData.crowd = buildCrowd(town, colliders, scheme === 'touch' || /OculusBrowser|Quest/.test(navigator.userAgent));
   town.userData.light = (power, k) => {   // how bright the square is: the gallery has other lamps than the open air
     town.traverse(o => { const m = o.material; if (!m?.isMeshStandardMaterial) return; if (!m.envMap) { m.envMap = ENV; m.needsUpdate = true; } m.envMapIntensity = power; }); glass.emissiveIntensity = k * 1.2; K.night(k); town.userData.again = () => town.userData.light(power, k);
   };
   return town;
+}
+// The sun's shadows on the market: everything solid throws one and catches one; in the gallery the square catches none (other lamps there).
+function castShadows(root, on) {
+  root.traverse(o => { if (!o.isMesh || o.userData.noShadow) return; const m = o.material, solid = m && !m.transparent && !m.isShaderMaterial && !m.isMeshBasicMaterial;
+    o.castShadow = on && solid && !o.isInstancedMesh; o.receiveShadow = on && solid; });   /* the people only catch it: their own soft shadow moves with them */
+  if (on) renderer.shadowMap.needsUpdate = true;
 }
 function buildMarketWorld() {
   const town = getTown();
@@ -5029,9 +5296,12 @@ function buildMarketWorld() {
     W.colliders.push({ x0: -5.2, x1: -1.0, z0: 6.62, z1: 7.2 }, { x0: 1.0, x1: 5.2, z0: 6.62, z1: 7.2 });   // the gallery front beside its door
   }
 
-  const hemi = add(new THREE.HemisphereLight('#f2faff', '#f0d9c4', 1.25)), sunL = add(new THREE.DirectionalLight('#fff4dc', 1.7)); sunL.position.set(-9, 16, 12);
-  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), M.basic('#ffffff', { map: gradientTexture([[0, '#3f93d8'], [0.32, '#8cc6ea'], [0.5, '#e4f4fb'], [1, '#e4f4fb']]), side: THREE.BackSide })));
-  const cloud = M.basic('#ffffff'); for (let i = 0; i < 8; i++) for (let k = 0, x = -80 + rnd() * 160, z = -90 + rnd() * 120, y = 45 + rnd() * 20; k < 4; k++) { const b = ball(1, cloud, x + k * 5, y + rnd() * 2, z); b.scale.set(6, 2.4, 4); add(b); }
+  // the light of a clear afternoon: the sun high in the south-west, so the houses throw their shadow halfway across the street
+  const SUN = new THREE.Vector3(14, 26, 12).normalize(), SHADOWS = scheme !== 'touch' && !/OculusBrowser|Quest/.test(navigator.userAgent);
+  const hemi = add(new THREE.HemisphereLight('#dceaff', '#e6cdb4', 0.5)), sunL = add(new THREE.DirectionalLight('#fff0d6', 4.6)), mid = new THREE.Vector3(-11, 0, -7);
+  sunL.target.position.copy(mid); add(sunL.target); sunL.position.copy(mid).addScaledVector(SUN, 80);
+  if (SHADOWS) { sunL.castShadow = true; const c = sunL.shadow.camera; c.left = -62; c.right = 62; c.top = 40; c.bottom = -40; c.near = 20; c.far = 160; c.updateProjectionMatrix(); sunL.shadow.mapSize.set(4096, 4096); sunL.shadow.bias = -0.0003; sunL.shadow.normalBias = 0.035; sunL.shadow.radius = 2; }
+  const dome = add(new THREE.Mesh(new THREE.SphereGeometry(200, 48, 24), nightSkyMaterial({ day: true, sun: SUN, moon: new THREE.Vector3(-0.55, 0.53, -0.65) }))); dome.material.side = THREE.BackSide; dome.material.depthWrite = false; dome.renderOrder = -1;
   { // the gallery itself: the same glass front as inside, with a glimpse of the bell room behind it
     const g = new THREE.Group(), white = M.std('#ffffff', { roughness: 0.55 }), K = mientKit(); g.position.set(0, 0, 6.87); g.rotation.y = Math.PI; add(g);
     // a wide merchant house like its neighbours: soft plaster, white frames, a crest on top, and the gallery's own front below a dark name band
@@ -5056,7 +5326,7 @@ function buildMarketWorld() {
   { // across the street: the real row of Mient 2-18 north of the gallery, with the Poelier across from the stalls, the corner to the Langestraat in the south and the Waag at the end
     const K = mientKit(), lit = W.shopLit = [], Z = 7.0, PI = Math.PI;
     W.colliders.push({ x0: -64, x1: -5.45, z0: 6.85, z1: 16 }, { x0: 15.1, x1: 42, z0: 6.85, z1: 16 });
-    const row = (x0, x1, s) => K.house(scene, (x0 + x1) / 2, Z, PI, x1 - x0, s);
+    K.flowersOn.add(scene); const row = (x0, x1, s) => K.house(scene, (x0 + x1) / 2, Z, PI, x1 - x0, s);
     { // Poelier Ackermann, Mient 18: brick above; below a mahogany front with leaded glass, the green name band and the big round white awning
       const g = row(-10.85, -5.45, { wall: '#7d4636', floors: 2, gh: 4.3, fh: 3.0, cols: 2, win: [1.3, 1.9], bars: [1, 1], roof: 'slate', shop: 'custom' });
       const wood = K.std('#5a2a22', { roughness: 0.4 }), steel = K.std('#c3c6c9', { metalness: 0.45, roughness: 0.38 }), stone = K.std('#7f7a75', { roughness: 0.7 }), green = '#2c5a45';
@@ -5145,11 +5415,12 @@ function buildMarketWorld() {
       for (const [x, y, z] of pts) if (z > 6) add(box(0.09, 0.09, 0.02, iron, x, y, 6.86), cyl(0.008, 0.008, 0.04, iron, x, y, z + 0.01)); else add(cyl(0.075, 0.075, 0.03, iron, x, y, z - 0.07, false, 12));   // a hook on the wall, a ring round the post
       const tri = new THREE.Shape(); tri.moveTo(-0.13, 0); tri.lineTo(0.13, 0); tri.lineTo(0, -0.28); tri.closePath(); add(instanced(new THREE.ShapeGeometry(tri), M.std('#ffffff', { side: THREE.DoubleSide, roughness: 0.8 }), flags));
     }
+    town.userData.noMirror.push(...(K.flowerMeshes(scene) || []));
   }
   W.interactables.push({ pos: new THREE.Vector3(MIENT.STALL, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
       info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient, langs het water. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
-  W.applyNight = k => { town.userData.mirror.material.uniforms.glow.value = lerp(1, 0.3, k); hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); for (const m of W.shopLit) { m.color.setScalar(lerp(1, 0.85, k)); if (m.emissiveMap) m.emissiveIntensity = k * 0.9; } town.userData.light(power, k); };
-  fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; worlds.gallery?.portalView?.(); };   // the square comes along
+  W.applyNight = k => { town.userData.mirror.material.uniforms.glow.value = lerp(1, 0.3, k); hemi.intensity = lerp(0.5, 0.35, k); sunL.intensity = lerp(4.6, 0.08, k); const power = lerp(0.28, 0.15, k); scene.environmentIntensity = power; dome.material.uniforms.night.value = k; W.insideMat.color.setScalar(lerp(1, 0.8, k)); for (const m of W.shopLit) { m.color.setScalar(lerp(1, 0.85, k)); if (m.emissiveMap) m.emissiveIntensity = k * 0.9; } town.userData.light(power, k); };
+  fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; worlds.gallery?.portalView?.(); castShadows(scene, SHADOWS); };   // the square comes along
   let slowFrames = 0, lastT = 0, plainWater = false;   // a slow computer gets the plain water back: no stutter for a reflection (and the painted view into the gallery)
   // Through the glass front you see the real bell room: the gallery is drawn from where you stand, as if the street went on into it.
   const portal = (() => {
@@ -5175,7 +5446,7 @@ function buildMarketWorld() {
     };
   })();
   W.update = () => { const now = performance.now(), dt = now - lastT; lastT = now; if (dt > 30 && dt < 200) slowFrames++; else if (slowFrames > 0) slowFrames -= 0.25; if (slowFrames > 60) plainWater = true;
-    const mir = town.userData.mirror, on = !plainWater && !vr.on && scheme !== 'touch' && !/OculusBrowser|Quest/.test(navigator.userAgent); mir.visible = on; town.userData.water.visible = !on; mir.material.uniforms.time.value = performance.now() / 1000; portal(on);
+    const mir = town.userData.mirror, on = !plainWater && !vr.on && scheme !== 'touch' && !/OculusBrowser|Quest/.test(navigator.userAgent); mir.visible = on; town.userData.water.visible = !on; mir.material.uniforms.time.value = dome.material.uniforms.time.value = performance.now() / 1000; portal(on); town.userData.crowd.tick(world === W);
     if (!transitioning && mode === 'play' && player.pos.z > 6.1 && Math.abs(player.pos.x) < FRONT.door / 2) returnToGallery(); }; return W;
 }
 
