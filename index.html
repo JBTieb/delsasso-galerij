@@ -3027,6 +3027,8 @@ function buildGallery() {
   const TOWN = { id: 'town' }, places = [...ROOMS, TOWN]; groups.town = new THREE.Group(); scene.add(groups.town); for (const set of seen.values()) if (set.has(roomById('bellen'))) set.add(TOWN);   // the market outside the bell room
   W.roomsSeen = () => seen.get(W.here || ROOMS[0]);
   const showRooms = room => { W.here = room; for (const r of places) groups[r.id].visible = seen.get(room).has(r); };
+  W.townFrame = groups.town;   // where the market stands, seen from the gallery: the market uses it to look in through the glass front
+  W.portalView = () => { const b = roomById('bellen'), keep = new Set([b, ...links.get(b), garden]); for (const r of places) groups[r.id].visible = keep.has(r); groups.bellen.traverse(o => { if (o.isMesh) o.layers.mask = 1; }); };
   // Of those, only what can really be seen from here: follows the view through every doorway and window, on the floor plan.
   const gates = new Map(places.map(r => [r, []])); gates.get(roomById('bellen')).push([TOWN, [FRONT.x, FRONT.z - FRONT.w / 2, FRONT.x, FRONT.z + FRONT.w / 2]]); for (const o of [...DOORS, ...WINDOWS]) { const [a, b] = doorSides(o), h = o.w / 2, p = o.along === 'x' ? [o.x - h, o.z, o.x + h, o.z] : [o.x, o.z - h, o.x, o.z + h]; gates.get(a).push([b, p]); gates.get(b).push([a, p]); }
   const ray = new THREE.Vector3(), inView = new Set(), direct = new Set(), turnOf = a => a - TAU * Math.round(a / TAU);
@@ -5041,7 +5043,7 @@ function buildMarketWorld() {
     g.add(box(10.4, 0.72, 0.2, band, 0, 3.66, 0.02), box(10.6, 0.08, 0.28, white, 0, 3.27, 0.05), box(10.6, 0.1, 0.32, white, 0, 4.04, 0.06));
     const [cv, ctx] = makeCanvas(1024, 412), grad = ctx.createLinearGradient(0, 0, 0, 412); grad.addColorStop(0, '#fff3ee'); grad.addColorStop(0.2, '#f6b3d0'); grad.addColorStop(0.7, '#ee9cc1'); grad.addColorStop(0.7, '#e7c195'); grad.addColorStop(1, '#f1d7b2'); ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 412);
     for (const [x0, n] of [[70, 8], [650, 7]]) { ctx.fillStyle = '#fffafc'; ctx.fillRect(x0, 92, 310, 152); for (let i = 0; i < n; i++) dot(ctx, x0 + 45 + (i % 4) * 73, 132 + Math.floor(i / 4) * 72, 27, BRIGHTS[(i * 3 + n) % 8]); }
-    const inside = new THREE.Mesh(new THREE.PlaneGeometry(FRONT.w, FRONT.y1), M.basic('#ffffff', { map: canvasTexture(cv) })); inside.position.set(0, FRONT.y1 / 2, -0.1); g.add(inside); W.insideMat = inside.material;
+    const inside = new THREE.Mesh(new THREE.PlaneGeometry(FRONT.w, FRONT.y1), M.basic('#ffffff', { map: canvasTexture(cv) })); inside.position.set(0, FRONT.y1 / 2, -0.1); g.add(inside); W.insideMat = inside.material; W.inside = inside;
     g.add(shopFront(FRONT, { trim: white, paint: M.std(FUCHSIA, { roughness: 0.5 }), dark: M.std(FUCHSIA_DARK), glass: new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: 0.1, roughness: 0.03 }), brass: M.std(BRASS, { metalness: 0.9, roughness: 0.28 }) }));
     const t = textPlane('Terug naar binnen', 1.7, { bg: '#3a2140', color: '#ffe3ee', ratio: 0.17, px: 512 }); t.position.set(0, 2.88, 0.14); g.add(t);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(2.55, 0.64), M.basic('#ffffff', { map: canvasTexture(galleryBannerCanvas()) })); b.position.set(0, 3.66, 0.125); g.add(b);   // the name on the band
@@ -5147,10 +5149,33 @@ function buildMarketWorld() {
   W.interactables.push({ pos: new THREE.Vector3(MIENT.STALL, 1.15, -0.8), normal: null, range: 3.6, label: 'Bekijk de marktkraam', keepPanel: true, enter: () => audio.bikeBell(), enterLabel: 'Trrring!',
       info: { category: 'Op de markt', title: 'De kraam met fietsbellen', desc: 'De kraam met fietsbellen staat op de Kaasmarkt in Alkmaar op de Mient, langs het water. We staan recht tegenover de Poelier Ackermann.', price: '', extra: '★ Druk nog een keer op E om te bellen: trrring!' } });
   W.applyNight = k => { town.userData.mirror.material.uniforms.glow.value = lerp(1, 0.3, k); hemi.intensity = lerp(1.25, 0.35, k); sunL.intensity = lerp(1.7, 0.1, k); const power = lerp(0.5, 0.15, k); scene.environmentIntensity = power; dome.material.color.lerpColors(DAYLIGHT, DUSK, k); cloud.color.lerpColors(DAYLIGHT, DUSK, k); W.insideMat.color.setScalar(lerp(1, 0.8, k)); for (const m of W.shopLit) { m.color.setScalar(lerp(1, 0.85, k)); if (m.emissiveMap) m.emissiveIntensity = k * 0.9; } town.userData.light(power, k); };
-  fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; };   // the square comes along
-  let slowFrames = 0, lastT = 0, plainWater = false;   // a slow computer gets the plain water back: no stutter for a reflection
+  fuse(scene); W.onEnter = () => { town.traverse(o => o.layers.enable(0)); scene.add(town); night.applied = null; worlds.gallery?.portalView?.(); };   // the square comes along
+  let slowFrames = 0, lastT = 0, plainWater = false;   // a slow computer gets the plain water back: no stutter for a reflection (and the painted view into the gallery)
+  // Through the glass front you see the real bell room: the gallery is drawn from where you stand, as if the street went on into it.
+  const portal = (() => {
+    const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType }), pcam = new THREE.PerspectiveCamera(), size = new THREE.Vector2(), m4 = new THREE.Matrix4(), cut = new THREE.Plane(), fr = new THREE.Frustum();
+    const front = new THREE.Box3(new THREE.Vector3(-FRONT.w / 2, 0, 6.7), new THREE.Vector3(FRONT.w / 2, FRONT.y1, 7.1)), mid = new THREE.Vector3(0, 1.6, 6.87), painted = W.insideMat; pcam.matrixAutoUpdate = false; pcam.matrixWorldAutoUpdate = false;
+    const mat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: rt.texture }, res: { value: size } },
+      vertexShader: `void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform sampler2D tMap; uniform vec2 res;
+        void main() { gl_FragColor = vec4(texture2D(tMap, gl_FragCoord.xy / res).rgb, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` });
+    return on => {
+      const G = worlds.gallery; camera.updateMatrixWorld();
+      if (on) { fr.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); on = !!(G && G.townFrame) && fr.intersectsBox(front) && camera.position.distanceTo(mid) < 45 && !renderer.shadowMap.needsUpdate; }
+      if (!on) { W.inside.material = painted; return; }
+      renderer.getDrawingBufferSize(size); const w = Math.max(2, Math.round(size.x * 0.6)), h = Math.max(2, Math.round(size.y * 0.6)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+      G.townFrame.updateMatrixWorld(true); pcam.projectionMatrix.copy(camera.projectionMatrix); pcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+      pcam.matrixWorld.multiplyMatrices(G.townFrame.matrixWorld, camera.matrixWorld); pcam.matrixWorldInverse.copy(pcam.matrixWorld).invert();
+      cut.set(new THREE.Vector3(0, 0, 1), -(6.87 + 0.25)).applyMatrix4(G.townFrame.matrixWorld);   // only what lies behind the glass
+      const before = renderer.getRenderTarget(), planes = renderer.clippingPlanes; renderer.clippingPlanes = [cut]; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(G.scene, pcam); renderer.setRenderTarget(before); renderer.clippingPlanes = planes;
+      W.inside.material = mat;
+    };
+  })();
   W.update = () => { const now = performance.now(), dt = now - lastT; lastT = now; if (dt > 30 && dt < 200) slowFrames++; else if (slowFrames > 0) slowFrames -= 0.25; if (slowFrames > 60) plainWater = true;
-    const mir = town.userData.mirror, on = !plainWater && !vr.on && scheme !== 'touch' && !/OculusBrowser|Quest/.test(navigator.userAgent); mir.visible = on; town.userData.water.visible = !on; mir.material.uniforms.time.value = performance.now() / 1000;
+    const mir = town.userData.mirror, on = !plainWater && !vr.on && scheme !== 'touch' && !/OculusBrowser|Quest/.test(navigator.userAgent); mir.visible = on; town.userData.water.visible = !on; mir.material.uniforms.time.value = performance.now() / 1000; portal(on);
     if (!transitioning && mode === 'play' && player.pos.z > 6.1 && Math.abs(player.pos.x) < FRONT.door / 2) returnToGallery(); }; return W;
 }
 
