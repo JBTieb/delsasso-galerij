@@ -69,6 +69,10 @@ def main():
             continue  # a photo the gallery does not use
         with open(os.path.join(folder, name), 'rb') as f:
             images['afbeeldingen/' + name] = 'data:%s;base64,%s' % (MIME[ext], base64.b64encode(f.read()).decode('ascii'))
+    # the people on the market: their shapes, their looks and how they walk
+    folder = os.path.join(HERE, 'assets', 'people')
+    for name in sorted(os.listdir(folder)):
+        images['assets/people/' + name] = data_url(os.path.join(folder, name), MIME.get(os.path.splitext(name)[1].lower(), 'application/octet-stream'))
     titles = {}
     titles_file = os.path.join(HERE, 'titels.json')
     if os.path.exists(titles_file):
@@ -87,7 +91,7 @@ def main():
     out = out.replace(counter, '')
     with io.open(os.path.join(HERE, TARGET), 'w', encoding='utf-8', newline='\n') as f:
         f.write(out)
-    print('%s: %d photos and %d own titles embedded, %.1f MB' % (TARGET, len(images), len(titles), len(out.encode('utf-8')) / 1e6))
+    print('%s: %d files and %d own titles embedded, %.1f MB' % (TARGET, len(images), len(titles), len(out.encode('utf-8')) / 1e6))
     # keep the copy in OneDrive (the one shared with Angela) up to date
     onedrive = os.environ.get('OneDrive') or os.path.join(os.path.expanduser('~'), 'OneDrive')
     if os.path.isdir(onedrive):
