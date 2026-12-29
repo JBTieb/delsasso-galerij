@@ -2850,18 +2850,18 @@ function lampShade(look, height, small) {
 
 // A real bicycle bell: painted dome, chrome base, clamp and thumb lever.
 //   tex     picture of the bell seen from above        circle  where the dome is in that picture: { u, v, ru, rv }
-function makeBell(tex, circle, radius = 0.09, leverColor = '#2b2630') {
+function makeBell(tex, circle, radius = 0.09, leverColor = '#2b2630', base = 'chrome') {
   const g = new THREE.Group(), chrome = M.std('#d5d9df', { metalness: 0.95, roughness: 0.2 });
   const geo = new THREE.SphereGeometry(1, 36, 14, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, circle.u + p.getX(i) * circle.ru, circle.v - p.getZ(i) * circle.rv);   // looking straight down on the dome
   const dome = new THREE.Mesh(geo, M.std('#ffffff', { map: tex, roughness: 0.18, metalness: 0.3, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.12 }));
   dome.scale.set(radius, radius * 0.6, radius); dome.position.y = radius * 0.2; dome.castShadow = true; g.add(dome);
-  g.add(cyl(radius * 0.94, radius * 0.94, radius * 0.2, chrome, 0, radius * 0.1, 0, true, 28));
+  const under = bellPaint(base); g.add(cyl(radius * 0.94, radius * 0.94, radius * 0.2, under, 0, radius * 0.1, 0, true, 28));
   g.add(cyl(radius * 0.3, radius * 0.36, radius * 0.3, M.std('#2b2630', { roughness: 0.5 }), 0, -radius * 0.14, 0, false, 16));   // clamp for the handlebar
   const lever = M.std(leverColor, { roughness: 0.4 }), arm = new THREE.Group(); arm.rotation.y = -0.6; g.add(arm);
   arm.add(box(radius * 0.5, radius * 0.07, radius * 0.16, chrome, radius * 1.05, radius * 0.1, 0));
   const pad = ball(radius * 0.2, lever, radius * 1.38, radius * 0.1, 0); pad.scale.set(1.25, 0.4, 0.9); arm.add(pad);
-  g.userData = { dome, lever }; return g;
+  g.userData = { dome, lever, under }; return g;
 }
 // The bells in the stepped display and on the market stall: 78 round photos on one sheet (afbeeldingen/fietsbel-bestelling.webp, eight in a row). First the 29 that were made
 // to order, then 49 painted ones. LEVERS: the colour of the lever of each bell.
@@ -2870,6 +2870,10 @@ const BELL = 0.052;   // the radius of a bell in metres: everywhere (almost) as 
 const LEVERS = ['#242020', '#f1f2f4', '#5b94c3', '#262d33', '#f1f2f4', '#14171c', '#191918', '#1a191f', '#6b6855', '#080808', '#f1f2f4', '#090a09', '#1f1c17', '#e65756', '#373734', '#3a3b3a', '#838b91', '#b1b4b3', '#f1f2f4', '#f1f2f4', '#0f0f12', '#323334', '#0a060a', '#f1f2f4', '#0a0907', '#962127', '#2d3d33', '#d5e3e5', '#66403f', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#f1f2f4', '#1f1c22', '#1f1c22', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#d8407a', '#d8407a', '#d8407a', '#1f1c22', '#d8407a', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#8a8d92', '#d8407a', '#1f1c22', '#1f1c22', '#1f1c22', '#1f1c22', '#b18be0', '#d8407a', '#a9c46a', '#a9c46a', '#d8407a', '#b18be0', '#d8407a', '#a9c46a', '#b18be0', '#b18be0', '#f1f2f4', '#f1f2f4', '#f1f2f4'];
 const TEXT_BELLS = { image: 'fietsbel-tekst.webp', count: 16, cols: 4, rows: 4 };   // the bells with a slogan; the round signs above the stall show the same words
 const TEXT_LEVERS = ['#c8262b', '#d3205f', '#b2c24a', '#b48fd6', '#8fae3c', '#ac88c5', '#2d2b2f', '#17171f', '#8fae2c', '#2f2c30', '#1c1b20', '#c62f5c', '#dc3f66', '#5fc0c0', '#2a272b', '#201f24'];
+// The plain paint under the painting, read from the photos: the underside of a bell has that colour. 'chrome' is a bell that was painted on bare metal.
+const BASES = ['#1f1c22', '#d3177f', '#4fb2f0', '#1f1c22', '#eceae6', '#eceae6', '#eceae6', '#eceae6', '#1f1c22', '#eceae6', '#eceae6', '#1f1c22', '#1f1c22', '#d83230', '#1f1c22', '#1f1c22', '#9a9d9b', '#eceae6', '#eceae6', '#eceae6', '#1f1c22', '#1f1c22', '#eceae6', '#5bc3e2', '#eceae6', '#c4202f', '#1f1c22', '#dbe8e8', '#b0259a', '#1f1c22', '#1f1c22', 'chrome', 'chrome', '#eceae6', '#eceae6', '#eceae6', '#eceae6', '#b18be0', '#b18be0', '#b18be0', '#b18be0', '#7d4fb0', 'chrome', 'chrome', 'chrome', 'chrome', 'chrome', 'chrome', 'chrome', 'chrome', '#d8407a', '#d8407a', '#d8407a', '#1f1c22', '#d8407a', 'chrome', 'chrome', '#1f1c22', 'chrome', '#b9bdc1', '#d8407a', 'chrome', 'chrome', 'chrome', 'chrome', '#b18be0', '#d8407a', '#a9c46a', '#a9c46a', '#d8407a', '#b18be0', '#d8407a', '#a9c46a', '#b18be0', '#b18be0', '#eceae6', '#eceae6', '#eceae6'];
+const TEXT_BASES = ['#c42a26', '#dc2f68', '#b5cf4e', '#c09ada', '#acd040', '#bd97dc', '#1f1c22', '#e6e5e2', '#a0bf34', '#1f1c22', '#d9d9d9', '#cc3a62', '#da446e', '#6cc3cc', '#1f1c22', '#1f1c22'], ONE_BASES = ['#1f1c22', '#c8327f', '#7fd0d6', '#c3cf3a', 'chrome', '#e0553a', '#7fd0d6', '#cf3f8a', '#eceae6', '#1f1c22', '#1d5560', 'chrome', '#6fc4cc', '#b0408f', '#1f8f96'];   // (ONE: fietsbel-01 … 15)
+const bellPaint = c => (c === 'chrome' ? M.std('#d5d9df', { metalness: 0.95, roughness: 0.2 }) : M.std(c, { metalness: 0.1, roughness: 0.25 }));
 const bellSheets = new Map();
 function bellSheet(image, own = '') {   // the shared material of a sheet full of bells; the square has its 'own', because it has other light
   const key = image + own, waiting = bellSheets.get(image) || { tex: null, mats: [] }; bellSheets.set(image, waiting); if (bellSheets.has(key) && own) return bellSheets.get(key); if (!own && waiting.main) return waiting.main;
@@ -2879,22 +2883,23 @@ function bellSheet(image, own = '') {   // the shared material of a sheet full o
   if (waiting.mats.length === 1 && CAN_LOAD_IMAGES) new THREE.TextureLoader().load(IMG + image, tex => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; waiting.tex = tex; waiting.mats.forEach(f => f(tex)); });
   return m;
 }
-function sheetBells({ image, count, cols, rows }, levers) {
+function sheetBells({ image, count, cols, rows }, levers, bases) {
   return [...Array(count)].map((_, i) => {
-    const k = 0.484, bell = makeBell(null, { u: (i % cols + 0.5) / cols, v: 1 - (Math.floor(i / cols) + 0.5) / rows, ru: k / cols, rv: k / rows }, BELL, levers[i]); bell.userData.dome.material = bellSheet(image); return bell;
+    const k = 0.484, bell = makeBell(null, { u: (i % cols + 0.5) / cols, v: 1 - (Math.floor(i / cols) + 0.5) / rows, ru: k / cols, rv: k / rows }, BELL, levers[i], bases[i]); bell.userData.dome.material = bellSheet(image); return bell;
   });
 }
-const showBells = () => sheetBells(SHOW_BELLS, LEVERS), textBells = () => sheetBells(TEXT_BELLS, TEXT_LEVERS);
-// The underside of a small bell: a chrome pan, the clamp for the handlebar with its screw, and the arm of the lever. In units of its radius, for a dome that is scaled by 0.7 in height;
+const showBells = () => sheetBells(SHOW_BELLS, LEVERS, BASES), textBells = () => sheetBells(TEXT_BELLS, TEXT_LEVERS, TEXT_BASES);
+// The underside of a small bell: a pan in the plain colour of the bell (bellPan), the clamp for the handlebar with its screw, and the arm of the lever (bellUnder). In units of its radius, for a dome that is scaled by 0.7 in height;
 // it goes with the same matrix as that dome. bellPad: the lever itself, which has the colour of the bell.
 const BELL_LIE = 0.63, BELL_LEVER = new THREE.Vector3(0.875, 0, 0.484);   // how far the clamp comes below the edge; which way the lever points
-let bellUnder_ = null, bellPad_ = null, bellSteel_ = null;
+let bellUnder_ = null, bellPad_ = null, bellSteel_ = null, bellPan_ = null;
+const bellPan = () => bellPan_ || (bellPan_ = new THREE.LatheGeometry([[0, -0.15], [0.3, -0.15], [0.82, -0.125], [0.95, -0.06], [0.975, 0.03]].map(v => new THREE.Vector2(...v)), 18).scale(1, 1 / 0.7, 1)), bellPanPaint = () => M.std('#ffffff', { roughness: 0.25, metalness: 0.1 });
+const baseOf = (k, i) => { const c = (k ? TEXT_BASES : BASES)[i]; return c === 'chrome' ? '#c9ced4' : c; };
 const bellPad = () => bellPad_ || (bellPad_ = new THREE.SphereGeometry(1, 8, 5).scale(0.33, 0.11 / 0.7, 0.19).rotateY(-Math.atan2(BELL_LEVER.z, BELL_LEVER.x)).translate(BELL_LEVER.x * 1.34, -0.05 / 0.7, BELL_LEVER.z * 1.34));
 const bellSteel = () => bellSteel_ || (bellSteel_ = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.28 }));
 function bellUnder() {
   if (bellUnder_) return bellUnder_; const chrome = '#d3d8de', dark = '#2a282d', P = [], N = [], C = [], turn = -Math.atan2(BELL_LEVER.z, BELL_LEVER.x);
   const add = (geo, c) => { const g = geo.index ? geo.toNonIndexed() : geo, q = new THREE.Color(c); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) C.push(q.r, q.g, q.b); };
-  add(new THREE.LatheGeometry([[0, -0.15], [0.3, -0.15], [0.82, -0.125], [0.95, -0.06], [0.975, 0.03]].map(v => new THREE.Vector2(...v)), 18), chrome);
   add(new THREE.BoxGeometry(0.30, 0.09, 0.34).translate(0, -0.185, 0), dark);
   const ring = new THREE.Shape(); ring.absarc(0, 0, 0.215, 0, TAU, false); const hole = new THREE.Path(); hole.absarc(0, 0, 0.165, 0, TAU, true); ring.holes.push(hole); add(new THREE.ExtrudeGeometry(ring, { depth: 0.24, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -0.12).rotateY(Math.PI / 2).translate(0, -0.41, 0), dark);
   add(new THREE.BoxGeometry(0.22, 0.13, 0.15).translate(0, -0.41, -0.27), dark); add(new THREE.CylinderGeometry(0.045, 0.045, 0.21, 7).translate(0, -0.41, -0.28), chrome);
@@ -2903,14 +2908,14 @@ function bellUnder() {
 }
 // A table full of bells: simpler ones, because there are hundreds of them. items: [x, y, z, sheet (0 painted, 1 words), number, lean]
 function bellField(items) {
-  const g = new THREE.Group(), under = new THREE.InstancedMesh(bellUnder(), bellSteel(), items.length), pads = new THREE.InstancedMesh(bellPad(), M.std('#ffffff', { roughness: 0.4 }), items.length), col = new THREE.Color(), mats = [SHOW_BELLS, TEXT_BELLS].map(b => bellSheet(b.image, 'markt'));
+  const g = new THREE.Group(), under = new THREE.InstancedMesh(bellUnder(), bellSteel(), items.length), pans = new THREE.InstancedMesh(bellPan(), bellPanPaint(), items.length), pads = new THREE.InstancedMesh(bellPad(), M.std('#ffffff', { roughness: 0.4 }), items.length), col = new THREE.Color(), mats = [SHOW_BELLS, TEXT_BELLS].map(b => bellSheet(b.image, 'markt'));
   items.forEach(([x, y, z, k, i, lean], n_) => {
     const { cols, rows } = k ? TEXT_BELLS : SHOW_BELLS, geo = new THREE.SphereGeometry(1, 16, 5, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv;
     for (let n = 0; n < p.count; n++) uv.setXY(n, (i % cols + 0.5 + p.getX(n) * 0.484) / cols, 1 - (Math.floor(i / cols) + 0.5 + p.getZ(n) * 0.484) / rows);
     const m = new THREE.Mesh(geo, mats[k]); m.scale.set(BELL, BELL * 0.7, BELL); m.rotation.x = lean; m.position.set(x, y, z); g.add(m);
-    m.updateMatrix(); under.setMatrixAt(n_, m.matrix); pads.setMatrixAt(n_, m.matrix); pads.setColorAt(n_, col.set((k ? TEXT_LEVERS : LEVERS)[i]));
+    m.updateMatrix(); for (const q of [under, pans, pads]) q.setMatrixAt(n_, m.matrix); pans.setColorAt(n_, col.set(baseOf(k, i))); pads.setColorAt(n_, col.set((k ? TEXT_LEVERS : LEVERS)[i]));
   });
-  fuse(g); g.add(under, pads); return g;
+  fuse(g); g.add(under, pans, pads); return g;
 }
 // The two artworks made of bells (bellen-kunstwerk-1 and 2.webp): rows of eight and seven, 53 bells in all. The photo hangs on the wall and a real dome
 // comes out of every bell in it.
@@ -2929,7 +2934,7 @@ function bellPicture(i) {
   return loadCanvas(IMG + 'fietsbel-' + String(i).padStart(2, '0') + '.webp', 256).then(cv => {
     if (cv) {   // the round bell fills the left part of the photo, the lever sticks out at the lower right
       const k = cv.height / cv.width, d = cv.getContext('2d').getImageData(Math.round(cv.width * 0.93), Math.round(cv.height * 0.76), 1, 1).data;
-      return { cv, circle: { u: k / 2, v: 0.5, ru: k / 2 * 0.96, rv: 0.48 }, lever: d[3] > 100 ? `rgb(${d[0]},${d[1]},${d[2]})` : '#2b2630' };
+      return { cv, base: ONE_BASES[i - 1], circle: { u: k / 2, v: 0.5, ru: k / 2 * 0.96, rv: 0.48 }, lever: d[3] > 100 ? `rgb(${d[0]},${d[1]},${d[2]})` : '#2b2630' };
     }
     const [pc, pctx] = makeCanvas(256, 256); ART.mandala(pctx, 256, 256, mulberry32(i * 7 + 1), { bg: ['#1d1a2b', '#c8322c', '#1b6fb0', '#0f8f88'][i % 4] });
     return { cv: pc, circle: { u: 0.5, v: 0.5, ru: 0.5, rv: 0.5 }, lever: '#2b2630' };
@@ -3034,7 +3039,7 @@ function makeBike(color, bellNo = 0, whole = false, { plain = false, step = whol
   // the carrier over the rear wheel, with a red light
   for (const s of [-1, 1]) { tube([-0.24, 0.76, s * 0.045], [-0.82, 0.765, s * 0.06], 0.005, steel, 4); tube([R[0], R[1], s * 0.056], [-0.62, 0.765, s * 0.06], 0.0045, steel, 4); } for (const x of [-0.36, -0.5, -0.66, -0.82]) tube([x, 0.763, -0.056], [x, 0.763, 0.056], 0.0045, steel, 4); if (!whole) put(new THREE.BoxGeometry(0.02, 0.04, 0.07), M.std('#b8202a', { roughness: 0.3 }), [-0.84, 0.735, 0]);
   if (stand === 1) tube([-0.12, 0.28, 0.03], [-0.3, 0.02, 0.21], 0.009, steel); if (stand === 2) for (const s of [-1, 1]) tube([-0.12, 0.28, s * 0.03], [-0.2, 0.004, s * 0.13], 0.009, steel);
-  if (bellNo) bellPicture(bellNo).then(({ cv, circle, lever }) => { const bell = makeBell(canvasTexture(cv), circle, BELL, lever); bell.position.set(0.335, 1.082, 0.105); g.add(bell); });
+  if (bellNo) bellPicture(bellNo).then(({ cv, circle, lever, base }) => { const bell = makeBell(canvasTexture(cv), circle, BELL, lever, base); bell.position.set(0.335, 1.082, 0.105); g.add(bell); });
   return g;
 }
 
@@ -3770,8 +3775,8 @@ function buildGallery() {
   inRoom('bellen', room => {
     // a table with bells you can ring
     const tx = 16.9, tz = -2.65; add(cyl(0.85, 0.85, 0.06, trimMat, tx, 0.8, tz, true, 40)); add(cyl(0.07, 0.07, 0.78, trimMat, tx, 0.4, tz, true, 12)); add(cyl(0.38, 0.42, 0.05, trimMat, tx, 0.025, tz)); solid(tx, tz, 0.74, 0.74);
-    const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [...Array(BELLS.count)].map((_, i) => { const [n, k, far] = i < 1 ? [1, 0, 0] : i < 6 ? [5, i - 1, 0.27] : [9, i - 6, 0.54], a = k / n * TAU + far; return [Math.cos(a) * far, Math.sin(a) * far, i + 1]; }).forEach(([dx, dz, n], i, all) => bellPicture(n).then(({ cv, circle, lever }) => {
-      const bell = makeBell(canvasTexture(cv), circle, BELL, lever); bell.position.set(tx + dx, 0.847, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === all.length) fuse(onTable); renderer.shadowMap.needsUpdate = true;
+    const onTable = new THREE.Group(); let laid = 0; onTable.userData.live = true; add(onTable); [...Array(BELLS.count)].map((_, i) => { const [n, k, far] = i < 1 ? [1, 0, 0] : i < 6 ? [5, i - 1, 0.27] : [9, i - 6, 0.54], a = k / n * TAU + far; return [Math.cos(a) * far, Math.sin(a) * far, i + 1]; }).forEach(([dx, dz, n], i, all) => bellPicture(n).then(({ cv, circle, lever, base }) => {
+      const bell = makeBell(canvasTexture(cv), circle, BELL, lever, base); bell.position.set(tx + dx, 0.847, tz + dz); bell.rotation.y = i * 1.3; onTable.add(bell); if (++laid === all.length) fuse(onTable); renderer.shadowMap.needsUpdate = true;
     }));
     { const ring = new THREE.Group(); textBells().forEach((bell, i) => { const a = i / TEXT_BELLS.count * TAU; bell.position.set(tx + Math.cos(a) * 0.74, 0.847, tz + Math.sin(a) * 0.74); bell.rotation.y = Math.PI / 2 - a; ring.add(bell); }); add(fuse(ring)); }
     addObjectInfo(new THREE.Vector3(tx, 0.98, tz), null, { title: 'Bellen op tafel', desc: 'Echte fietsbellen om van dichtbij te bekijken: in het midden met de hand beschilderd, langs de rand met een vrolijke tekst. Loop maar eens om de tafel heen! Wil je er zelf een ontwerpen? Dat kan in de interactieve ruimte.', extra: '★ Druk nog een keer op E om te bellen: trrring!' },
@@ -3824,7 +3829,7 @@ function buildGallery() {
     bench(14, 4.35, false); bench(10.6, 7.5, false);
     { // a plinth beside the frame, where the bell the visitor designs comes to lie
       const bx = 21.4, bz = 8.0; pedestal(bx, bz, 0.9, 0.24); W.bellCanvas = makeCanvas(512, 512)[0]; W.bellTexture = canvasTexture(W.bellCanvas);
-      W.userBell = makeBell(W.bellTexture, { u: 0.5, v: 0.5, ru: 0.46, rv: 0.46 }, 0.15); W.userBell.position.set(bx, 0.97, bz); W.userBell.visible = false; add(W.userBell);
+      W.userBell = makeBell(W.bellTexture, { u: 0.5, v: 0.5, ru: 0.46, rv: 0.46 }, 0.15, undefined, '#1d1a2b'); W.userBell.position.set(bx, 0.97, bz); W.userBell.visible = false; add(W.userBell);
     }
     { // "Steentjes schilderen": a screen beside the Art Stones that opens Angela's film on YouTube
       const A = wallAnchor(room, 'N', 6.2, 1.75), g = new THREE.Group(), w = 2.2, h = w * 9 / 16; g.position.copy(A.pos); g.rotation.y = A.rotY; add(g);
@@ -5458,12 +5463,12 @@ function buildCrowd(town, colliders, few) {
   const loose = (town.userData.looseBells || []).map(([x, y, z, k, i, lean], n) => ({ home: new THREE.Vector3(STALL + x, y, z - 1.2), pos: new THREE.Vector3(STALL + x, y, z - 1.2), k, i, lean, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean), q0: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), lean), hand: null, lp: new THREE.Vector3(), lq: new THREE.Quaternion(), n, by: null, gone: 0, s: 1 })), bellMesh = [0, 1].map(k => { const mine = loose.filter(b => b.k === k), { cols, rows, image } = k ? TEXT_BELLS : SHOW_BELLS, geo = new THREE.SphereGeometry(1, 18, 7, 0, TAU, 0, Math.PI / 2), p = geo.attributes.position, uv = geo.attributes.uv; if (!mine.length) return null;
     for (let n = 0; n < p.count; n++) uv.setXY(n, (0.5 + p.getX(n) * 0.484) / cols, 1 - (0.5 + p.getZ(n) * 0.484) / rows); const cell = new THREE.InstancedBufferAttribute(new Float32Array(mine.length * 2), 2); geo.setAttribute('cell', cell);
     const mat = bellSheet(image, 'los'); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 cell;').replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv += cell;\n#endif\n#ifdef USE_EMISSIVEMAP\nvEmissiveMapUv += cell;\n#endif'); }; mat.customProgramCacheKey = () => 'loose-bell';
-    const im = new THREE.InstancedMesh(geo, mat, mine.length); im.frustumCulled = false; im.userData.live = true; const under = new THREE.InstancedMesh(bellUnder(), bellSteel(), mine.length), pads = new THREE.InstancedMesh(bellPad(), M.std('#ffffff', { roughness: 0.4 }), mine.length);
-    for (const m of [im, under, pads]) { m.instanceMatrix = im.instanceMatrix; m.frustumCulled = false; m.userData.live = true; town.add(m); noMirror.push(m); } return { im, pads, mine, cell, cols, rows, colours: k ? TEXT_LEVERS : LEVERS }; });   // dome, underside and lever move as one
+    const im = new THREE.InstancedMesh(geo, mat, mine.length); im.frustumCulled = false; im.userData.live = true; const under = new THREE.InstancedMesh(bellUnder(), bellSteel(), mine.length), pans = new THREE.InstancedMesh(bellPan(), bellPanPaint(), mine.length), pads = new THREE.InstancedMesh(bellPad(), M.std('#ffffff', { roughness: 0.4 }), mine.length);
+    for (const m of [im, under, pans, pads]) { m.instanceMatrix = im.instanceMatrix; m.frustumCulled = false; m.userData.live = true; town.add(m); noMirror.push(m); } return { im, pads, pans, k, mine, cell, cols, rows, colours: k ? TEXT_LEVERS : LEVERS }; });   // dome, underside and lever move as one
   // Who takes a bell, has it from that moment on exactly where his hand is: from above between the fingers (claw), or lying on the open palm.
   const LIE = { claw: new THREE.Vector3(0, 0.046, 0.022), palm: new THREE.Vector3(0, 0.004 + BELL * BELL_LIE, 0.014) }, UP_PALM = new THREE.Quaternion().setFromAxisAngle(yAxis, Math.PI), DOWN_ = new THREE.Vector3(0, -1, 0), tq = new THREE.Quaternion(), tv = new THREE.Vector3();
   const take = (b, p, q_, how) => { tq.copy(p.hand[q_]).invert(); b.lp.copy(b.pos).sub(p.palm[q_]).applyQuaternion(tq); if (b.lp.length() > 0.2) b.lp.copy(LIE[how]); b.lq.copy(tq).multiply(b.q); b.hand = { p, q: q_, how }; b.by = p; b.to = how === 'palm' ? UP_PALM : b.lq.clone().premultiply(tq.setFromUnitVectors(tv.copy(yAxis).applyQuaternion(b.lq), DOWN_)); };
-  const bellCells = () => { for (const b of bellMesh) if (b) { b.mine.forEach((q, n) => { b.cell.setXY(n, (q.i % b.cols) / b.cols, -Math.floor(q.i / b.cols) / b.rows); b.pads.setColorAt(n, col.set(b.colours[q.i])); }); b.cell.needsUpdate = b.pads.instanceColor.needsUpdate = true; } }; bellCells();
+  const bellCells = () => { for (const b of bellMesh) if (b) { b.mine.forEach((q, n) => { b.cell.setXY(n, (q.i % b.cols) / b.cols, -Math.floor(q.i / b.cols) / b.rows); b.pads.setColorAt(n, col.set(b.colours[q.i])); b.pans.setColorAt(n, col.set(baseOf(b.k, q.i))); }); b.cell.needsUpdate = b.pads.instanceColor.needsUpdate = b.pans.instanceColor.needsUpdate = true; } }; bellCells();
   const blobTex = (() => { const [cv, c] = makeCanvas(64, 64), g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.55, 'rgba(0,0,0,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); return canvasTexture(cv); })();
   const shadows = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }), people.length + dogs.length); shadows.frustumCulled = false; shadows.userData.live = true; shadows.renderOrder = 1; town.add(shadows); noMirror.push(shadows);
   const sunTex = (() => { const [cv, c] = makeCanvas(128, 256); c.filter = 'blur(5px)'; c.fillStyle = '#000'; const e = (x, y, a, b) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, TAU); c.fill(); }; e(64, 32, 14, 18); e(64, 92, 31, 48); e(64, 130, 27, 34); e(52, 190, 11, 56); e(76, 190, 11, 56); e(34, 108, 8, 38); e(94, 108, 8, 38); return canvasTexture(cv); })();
@@ -5726,7 +5731,7 @@ function buildCrowd(town, colliders, few) {
         return; }
       if (v.vis === 'thank') { face(v, v.by || angela); G.pitch += 0.06; } return; }
     if (kind === 'seller') { const v = sale.on, s = sale.step, main = v && p === sale.by; if (p.moving) { if (v) face(p, v); return; }
-      if (main) { face(p, v); const ax = clamp(v.x, STALL - 1.95, STALL + 1.86); if (s === 'price') { G.talk = sale.t < 2.6; G.hand[1] = hand(-0.17, 1.12, 0.33, { grip: 'open', n: [-0.45, 0.9, 0], d: [-0.10, 0.12, 1] }); if (sale.t < 2) eye(p, v.palm[0].x, v.palm[0].y, v.palm[0].z); } else if (s === 'over') { const has = p.held === 'bell', L = v.palm[0]; G.lean = 0.16; G.hand[1] = has ? hand(-0.07, 1.20, 0.30, { grip: 'claw', n: [0, -1, 0.05], d: [-0.25, -0.1, 1] }) : at([L.x, sale.t < 0.75 ? 1.28 : L.y + 0.052, sale.t < 0.75 ? MEET - 0.12 : L.z - 0.034], { grip: sale.t > 0.95 ? 'claw' : 'reach', n: [0, -1, 0], d: [-0.05, -0.12, 1], far: true, k: 6 }); eye(p, L.x, L.y, L.z); }
+      if (main) { face(p, v); const ax = clamp(v.x, STALL - 1.95, STALL + 1.86); if (s === 'price') { G.talk = sale.t < 2.6; G.hand[1] = hand(-0.17, 1.12, 0.33, { grip: 'open', n: [-0.45, 0.9, 0], d: [-0.10, 0.12, 1] }); if (sale.t < 2) eye(p, v.palm[0].x, v.palm[0].y, v.palm[0].z); } else if (s === 'over') { const has = p.held === 'bell', L = v.palm[0]; G.lean = 0.16; G.hand[1] = has ? hand(-0.07, 1.20, 0.30, { grip: 'claw', n: [0, -1, 0.05], d: [-0.25, -0.1, 1], k: 1.5 + clamp((sale.t - sale.at) / 0.5, 0, 1) * 4.5 }) : at([L.x, sale.t < 0.75 ? 1.28 : L.y + 0.052, sale.t < 0.75 ? MEET - 0.12 : L.z - 0.034], { grip: sale.t > 0.95 ? 'claw' : 'reach', n: [0, -1, 0], d: [-0.05, -0.12, 1], far: true, k: 6 }); eye(p, L.x, L.y, L.z); }
         else if (s === 'wrap') { const t_ = sale.t, w = { grip: 'claw', n: [0, -1, 0.05], d: [-0.35, -0.12, 1], k: 6 }; G.lean = 0.08; G.pitch = 0.55; G.yaw = 0; G.hand[0] = t_ < 0.5 ? hand(0.14, 0.92, 0.24, { grip: 'pinch', n: [-1, 0, 0], d: [-0.1, -0.7, 0.8] }) : t_ < 2.75 ? hand(0.130, 1.135, 0.28, { grip: 'pinch', n: [-1, -0.05, 0], d: [-0.10, -0.12, 1] }) : null;   // the left hand holds the little bag open, the right one lowers the bell into it and then takes the string
           G.hand[1] = t_ < 0.75 ? hand(-0.11, 1.26, 0.28, w) : t_ < 1.3 ? hand(0.030, 1.265, 0.285, w) : t_ < 1.8 ? hand(0.030, 1.165, 0.285, w) : hand(0.030 - 0.022, 1.185, 0.275, { grip: t_ > 2.2 ? 'fist' : 'reach', n: [-1, 0, 0], d: [-0.15, -0.05, 1], k: 6 }); }
         else if (s === 'pay') { G.hand[1] = hand(-0.10, 1.24, 0.26, { grip: 'fist', n: [-1, 0, 0], d: [-0.10, -0.05, 1] }); if (sale.t < 3.2) { G.lean = 0.14; G.hand[0] = sale.t < 0.4 ? hand(0.15, 0.93, 0.24, { grip: 'reach', n: [-0.3, 1, 0], d: [-0.1, -0.5, 0.9] }) : at([ax + 0.09, 1.16, MEET - 0.02], { grip: 'flat', n: [0, 1, 0.10], d: [-0.05, 0.10, 1], far: true, k: 5 }); eye(p, ax + 0.09, 1.16, MEET); } }
@@ -6554,7 +6559,7 @@ const painter = (() => {
       const hung = G.works['mijn-fietsbel'], [pc, pctx] = makeCanvas(640, 640); paint(pctx, 640, 'picture'); hung.work.userArt = pc; hung.work.refresh();
       hung.item.label = 'Bekijk jouw eigen fietsbel'; hung.item.info.desc = 'Deze fietsbel heb jij ontworpen! Hij ligt ook als echte bel hiernaast. Je mag er altijd aan verder werken.';
       paint(G.bellCanvas.getContext('2d'), G.bellCanvas.width, 'skin'); G.bellTexture.needsUpdate = true;
-      G.userBell.visible = true; G.userBell.userData.lever.color.set(K.bases[st.base][1]);
+      G.userBell.visible = true; for (const part of ['lever', 'under']) G.userBell.userData[part].color.set(K.bases[st.base][1]);
     } else {
       paint(G.stoneCanvas.getContext('2d'), G.stoneCanvas.width, 'skin'); G.stoneTexture.needsUpdate = true; G.userStone.visible = true;
       const hung = G.works['mijn-steen'], [pc, pctx] = makeCanvas(640, 640); paint(pctx, 640, 'picture'); hung.work.userArt = pc; hung.work.refresh();
