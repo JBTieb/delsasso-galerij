@@ -109,7 +109,7 @@
 
   #toast { position: fixed; left: 50%; top: 84px; width: max-content; transform: translate(-50%, -20px); z-index: 12; background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 16px; font-size: 17px; max-width: 86vw; text-align: center; opacity: 0; pointer-events: none; transition: opacity .4s, transform .4s; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
   #toast.show { opacity: 1; transform: translate(-50%, 0); }
-  #fade { position: fixed; inset: 0; z-index: 15; background: #fff7e8; opacity: 0; pointer-events: none; transition: opacity .45s; }
+  #fade { position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; font-size: 1.15rem; color: #6b4a72; background: #fff7e8; opacity: 0; pointer-events: none; transition: opacity .45s; }
 
   /* ---------- Overlays: intro, pause, mini-game ---------- */
   .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(58,33,64,.5); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
@@ -768,9 +768,9 @@ const HANGINGS = [
     ['neuro-mini-1', 'neuro-mini-4', 'neuro-mini-7'], ['neuro-mini-2', 'neuro-mini-5', 'neuro-mini-8'], ['neuro-mini-3', 'neuro-mini-6', 'neuro-mini-9']] }] },
   { room: 'neuro', wall: 'S', from: 14.9, to: 19.3, gap: 0.1, rows: [{ h: 0.92, items: S('neuro-klein', [3, 4, 5]) }, { h: 0.92, items: S('neuro-klein', [6, 7, 8]) }, { h: 0.92, items: S('neuro-klein', [10, 11, 12]) }] },
   { room: 'neuro', wall: 'S', from: 6.7, to: 9.3, gap: 0.2, rows: [{ h: 1.6, items: S('neuro-klein', [1, 2]) }] },
-  // the round ones, in all sizes, scattered over the wall; they run on round the corner, over the door to the bells
-  { room: 'neuro', wall: 'W', dots: true, from: -17.0, to: -10.1, low: 0.85, high: 5.1, items: S('rond', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), sizes: [1.7, 1.4, 1.25, 1.2, 1.1, 1, 0.95, 0.9, 0.8, 0.7, 0.6] },
-  { room: 'neuro', wall: 'S', dots: true, from: 6.1, to: 14.9, low: 3.45, high: 5.2, items: S('rond', [16, 17, 12, 18, 13, 14, 19, 15, 20]), sizes: [1.25, 1.15, 1.05, 0.95, 0.85, 0.78, 0.7, 0.6, 0.5] },
+  // the round ones, in all sizes, spread evenly over the wall and on round the corner, over the door to the bells: `spots` = the place along the room and the height of each (worked out so that every gap is 30 to 50 cm)
+  { room: 'neuro', wall: 'W', dots: true, from: 0, to: 0, spots: [[-14.4, 2.01], [-14.12, 4.12], [-15.95, 4.28], [-11.05, 1.68], [-12.61, 3.11], [-16.11, 2.79], [-10.99, 3.19], [-12.63, 1.57], [-16.18, 1.47], [-12.3, 4.49], [-10.81, 4.48]], items: S('rond', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]), sizes: [1.7, 1.4, 1.25, 1.2, 1.1, 1, 0.95, 0.9, 0.8, 0.7, 0.6] },
+  { room: 'neuro', wall: 'S', dots: true, from: 0, to: 0, spots: [[7.05, 4.22], [8.4, 3.49], [9.44, 4.44], [10.63, 3.38], [10.88, 4.59], [12.05, 4.23], [13.11, 4.45], [14.1, 3.92], [14.21, 4.77]], items: S('rond', [16, 17, 12, 18, 13, 14, 19, 15, 20]), sizes: [1.25, 1.15, 1.05, 0.95, 0.85, 0.78, 0.7, 0.6, 0.5] },
 ];
 
 const ABOUT = [   // Angela's welcome on the board in the hall: three paragraphs
@@ -2563,7 +2563,7 @@ function layoutWorks() {
       const [title, desc] = TEXTS[id] || [id, ''], uv = (SHEETS.works[id] || {}).uv;
       WORKS.push({ id, room: H.room, wall: H.wall, at: (plus ? H.from + u : H.to - u) - centre, y, size: [w, h], title, desc, image: IMG + id + (H.room === 'potlood' ? '.jpg' : '.webp'), hung: true, round, uv, frameW: round ? 0.034 : frameWidth(h) });
     };
-    if (H.dots) { for (const [id, u, y, d] of scatterDots(H, len)) put(id, u, y, d, d, true); continue; }
+    if (H.dots) { H.items.forEach((id, i) => { const [c, y] = H.spots[i], d = H.sizes[i]; put(id, plus ? c - H.from : H.to - c, y, d, d, true); }); continue; }
     const G0 = H.gap ?? 0.15, blocks = (row, h) => row.items.map(it => {
       const b = frameWidth(h), k = h / row.h;
       if (it === '|') return { space: 0.3 };
@@ -2593,22 +2593,6 @@ function layoutWorks() {
     }
     if (H.side) { const h = tallSide(rows[0].h); let y = H.top - B; for (const id of H.side) { put(id, (len + widest) / 2 + H.gap + B + h / 2, y - h / 2, h, h); y -= h + step; } }
   }
-}
-// The round works in all sizes: the big ones find a free place first, the small ones fill the holes.
-function scatterDots(H, len) {
-  for (let scale = 1; scale > 0.4; scale *= 0.96) for (let seed = 1; seed < 12; seed++) {
-    const rnd = mulberry32(seed * 97), out = [];
-    for (let i = 0; i < H.items.length; i++) {
-      const d = H.sizes[i] * scale, r = d / 2 + 0.04; let ok = false;
-      for (let t = 0; t < 900 && !ok; t++) {
-        const u = r + rnd() * (len - 2 * r), y = H.low + 0.1 + r + rnd() * (H.high - H.low - 0.1 - 2 * r);
-        ok = out.every(([, u2, y2, d2]) => Math.hypot(u - u2, y - y2) > r + d2 / 2 + 0.15); if (ok) out.push([H.items[i], u, y, d]);
-      }
-      if (!ok) break;
-    }
-    if (out.length === H.items.length) return out;
-  }
-  return [];
 }
 // Collects many small faces in one mesh: hundreds of frames and pictures then cost no more than one object.
 class Batch {
@@ -3276,7 +3260,7 @@ function buildGallery() {
     renderer.shadowMap.needsUpdate = true; W.applyNight(night.k);
   };
   nightParts.push(k => { if (W.headsetOn) scene.environmentIntensity += lerp(VR_LIGHT.env, VR_LIGHT.envEve, k); });
-  W.lowQuality = () => { for (const sp of spots) sp.castShadow = false; renderer.shadowMap.needsUpdate = true; };
+  W.lowQuality = () => { const set = on => { for (const sp of spots) sp.castShadow = on; }; set(false); renderer.compile(scene, camera); set(true); linked().then(() => { set(false); renderer.shadowMap.needsUpdate = true; }); };   // the programs without shadows are made first, on the side
   let spotHall = hallAt(W.spawn.x, W.spawn.z), spotNext = null, spotFade = 0;
   aimSpots(spotHall);
   W.animated.push(dt => {
@@ -4597,7 +4581,7 @@ function mientKit() {
   const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
   const shade = (c, f) => `rgb(${c.map(v => Math.round(clamp(v * f, 0, 255))).join(',')})`;
   const once = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
-  const tiled = cv => { const t = canvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const tiled = cv => { const t = canvasTexture(cv); if (!GRADE.mobile) t.anisotropy = 16; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   K.darker = (hex, f) => '#' + rgb(hex).map(v => Math.round(clamp(v * f, 0, 255)).toString(16).padStart(2, '0')).join('');
   K.std = (hex, o = {}) => once('m' + hex + JSON.stringify(o), () => M.std(hex, o));
   K.scaleUV = (geo, sx, sy) => { const U = geo.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) * sx, U.getY(i) * sy); return geo; };
@@ -4641,7 +4625,7 @@ function mientKit() {
     return M.std('#ffffff', { map: tiled(cv), roughness: 0.95 });
   });
   K.square = once('square', () => {   // the vaulted bridge and its square, as on Street View: yellow-grey clinkers in rows across the bridge, with a band of dark ones every metre and a half; one tile = 6 x 6 m
-    const N = 1536, cw = 24, ch = 52, [cv, ctx] = makeCanvas(N, N), r = mulberry32(204); ctx.fillStyle = '#5d5243'; ctx.fillRect(0, 0, N, N);
+    const N = 1536, cw = 24, ch = 52, [cv, ctx] = makeCanvas(N, N), r = mulberry32(204); ctx.fillStyle = '#7d6d55'; ctx.fillRect(0, 0, N, N);
     for (let x = 0; x < N / cw; x++) for (let y = -1; y <= N / ch; y++) { const py = y * ch + r() * 26, band = x % 16 < 4, v = 0.84 + r() * 0.28, c = band ? (r() < 0.2 ? [112, 88, 80] : [92, 86, 92]) : r() < 0.14 ? [142, 126, 100] : [178, 160, 122];
       ctx.fillStyle = shade(c, v); ctx.fillRect(x * cw + 1.5, py + 1.5, cw - 3, ch - 3); }
     return M.std('#ffffff', { map: tiled(cv), roughness: 0.95 });
@@ -4649,25 +4633,19 @@ function mientKit() {
   K.white = M.std('#f3f0e8', { roughness: 0.5 });
   K.stone = M.std('#d6cebd', { roughness: 0.85 });   // sandstone: sills, copings, ornaments
   K.granite = M.std('#8f8e8b', { roughness: 0.8 });
-  K.pane = M.std('#2a3640', { roughness: 0.05, metalness: 0.85, emissive: '#ffcf8a', emissiveIntensity: 0 });   // glass that mirrors the sky; it lights up at night
-  K.paneDark = M.std('#25303a', { roughness: 0.05, metalness: 0.85 });
+  K.pane = M.std('#4c5a66', { roughness: 0.12, metalness: 0.35, emissive: '#ffcf8a', emissiveIntensity: 0 });   // glass that mirrors the sky; it lights up at night
+  K.paneDark = M.std('#46535e', { roughness: 0.12, metalness: 0.35 });
   K.shopGlass = new THREE.MeshStandardMaterial({ color: '#d6e6ec', transparent: true, opacity: 0.16, roughness: 0.03, metalness: 0.3 });
   K.iron = M.std('#1d3128', { roughness: 0.42, metalness: 0.45 });   // the dark green cast iron of the old lamps
   K.black = M.std('#1c1b1e', { roughness: 0.45 });
   K.lantern = M.std('#fff4dc', { roughness: 0.2, emissive: '#ffd690', emissiveIntensity: 0.05 });
-  K.night = k => { K.pane.emissiveIntensity = k * 0.85; K.lantern.emissiveIntensity = 0.05 + k * 2.4; for (const m of K.inside) m.color.setScalar(lerp(1, 0.86, k)); };
+  K.night = k => { nightGlass.value = k; K.pane.emissiveIntensity = k * 0.85; K.lantern.emissiveIntensity = 0.05 + k * 2.4; for (const m of K.inside) m.color.copy(m.userData.day ||= m.color.clone()).multiplyScalar(lerp(1, 0.86, k)); };
 
   // ---- small parts ----
   K.window = (g, x, y, w, h, o = {}) => {   // a sash window in a wall that faces +z; y = the bottom of the glass
     const fr = o.frame || K.white, t = o.t ?? 0.075, d = 0.08, top = y + h;
-    g.add(box(w, h, 0.02, o.dark ? K.paneDark : K.pane, x, y + h / 2, 0.012));
+    const split = o.split ?? 0.56, [bx, by] = o.bars ?? [2, 2], pane = new THREE.Object3D(); pane.position.set(x, y + h / 2, 0.022); pane.userData.pane = { w, h, split, bx, by, dark: o.dark ? 1 : 0, color: fr.color }; g.add(pane);   // glass and glazing bars: drawn by K.panes
     g.add(box(w + 2 * t, t, d, fr, x, top + t / 2, d / 2), box(w + 2 * t, t, d, fr, x, y - t / 2, d / 2), box(t, h, d, fr, x - w / 2 - t / 2, y + h / 2, d / 2), box(t, h, d, fr, x + w / 2 + t / 2, y + h / 2, d / 2));
-    const split = o.split ?? 0.56, [bx, by] = o.bars ?? [2, 2], bar = 0.026;
-    if (split) g.add(box(w, 0.05, d * 0.9, fr, x, y + h * split, d / 2));
-    for (const [y0, y1] of split ? [[y, y + h * split], [y + h * split, top]] : [[y, top]]) {
-      for (let i = 1; i < bx; i++) g.add(box(bar, y1 - y0, d * 0.55, fr, x - w / 2 + w * i / bx, (y0 + y1) / 2, d * 0.4));
-      for (let i = 1; i < by; i++) g.add(box(w, bar, d * 0.55, fr, x, y0 + (y1 - y0) * i / by, d * 0.4));
-    }
     if (o.sill !== false) g.add(box(w + 2 * t + 0.1, 0.06, 0.15, o.sillMat || K.stone, x, y - t - 0.03, 0.075));
     if (o.lintel === 'stone') g.add(box(w + 2 * t + 0.16, 0.2, 0.045, K.stone, x, top + t + 0.1, 0.022));
     if (o.lintel === 'arch') {   // a low arch of bricks on end over the window
@@ -4675,6 +4653,47 @@ function mientKit() {
       const a = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.035, bevelEnabled: false, curveSegments: 10 }), o.archMat || K.stone); a.position.set(x, top + t, 0); g.add(a);
     }
     if (o.shutters) for (const s of [-1, 1]) { const sh = box(w / 2 + 0.04, h * 0.98, 0.04, o.shutters, x + s * (w * 0.75 + t + 0.05), y + h / 2, 0.035); g.add(sh); for (let i = 0; i < 6; i++) g.add(box(w / 2 - 0.04, 0.03, 0.05, o.shutters, x + s * (w * 0.75 + t + 0.05), y + 0.15 + i * (h - 0.3) / 5, 0.045)); }
+  };
+  // All the glass of one street in one mesh. The thin white bars are worked out per dot of the screen, exactly as wide as they are: as real little beams they jumped between black and white from a distance.
+  K.panes = root => {
+    root.updateMatrixWorld(true); const list = []; root.traverse(o => { if (o.userData.pane) list.push(o); }); if (!list.length) return null;
+    const n = list.length, geo = new THREE.PlaneGeometry(1, 1), size = new Float32Array(n * 4), bars = new Float32Array(n * 4), im = new THREE.InstancedMesh(geo, K.glazing, n), back = root.matrixWorld.clone().invert(), m = new THREE.Matrix4(), sc = new THREE.Vector3();
+    list.forEach((o, i) => { const p = o.userData.pane; im.setMatrixAt(i, m.multiplyMatrices(back, o.matrixWorld).scale(sc.set(p.w, p.h, 1))); im.setColorAt(i, p.color); size.set([p.w, p.h, p.split, p.dark], i * 4); bars.set([p.bx, p.by, (i * 0.618) % 1, 0], i * 4); o.removeFromParent(); });
+    geo.setAttribute('iSize', new THREE.InstancedBufferAttribute(size, 4)); geo.setAttribute('iBars', new THREE.InstancedBufferAttribute(bars, 4)); im.computeBoundingSphere(); im.receiveShadow = true; im.userData.live = true; root.add(im); return im;
+  };
+  const nightGlass = { value: 0 }; K.glazing = once('glazing', () => {
+    const mat = M.std('#ffffff', { roughness: 0.5 }); mat.customProgramCacheKey = () => 'glazing';
+    mat.onBeforeCompile = q => { q.uniforms.nightGlass = nightGlass;
+      q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iSize; attribute vec4 iBars; varying vec4 vSize; varying vec4 vBars; varying vec2 vAt; varying vec3 vEye;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSize = iSize; vBars = iBars; vAt = uv * iSize.xy;').replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0); vEye = wp.xyz - (isOrthographic ? wp.xyz + vec3(0.0, 0.0, 1.0) : cameraPosition);');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
+        uniform float nightGlass; varying vec4 vSize; varying vec4 vBars; varying vec2 vAt; varying vec3 vEye; float cover, shade; vec3 glassGlow;
+        float beam(float x, float half_, float f) { return (clamp(x + 0.5 * f, -half_, half_) - clamp(x - 0.5 * f, -half_, half_)) / f; }   // how much of this dot is wood
+        float rows(float p, float len, float n, float half_, float f) { if (n < 1.5) return 0.0; float s = len / n, k = clamp(floor(p / s + 0.5), 1.0, n - 1.0); return beam(p - k * s, half_, f); }
+        float wood(vec2 p, vec2 f) { float cut = vSize.y * vSize.z, c = rows(p.x, vSize.x, vBars.x, 0.014, f.x), r = cut > 0.0 ? (p.y < cut ? rows(p.y, cut, vBars.y, 0.014, f.y) : rows(p.y - cut, vSize.y - cut, vBars.y, 0.014, f.y)) : rows(p.y, vSize.y, vBars.y, 0.014, f.y);
+          if (cut > 0.0) r = max(r, beam(p.y - cut, 0.026, f.y)); return 1.0 - (1.0 - c) * (1.0 - r); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 fw = max(fwidth(vAt), vec2(1e-5)); cover = wood(vAt, fw); shade = wood(vAt + vec2(0.012, 0.018), fw);
+        { vec3 e = normalize(vEye); float up = e.y + (vBars.z - 0.5) * 0.05, side = 1.0 - abs(e.y), edge = smoothstep(0.0, 0.14, min(min(vAt.x, vSize.x - vAt.x), vSize.y - vAt.y));
+          vec3 dark = mix(vec3(0.030, 0.038, 0.046), vec3(0.052, 0.060, 0.066), vBars.z), sky = vec3(0.30, 0.40, 0.50), street = vec3(0.085, 0.078, 0.074);
+          vec3 seenIn = mix(street, sky, smoothstep(0.10, 0.52, up + (vAt.y / vSize.y - 0.5) * 0.10)); vec3 glass = dark + seenIn * mix(0.42, 0.62, vBars.z) * (1.0 - nightGlass * 0.9);
+          glassGlow = mix(vec3(0.0), vec3(1.0, 0.62, 0.255) * 0.85, nightGlass * (1.0 - vSize.w) * step(0.27, vBars.z) * (0.72 + 0.4 * fract(vBars.z * 7.0))) + glass * (1.0 - 0.45 * shade) * mix(0.75, 1.0, edge); diffuseColor.rgb *= cover; glassGlow *= 1.0 - cover; }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.12, 0.55, cover);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += glassGlow;'); };
+    return mat; });
+  // Two faces in exactly the same place take turns in being in front: that flickers as you walk. Before a street becomes one mesh, the smaller of the two therefore comes out a few millimetres.
+  K.spread = root => {
+    root.updateMatrixWorld(true); const back = root.matrixWorld.clone().invert(), m = new THREE.Matrix4(), shelves = new Map(), faces = [], bx = new THREE.Box3(), GAP = 0.006;
+    root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.children.length || !o.visible || Array.isArray(o.material) || o.material.transparent) return; for (let p = o; p && p !== root; p = p.parent) if (p.userData.live) return;
+      const g = o.geometry, isBox = g.type === 'BoxGeometry', isPlane = g.type === 'PlaneGeometry'; if (!isBox && !isPlane) return; m.multiplyMatrices(back, o.matrixWorld); const e = m.elements, axes = [0, 1, 2].map(k => { const v = [e[k * 4], e[k * 4 + 1], e[k * 4 + 2]], l = Math.hypot(...v), i = v.findIndex(q => Math.abs(q) > l * 0.99999); return { i, s: i < 0 ? 0 : Math.sign(v[i]), l }; }); if (axes.some(a => a.i < 0)) return;
+      if (!g.boundingBox) g.computeBoundingBox(); bx.copy(g.boundingBox).applyMatrix4(m); const lo = bx.min.toArray(), hi = bx.max.toArray(), look = o.material.map ? o.material.uuid + (g.attributes.uv ? g.uuid : '') : o.material.color.getHex() + '/' + o.material.roughness + '/' + o.material.metalness;
+      axes.forEach((a, k) => { if (isPlane && k !== 2) return; const u = (a.i + 1) % 3, v = (a.i + 2) % 3; for (const s of isPlane ? [a.s] : [-1, 1]) { if (a.i === 1 && s < 0) continue; faces.push({ o, k, i: a.i, s, w: a.s, plane: isPlane, d: s > 0 ? hi[a.i] : lo[a.i], u0: lo[u], u1: hi[u], v0: lo[v], v1: hi[v], size: (hi[u] - lo[u]) * (hi[v] - lo[v]), look }); } }); });
+    faces.sort((a, b) => b.size - a.size); let moved = 0; const v3 = new THREE.Vector3();
+    for (const f of faces) { let d = f.d, again = true; for (let t = 0; again && t < 6; t++) { again = false; const c = Math.floor(d / 0.02); for (let q = c - 1; q <= c + 1; q++) for (const e of shelves.get(f.i * 2 + (f.s > 0 ? 1 : 0) + '/' + q) || []) { if (e.o === f.o || (e.look === f.look) || Math.abs(e.d - d) >= GAP - 0.0015) continue; if (Math.min(e.u1, f.u1) - Math.max(e.u0, f.u0) < 0.004 || Math.min(e.v1, f.v1) - Math.max(e.v0, f.v0) < 0.004) continue; d = e.d + f.s * GAP; again = true; } }
+      const by = d - f.d; if (Math.abs(by) > 1e-6) { moved++; const o = f.o; if (f.plane) { v3.set(0, 0, 0).setComponent(f.i, by); const p = m.multiplyMatrices(back, o.parent.matrixWorld).invert(); v3.transformDirection(p).multiplyScalar(Math.abs(by)); o.position.add(v3); }
+          else { const L = o.geometry.boundingBox.getSize(v3).getComponent(f.k) * o.scale.getComponent(f.k), sc = (L + Math.abs(by)) / L, mid = (o.geometry.boundingBox.min.getComponent(f.k) + o.geometry.boundingBox.max.getComponent(f.k)) / 2 * o.scale.getComponent(f.k); o.scale.setComponent(f.k, o.scale.getComponent(f.k) * sc); v3.set(0, 0, 0).setComponent(f.k, f.s * f.w * Math.abs(by) / 2 - mid * (sc - 1)); v3.applyQuaternion(o.quaternion); o.position.add(v3); } f.d = d; }
+      const key = f.i * 2 + (f.s > 0 ? 1 : 0) + '/' + Math.floor(d / 0.02); if (!shelves.has(key)) shelves.set(key, []); shelves.get(key).push(f); }
+    return moved;
   };
   K.cornice = (g, w, y, mat, deep = 0.34) => {   // a wooden cornice with little blocks under it
     g.add(box(w + 0.26, 0.1, deep, mat, 0, y + 0.33, deep / 2), box(w + 0.16, 0.18, deep * 0.72, mat, 0, y + 0.19, deep * 0.36), box(w + 0.04, 0.1, 0.1, mat, 0, y + 0.05, 0.05));
@@ -4760,10 +4779,10 @@ function mientKit() {
     for (const s of [-1, 1]) g.add(box(0.28, h, 0.16, trim, s * (w / 2 - 0.14), h / 2, 0.06));
     g.add(box(w, fas, 0.14, paint, 0, h - fas / 2, 0.05), box(w + 0.12, 0.09, 0.24, trim, 0, h + 0.03, 0.09));
     if (o.sign) { const s = K.sign(o.sign, Math.min(inner * 0.86, o.signW ?? 9), fas * 0.66, { color: o.signColor || '#f2ead8', font: o.font || '600 $px Georgia, serif', bg: o.signBg || o.paint || '#1c1b1e' }); s.position.set(0, h - fas / 2, 0.135); g.add(s); }
-    const dx = (o.door ?? 0.32) * inner, dw = 1.02;   // where the door is, from the middle
-    g.add(box(dw, 2.35, 0.06, paint, dx, 1.175, -0.04), box(dw - 0.26, 1.25, 0.02, K.shopGlass, dx, 1.5, 0.0), box(0.035, 0.34, 0.05, K.std('#c8ccd0', { metalness: 0.8, roughness: 0.3 }), dx - dw / 2 + 0.13, 1.1, 0.01));
-    for (const s of [-1, 1]) g.add(box(0.07, y1, 0.11, trim, dx + s * (dw / 2 + 0.035), y1 / 2, 0.03)); g.add(box(dw, 0.07, 0.1, trim, dx, 2.39, 0.03), box(dw, y1 - 2.42, 0.02, K.shopGlass, dx, 2.42 + (y1 - 2.42) / 2, 0.03));
-    const parts = [[-inner / 2, dx - dw / 2 - 0.07], [dx + dw / 2 + 0.07, inner / 2]].filter(([a, b]) => b - a > 0.2), plinth = o.plinth ? K.std(o.plinth, { roughness: 0.6 }) : paint;
+    const noDoor = o.door === null, dx = (o.door ?? 0.32) * inner, dw = 1.02;   // where the door is, from the middle (null: no door in this front)
+    if (!noDoor) { g.add(box(dw, 2.35, 0.06, paint, dx, 1.175, -0.04), box(dw - 0.26, 1.25, 0.02, K.shopGlass, dx, 1.5, 0.0), box(0.035, 0.34, 0.05, K.std('#c8ccd0', { metalness: 0.8, roughness: 0.3 }), dx - dw / 2 + 0.13, 1.1, 0.01));
+    for (const s of [-1, 1]) g.add(box(0.07, y1, 0.11, trim, dx + s * (dw / 2 + 0.035), y1 / 2, 0.03)); g.add(box(dw, 0.07, 0.1, trim, dx, 2.39, 0.03), box(dw, y1 - 2.42, 0.02, K.shopGlass, dx, 2.42 + (y1 - 2.42) / 2, 0.03)); }
+    const parts = (noDoor ? [[-inner / 2, inner / 2]] : [[-inner / 2, dx - dw / 2 - 0.07], [dx + dw / 2 + 0.07, inner / 2]]).filter(([a, b]) => b - a > 0.2), plinth = o.plinth ? K.std(o.plinth, { roughness: 0.6 }) : paint;
     for (const [a, b] of parts) {
       const pw = b - a, cx = (a + b) / 2; g.add(box(pw, 0.52, 0.12, plinth, cx, 0.26, 0.02), box(pw, y1 - 0.52, 0.02, K.shopGlass, cx, 0.52 + (y1 - 0.52) / 2, 0.03));
       const n = Math.max(1, Math.round(pw / (o.bay ?? 1.4))); for (let i = 1; i < n; i++) g.add(box(0.06, y1 - 0.52, 0.07, trim, a + pw * i / n, 0.52 + (y1 - 0.52) / 2, 0.05));
@@ -4990,6 +5009,12 @@ function mientKit() {
   return K;
 }
 // The canal mirrors the street: a reflection drawn from below the water, rippled, dark green where you look down into it.
+// A picture for a mirror or a window, drawn exactly as on the screen (finished colours). Otherwise every material needs a second program of its own for it: twice the waiting, and a hitch at the first look.
+const sameAsScreen = rt => { rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.SRGBColorSpace; return rt; };
+// ... and back from finished colours to light, for the water that mixes it with its own colour: the reverse of NeutralToneMapping.
+const UNTONE = `vec3 untone(vec3 s) { vec3 c = mix(pow((s + 0.055) / 1.055, vec3(2.4)), s / 12.92, vec3(lessThanEqual(s, vec3(0.04045)))); float p = max(c.r, max(c.g, c.b));
+      if (p > 0.76) { float o = 0.0576 / max(1.0 - p, 0.002) - 0.24 + 0.76, g = 1.0 - 1.0 / (0.15 * (o - p) + 1.0); c = max((c - p * g) / (1.0 - g), vec3(0.0)) * o / p; }
+      float x = min(c.r, min(c.g, c.b)); return c + (x < 0.04 ? sqrt(max(x, 0.0) / 6.25) - x : 0.04); }`;
 const WATER_SHADER = { name: 'CanalWater', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, time: { value: 0 }, deep: { value: new THREE.Color('#2a3a31') }, glow: { value: 1 } },
   vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vWorld;
     #include <common>
@@ -4999,11 +5024,12 @@ const WATER_SHADER = { name: 'CanalWater', uniforms: { color: { value: null }, t
     }`,
   fragmentShader: `uniform vec3 color; uniform sampler2D tDiffuse; uniform float time; uniform vec3 deep; uniform float glow; varying vec4 vUv; varying vec3 vWorld;
     #include <logdepthbuf_pars_fragment>
+    ${UNTONE}
     float h(vec2 p) { return sin(p.x * 1.9 + time * 0.7) * 0.5 + sin(p.y * 3.1 - time * 0.9 + p.x * 0.6) * 0.35 + sin((p.x * 0.7 - p.y) * 5.3 + time * 1.6) * 0.15 + sin((p.x + p.y * 1.3) * 9.0 - time * 2.3) * 0.05; }
     void main() {
       #include <logdepthbuf_fragment>
       vec2 p = vWorld.xz; float e = 0.05; vec2 n = vec2(h(p + vec2(e, 0.0)) - h(p - vec2(e, 0.0)), h(p + vec2(0.0, e)) - h(p - vec2(0.0, e))) / (2.0 * e);
-      vec4 uv = vUv; uv.xy += n * 0.0035 * uv.w; vec3 refl = texture2DProj(tDiffuse, uv).rgb;
+      vec4 uv = vUv; uv.xy += n * 0.0035 * uv.w; vec3 refl = untone(clamp(texture2DProj(tDiffuse, uv).rgb, 0.0, 1.0));
       vec3 V = normalize(cameraPosition - vWorld), N = normalize(vec3(-n.x * 0.05, 1.0, -n.y * 0.05)); float fres = 0.2 + 0.7 * pow(1.0 - clamp(dot(V, N), 0.0, 1.0), 3.0);
       vec3 body = deep * (0.95 + 0.1 * h(p * 0.4)) * glow; gl_FragColor = vec4(mix(body, refl * vec3(0.8, 0.88, 0.84), fres), 1.0);
       #include <tonemapping_fragment>
@@ -5056,7 +5082,7 @@ function icecreamTerrace(town, K, H, solid, r, plant) {
   const [cv, c] = makeCanvas(512, 256); c.fillStyle = ICE_GREEN; c.fillRect(0, 0, 512, 256); iceLogo(c, 512, 256); const named = M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.5 }), green = K.std(ICE_GREEN, { roughness: 0.5 });
   const panel = (ax, az, bx, bz, name) => { const w = Math.hypot(bx - ax, bz - az), g = new THREE.Group(); g.position.set((ax + bx) / 2, y, (az + bz) / 2); g.rotation.y = -Math.atan2(bz - az, bx - ax); town.add(g);
     for (const s of [-1, 1]) g.add(box(0.07, 1.42, 0.07, yellow, s * (w / 2 - 0.035), 0.71, 0, true)); for (const h of [0.10, 0.70, 1.39]) g.add(box(w - 0.14, 0.06, 0.055, yellow, 0, h, 0)); g.add(box(w - 0.14, 0.54, 0.03, green, 0, 0.40, 0, true), box(w - 0.14, 0.63, 0.012, K.shopGlass, 0, 1.045, 0));
-    if (name) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.51), named); m.position.set(0, 0.40, s * 0.017); if (s < 0) m.rotation.y = PI; g.add(m); } solid((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) / 2 + 0.05, Math.abs(bz - az) / 2 + 0.05); };
+    if (name) for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.51), named); m.position.set(0, 0.40, s * 0.022); if (s < 0) m.rotation.y = PI; g.add(m); } solid((ax + bx) / 2, (az + bz) / 2, Math.abs(bx - ax) / 2 + 0.05, Math.abs(bz - az) / 2 + 0.05); };
   const side = (ax, az, bx, bz, n) => { for (let i = 0; i < n; i++) panel(lerp(ax, bx, i / n), lerp(az, bz, i / n), lerp(ax, bx, (i + 1) / n), lerp(az, bz, (i + 1) / n), i % 2 === (n > 4 ? 0 : 1)); };
   side(x0, z1, x1, z1, 5); side(x1, z1, x1, z0, 5); side(x1, z0, x0, z0, 5); side(x0, z0, x0, gate[0], 4);
   { // the gate towards the quay: two leaves of black curly iron, standing open, with a step in front
@@ -5229,10 +5255,10 @@ function fillStreet(town, K, solid, few) {
     bags(hang(-40.7, 3.3), -1.5, 2.24, 0.42, 4, ['#8a5a34', '#b23a48', '#2f6f8f', '#6a3d8f']); bags(H.frame(-40.7, 0, -1.2), 0.75, 2.24, 0.42, 4, ['#e0a43a', '#3f8f5a', '#5a3a2a']);
     { const f = hang(-33.2, 3.3); for (let i = 0; i < 7; i++) for (const s of [-1, 1]) f.put('ball', 'shiny', ['#f2c84a', '#c8322b', '#2f5fa8', '#f4f1ea'][i % 4], -1.45 + i * 0.22 + s * 0.045, 2.1 - (i % 2) * 0.1, 0.42, 0.04, 0.085, 0.035); }
     for (let i = 0; i < 6; i++) pail(H.frame(-18.2, 0, -0.12), -1.4 + i * 0.36, 0, 0.0, [['#e8452f', '#d8302f'], ['#f6d24a', '#f2a33a'], ['#e36aa0', '#f4b8d0'], ['#8e4ab0', '#6a3d8f'], ['#f4f1ea', '#fbe6a8'], ['#f58a2c', '#e8452f']][i], 0.12, 14, 0.4); solid(-18.7, -0.12, 0.9, 0.14); }
-  { // Angela and Jos: the folded green parasol by the back pole, a flag, a white stool, their stock in boxes and a coat over the chair
+  { // Angela and Jos: the folded green parasol by the back pole, a flag, a white stool, their stock in boxes
     const f = H.frame(STALL, 0, -1.2), g = '#1f5a3c'; for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; f.put('cone', 'cloth', k % 2 ? g : K.darker(g, 0.72), -2.02 + Math.cos(a) * 0.045, 1.66, -1.12 + Math.sin(a) * 0.045, 0.05, 1.3, 0.05, -Math.sin(a) * 0.035, 0, Math.cos(a) * 0.035); } f.put('cyl', 'cloth', K.darker(g, 0.6), -2.02, 1.38, -1.12, 0.088, 0.03, 0.088); f.cyl('#8a6a48', -2.02, 1.2, -1.12, 0.02, 2.4); f.put('cyl', 'matte', '#8f8e8b', -2.02, 0.05, -1.12, 0.22, 0.1, 0.22); solid(STALL - 2.02, -2.32, 0.2, 0.2);
     f.put('cyl', 'shiny', '#f3f0e8', 2.02, 1.32, -0.5, 0.008, 0.86, 0.008); cloth([STALL + 2.02, 1.735, -1.7], [0, -1, 0], 0.27, 0.42, 0.16); f.ball('#e0a43a', 2.02, 1.757, -0.5, 0.014); f.put('cyl', 'shiny', '#eceae4', -1.45, 0.62, -1.75, 0.17, 0.035, 0.17); for (let k = 0; k < 4; k++) { const a = k * PI / 2 + 0.7; f.put('cyl', 'metal', '#d5d9df', -1.45 + Math.cos(a) * 0.14, 0.31, -1.75 + Math.sin(a) * 0.14, 0.011, 0.62, 0.011, -Math.sin(a) * 0.12, 0, Math.cos(a) * 0.12); } solid(STALL - 1.45, -2.95, 0.18, 0.18);
-    plastic(f, 1.52, 0, -2.05, '#2f5f8a'); plastic(f, 1.52, 0.3, -2.05, '#3a3a3c'); for (let i = 0; i < 12; i++) f.box(any(['#f7f5ef', '#e0337c', '#f7f5ef']), 1.34 + (i % 4) * 0.12, 0.62 + Math.floor(i / 8) * 0.0, -2.16 + Math.floor(i / 4) * 0.115, 0.1, 0.09, 0.1, 0, (r() - 0.5) * 0.3); carton(f, 2.10, 0, -2.15, 0.44, 0.32, 0.36, 0.2, 1); solid(STALL + 1.8, -3.3, 0.62, 0.24); f.put('coat', 'cloth', '#7a7a52', 2.62, 0.98, -1.84, 1.05, 0.72, 2.2, 0.06, -0.4); f.put('box', 'cloth', '#2f9f9a', -0.62, 0.17, -2.0, 0.34, 0.32, 0.14, 0, 0.3); }
+    plastic(f, 1.52, 0, -2.05, '#2f5f8a'); plastic(f, 1.52, 0.3, -2.05, '#3a3a3c'); for (let i = 0; i < 12; i++) f.box(any(['#f7f5ef', '#e0337c', '#f7f5ef']), 1.34 + (i % 4) * 0.12, 0.62 + Math.floor(i / 8) * 0.0, -2.16 + Math.floor(i / 4) * 0.115, 0.1, 0.09, 0.1, 0, (r() - 0.5) * 0.3); carton(f, 2.10, 0, -2.15, 0.44, 0.32, 0.36, 0.2, 1); solid(STALL + 1.8, -3.3, 0.62, 0.24); f.put('box', 'cloth', '#2f9f9a', -0.62, 0.17, -2.0, 0.34, 0.32, 0.14, 0, 0.3); }
   // ---- the square over the vault, across from the ice shop: its terrace, the statue on its round step, the barrel organ
   icecreamTerrace(town, K, H, solid, r, plant); statueSquare(town, K, H, solid); iceBell(town, K);
   { // the barrel organ: a painted front with gold pipes, drums and three little figures, on an old cart
@@ -5240,6 +5266,11 @@ function fillStreet(town, K, solid, few) {
     const panel = (x, y, w, h, bg) => { c.fillStyle = '#b98a2a'; c.fillRect(x - 8, y - 8, w + 16, h + 16); c.fillStyle = bg; c.fillRect(x, y, w, h); }, curl = (x, y, s, m = 1) => { c.save(); c.translate(x, y); c.scale(m * s, s); c.strokeStyle = '#c9962e'; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(40, -50, 90, -30, 80, 10); c.bezierCurveTo(74, 36, 40, 30, 46, 8); c.stroke(); c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(30, 40, 60, 66, 100, 56); c.stroke(); c.restore(); }, rose = (x, y, s, q) => { for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? q : '#ffffff'; c.globalAlpha = k % 2 ? 1 : 0.35; c.beginPath(); c.arc(x + Math.cos(k * 1.3) * s * 0.3, y + Math.sin(k * 1.3) * s * 0.3, s * (0.75 - k * 0.1), 0, TAU); c.fill(); } c.globalAlpha = 1; c.fillStyle = '#4a7a3c'; for (const d of [0.6, 2.4, 4.2]) { c.beginPath(); c.ellipse(x + Math.cos(d) * s, y + Math.sin(d) * s, s * 0.5, s * 0.22, d, 0, TAU); c.fill(); } };
     panel(60, 60, 230, 440, '#1f6f78'); panel(734, 60, 230, 440, '#1f6f78'); panel(350, 60, 324, 500, '#7a1f3a'); panel(60, 560, 904, 150, '#24427a'); for (const [x, m] of [[70, 1], [280, -1], [744, 1], [954, -1]]) for (const y of [130, 300, 450]) curl(x, y, 0.9, m); for (const [x, y, q] of [[175, 170, '#e36a8a'], [175, 330, '#f2a33a'], [849, 170, '#f2a33a'], [849, 330, '#e36a8a'], [175, 440, '#d8302f'], [849, 440, '#d8302f']]) rose(x, y, 34, q); for (const [x, m] of [[80, 1], [944, -1]]) { curl(x, 640, 1, m); rose(x + m * 150, 636, 26, '#e36a8a'); }
     c.fillStyle = '#f6d67a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 700 74px Georgia, serif'; c.fillText('De Kaasstad', 512, 638); const art = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.0), M.std('#ffffff', { map: canvasTexture(cv), roughness: 0.45 })); art.position.set(ox, 1.62, oz + 0.506); town.add(art);
+    { // the back and the two ends: painted panels with a gold line, and doors with little holes for the sound
+      const [cb, k] = makeCanvas(768, 568); k.fillStyle = '#7a1f3a'; k.fillRect(0, 0, 768, 568); for (let i = 0; i < 3; i++) { const x = 28 + i * 244; k.fillStyle = '#d9a83a'; k.fillRect(x, 28, 224, 512); k.fillStyle = i === 1 ? '#24427a' : '#1f6f78'; k.fillRect(x + 8, 36, 208, 496); k.strokeStyle = '#f0cf7a'; k.lineWidth = 3; k.strokeRect(x + 24, 52, 176, 464);
+        if (i === 1) { k.fillStyle = '#f6d67a'; k.textAlign = 'center'; k.font = 'italic 700 34px Georgia, serif'; k.fillText('De', x + 112, 230); k.fillText('Kaasstad', x + 112, 280); k.fillText('Alkmaar', x + 112, 330); } else for (let a = 0; a < 7; a++) for (let b = 0; b < 5; b++) { k.fillStyle = '#123c42'; k.beginPath(); k.arc(x + 48 + b * 32, 190 + a * 30, 7, 0, TAU); k.fill(); } }
+      const m = M.std('#ffffff', { map: canvasTexture(cb), roughness: 0.5 }), back = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 2.0), m); back.position.set(ox, 1.62, oz - 0.507); back.rotation.y = PI; town.add(back);
+      for (const e of [-1, 1]) { const g = new THREE.PlaneGeometry(1.0, 2.0), U = g.attributes.uv; for (let i = 0; i < 4; i++) U.setX(i, 0.014 + U.getX(i) * 0.336); const p = new THREE.Mesh(g, m); p.position.set(ox + e * 1.357, 1.62, oz); p.rotation.y = e * PI / 2; town.add(p); } }
     f.box('#efe3c4', 0, 1.62, 0, 2.7, 2.0, 1.0); f.box('#8a2f3a', 0, 0.56, 0, 2.95, 0.14, 1.16); f.put('box', 'metal', gold, 0, 0.65, 0.02, 2.98, 0.04, 1.18); for (const s of [-1, 1]) { f.put('cyl', 'metal', gold, s * 1.4, 1.6, 0.52, 0.05, 1.96, 0.05); f.put('ball', 'metal', gold, s * 1.4, 2.72, 0.52, 0.08); f.put('cup', 'metal', gold, s * 1.4, 2.6, 0.52, 0.09, 0.1, 0.09); for (const q of [-1, 1]) { f.put('ring', 'shiny', '#b8302a', s * 0.95, 0.34, q * 0.56, 0.31, 0.31, 0.5); for (let k = 0; k < 6; k++) f.put('box', 'shiny', '#e0a43a', s * 0.95, 0.34, q * 0.56, 0.03, 0.6, 0.03, 0, 0, k * PI / 6); f.put('cyl', 'metal', '#3b3d40', s * 0.95, 0.34, q * 0.58, 0.05, 0.08, 0.05, PI / 2); } }
     const crest = new THREE.Shape(); crest.moveTo(-1.5, 0); crest.lineTo(1.5, 0); crest.lineTo(1.5, 0.14); crest.bezierCurveTo(1.2, 0.12, 1.1, 0.42, 0.75, 0.36); crest.bezierCurveTo(0.5, 0.3, 0.45, 0.72, 0, 0.74); crest.bezierCurveTo(-0.45, 0.72, -0.5, 0.3, -0.75, 0.36); crest.bezierCurveTo(-1.1, 0.42, -1.2, 0.12, -1.5, 0.14); crest.closePath(); for (const [s, z, q] of [[1, 0.44, gold], [0.93, 0.5, '#7a1f3a']]) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(crest, { depth: 0.08, bevelEnabled: false, curveSegments: 10 }), K.std(q, { roughness: 0.4 })); m.scale.set(s, s * 0.95, 1); m.position.set(ox, 2.62, oz + z); town.add(m); } f.put('ball', 'metal', gold, 0, 2.95, 0.6, 0.16, 0.16, 0.05);
     for (let k = 0; k < 15; k++) { const h = 0.95 - Math.abs(k - 7) * 0.07; f.put('cyl', 'metal', gold, -0.36 + k * 0.0515, 1.36 + h / 2, 0.56, 0.022, h, 0.022); f.put('box', 'matte', '#2a1a10', -0.36 + k * 0.0515, 1.46, 0.58, 0.02, 0.03, 0.01); } for (const s of [-1, 1]) { f.put('cyl', 'shiny', '#f4f1ea', s * 1.02, 1.05, 0.62, 0.17, 0.16, 0.17, PI / 2); f.put('ring', 'metal', gold, s * 1.02, 1.05, 0.7, 0.17); f.put('ring', 'metal', gold, s * 1.02, 1.05, 0.55, 0.17); }
@@ -5445,7 +5476,7 @@ function buildCrowd(town, colliders, few) {
     p.stance = { wide: 0.86 + rnd() * 0.3, split: (rnd() - 0.4) * 0.09, out: 0.1 + rnd() * 0.18, sitZ: [(rnd() - 0.5) * 0.14, (rnd() - 0.3) * 0.16] };
     p.habits = [null, null, ...(c.pack ? ['strap', 'straps', 'strap'] : []), ...(c.bag ? ['bag', 'bag'] : []), ...(c.dress || c.k ? [] : ['pocket', 'pockets']), ...(c.k ? [] : ['cross', 'back']), ...(c.w || c.pack || c.k ? [] : ['hip'])]; };
   const person = (o = {}) => { const p = { x: 0, z: 0, y: 0, yaw: 0, vx: 0, vz: 0, breath: rnd() * 40, held: null, palm: [new THREE.Vector3(), new THREE.Vector3()], hand: [new THREE.Quaternion(), new THREE.Quaternion()], S: Puppet.fresh(), ambient: { yaw: 0, pitch: 0, t: rnd() * 3 }, habit: null, habitT: rnd() * 6, seed: rnd() * 100, ...o }; p.k = o.k || cast(o); used[p.k] = (used[p.k] || 0) + 1; dress(p); if (o.speed) p.speed = o.speed; people.push(p); return p; };
-  const body = (p, r = 0.2) => { p.box = { x0: 1e4, x1: 1e4, z0: 0, z1: 0, r }; colliders.push(p.box); return p; };
+  const body = (p, r = 0.2) => { p.box = { x0: 1e4, x1: 1e4, z0: 0, z1: 0, r }; return p; };   // people on their feet are no walls: they step aside (giveWay)
 
   // --- strollers, alone, as a couple, with friends or with the children; a dog now and then. Each one decides by itself what to do next:
   // walk on a while, browse a stall, look in a shop window, take a photo, check the phone, or go into the poulterer's and come out with a bag.
@@ -5489,11 +5520,11 @@ function buildCrowd(town, colliders, few) {
   const angela = person({ k: 'angela', kind: 'seller', who: 'angela', x: STALL - 0.8, z: -1.90 }), jos = person({ k: 'jos', kind: 'seller', who: 'jos', x: STALL + 1.35, z: -1.94 }); angela.habits = [null, 'front', null, 'back']; jos.habits = [null, 'pockets', 'pocket', 'cross']; for (const s of [angela, jos]) { s.home = s.x; s.t1 = s.t2 = s.t3 = [1, 1, 1]; s.out = 0.2; }
   const SLOTS = []; for (const [x, buy] of [[-1.62, 1], [-1.07], [-0.52, 1], [0.13], [0.75], [1.28], [1.85, 1]]) SLOTS.push({ x: STALL + x, z: -0.02, who: null, grip: null, buy });   // buy: here nothing stands between you and the stallholder (no bike, no handlebar), so that is where things change hands
     for (const bx of [STALL - 1.02, STALL + 1.3]) { const s = SLOTS.reduce((m, s) => (Math.abs(s.x - bx) < Math.abs(m.x - bx) ? s : m)); s.grip = [bx + (s.x < STALL ? 0.16 : -0.16), 1.37, -0.70]; }
-  const BACK = [-1.75, -1.08, 0.98, 1.68].map((x, i) => ({ x: STALL + x, z: 0.74 + (i % 2) * 0.12, who: null, back: true }));
+  const BACK = [-1.75, 1.68].map((x, i) => ({ x: STALL + x, z: 0.70 + i * 0.06, who: null, back: true }));   // a second row only at the ends: the way to the gallery door stays open
   const pool = [], tourist = pair => { if (!pool.length) { pool.push(...WOMEN, ...MEN); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } } const i = pair ? pool.findIndex(k => !!CAST[k].w !== pair.woman && !!CAST[k].o === pair.old) : -1; return pool.splice(i < 0 ? pool.length - 1 : i, 1)[0]; };   // never the same face twice at the stall
   const visitors = [], LANG = ['en', 'en', 'de', 'de', 'nl', 'fr', 'en'];
-  for (let i = 0; i < (few ? 5 : 15); i++) { const pair = i % 3 === 1 && visitors.length ? visitors.at(-1) : null, v = body(person({ kind: 'visit', corr: CORR[0], group: [], vis: 'away', away: 4 + i * 2.2, state: 'go', timer: 0, lang: pair ? pair.lang : pick(LANG), k: tourist(pair) }));
-    v.x = STALL + (chance(0.5) ? -1 : 1) * (6 + rnd() * 9); v.z = 0.9 + rnd() * 0.8; if (pair) { v.mate = pair; pair.mate = v; v.lead = pair; v.side = 0.58; v.lag = 0.05; pair.chat = true; pair.group.push(v); v.x = pair.x + 0.6; v.z = pair.z; } visitors.push(v); }
+  for (let i = 0; i < (few ? 5 : 13); i++) { const pair = i % 3 === 1 && visitors.length ? visitors.at(-1) : null, v = body(person({ kind: 'visit', corr: CORR[0], group: [], vis: 'away', away: 4 + i * 2.2, state: 'go', timer: 0, lang: pair ? pair.lang : pick(LANG), k: tourist(pair) }));
+    v.x = STALL + (chance(0.5) ? -1 : 1) * (7 + rnd() * 16); v.z = 0.9 + rnd() * 0.8; if (pair) { v.mate = pair; pair.mate = v; v.lead = pair; v.side = 0.58; v.lag = 0.05; pair.chat = true; pair.group.push(v); v.x = pair.x + 0.6; v.z = pair.z; } visitors.push(v); }
   for (const v of visitors) { const free = SLOTS.filter(s => !s.who); if (rnd() < 0.62 && free.length) { const s = v.slot = pick(free); s.who = v; v.x = s.x; v.z = s.z; v.yaw = Math.PI; v.vis = 'look'; v.t = rnd() * 5; } }
 
   // ---------- the bodies: two sharpnesses of every kind of person, loaded in the background
@@ -5502,7 +5533,7 @@ function buildCrowd(town, colliders, few) {
   const makeMesh = (k, head, map, lod) => { if (k === 'angela' || k === 'jos') head.lift = 1.28;   /* always in the shade of the canvas */ const g = head.geo, m = softMesh(new THREE.Mesh(g, personMaterial(map, head, sheet))), n = Math.max(MAXK, used[k] || 1) + 4, at = {}; for (const a of ['iA', 'iT1', 'iT2', 'iT3']) { at[a] = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); at[a].setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, at[a]); }
     m.name = 'person-' + k + (lod ? '-far' : ''); m.frustumCulled = false; m.userData.live = m.userData.noShadow = m.userData.person = true; m.receiveShadow = true; m.visible = false; m.material.envMap = ENV; g.instanceCount = 0; town.add(m); if (!lod) noMirror.push(m); return () => { models[k].lod[lod] = { m, at, n, max: n }; town.userData.again?.(); }; };
   // Somebody only shows up when the graphics card has everything of him: the first look out of the window would otherwise stand still for more than a second.
-  const madeReady = async (m, map) => { let S = m; while (S.parent) S = S.parent; await Promise.race([renderer.compileAsync(m, camera, S).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); await new Promise(r => setTimeout(r, 40)); renderer.initTexture(map); await new Promise(r => setTimeout(r, 40)); };
+  const madeReady = async (m, map) => { await built(m); await new Promise(r => setTimeout(r, 40)); renderer.initTexture(map); await new Promise(r => setTimeout(r, 40)); };
   let loadingPeople = 0; const wanted = [...new Set(['angela', 'jos', ...people.map(p => p.k)])];
   const twice = f => f().catch(() => new Promise(r => setTimeout(r, 1500)).then(f));   // a hitch in the connection: one more try, or somebody is missing all visit
   const loadPeople = async lod => { for (const k of wanted) { try { const [buf, map] = await Promise.all([twice(() => peopleFile(k + (lod ? '.bin' : '-hd.bin'))), models[k].map || (models[k].map = twice(() => peoplePicture(k)))]), head = readPerson(buf); models[k].rig ||= Puppet.rig(head); const show = makeMesh(k, head, map, lod); await madeReady(town.children.at(-1), map); show(); } catch (e) { models[k].map = null; if (location.protocol !== 'file:') console.warn('person', k, e.message || e); } } town.userData.peopleReady = (town.userData.peopleReady || 0) + 1; };
@@ -5589,15 +5620,17 @@ function buildCrowd(town, colliders, few) {
     p.v = sp; if (sp > 0.22 && d > 0.3) toward(p, Math.atan2(p.vx, p.vz), dt, 4.5); else if (face !== undefined) toward(p, face, dt, 3); return d;
   };
   const browsing = st => walkers.filter(w => w.state === 'browse' && w.step && Math.abs(w.step.x - st.x) < st.w / 2).length;
+  const atDoor = (x, r) => Math.abs(x - MIENT.GALLERY) < r;
   const decide = p => {
     const L = p.corr, r = rnd(), dir = Math.sin(p.yaw) >= 0 ? 1 : -1; p.plan = [];
     if (L.near) {
       const near = BROWSE.filter(st => Math.abs(st.x - p.x) < 14 && browsing(st) < Math.max(1, Math.floor(st.w / 1.4)));
       const T = tinMan, plays = T && audio.market?.organOn; if (T && !p.kid && Math.abs(p.x - T.gate) < (plays ? 14 : 7) && p.gave !== T.round && !(T.rest > 0) && chance(plays ? 0.5 : 0.10) && !walkers.some(w => w !== p && w.step?.act === 'give')) { p.gave = T.round; p.plan.push({ x: T.gate, z: 0.66, act: 'give', stay: 5.2, face: Math.PI }); }   // the music is nice: something for the man with the tin
       else if (r < 0.40 && near.length) { const st = pick(near), x = st.x + (rnd() - 0.5) * st.w * 0.6; p.plan.push({ x, z: 0.10 + rnd() * 0.08, act: 'browse', stay: 7 + rnd() * 16, face: Math.PI + (rnd() - 0.5) * 0.2, st }); }
-      else if (r < 0.54) { let x = 0; for (let i = 0; i < 6; i++) { x = clamp(p.x + dir * (2 + rnd() * 8), L.x0, L.x1); if (!blocked(x, 1.9, 0.9)) break; } if (!blocked(x, 1.9, 0.9)) p.plan.push({ x, z: 1.75 + rnd() * 0.25, zmax: 2.1, act: 'window', stay: 4 + rnd() * 8, face: (rnd() - 0.5) * 0.4 }); }
+      else if (r < 0.54) { let x = 0; for (let i = 0; i < 6; i++) { x = clamp(p.x + dir * (2 + rnd() * 8), L.x0, L.x1); if (!blocked(x, 1.9, 0.9) && !atDoor(x, 4.6)) break; } if (!blocked(x, 1.9, 0.9) && !atDoor(x, 4.6)) p.plan.push({ x, z: 1.75 + rnd() * 0.25, zmax: 2.1, act: 'window', stay: 4 + rnd() * 8, face: (rnd() - 0.5) * 0.4 }); }
       else if (r < 0.61 && Math.abs(p.x - SHOP.x) < 18 && !walkers.some(w => w !== p && w.step && w.step.shop)) { const ix = SHOP.x + (rnd() - 0.5) * 0.8;
         p.plan.push({ x: SHOP.x + (rnd() - 0.5) * 0.3, z: 1.9, zmax: 5, shop: true }, { x: ix, z: SHOP.in + rnd() * 0.3, zmax: 5, act: 'inside', stay: 9 + rnd() * 14, face: 0.5, shop: true }, { x: SHOP.x, z: 1.9, zmax: 5, bag: true, shop: true }, { x: SHOP.x + dir * 2, z: 1.3, zmax: 5 }); }
+      else if (r < 0.75 && atDoor(p.x, 5)) { /* nobody stops in front of the gallery */ }
       else if (r < 0.67 && !p.treat) p.plan.push({ x: p.x, z: p.z, act: 'photo', stay: 4 + rnd() * 3, face: Math.PI + (rnd() - 0.5) * 0.9 });
       else if (r < 0.71 && !p.kid && !p.treat) p.plan.push({ x: p.x, z: p.z, act: 'phone', stay: 4 + rnd() * 6, face: p.yaw });
       else if (r < 0.75 && p.group.length) p.plan.push({ x: p.x, z: p.z, act: 'talk', stay: 5 + rnd() * 8, face: p.yaw });
@@ -5647,7 +5680,7 @@ function buildCrowd(town, colliders, few) {
   const freeBell = (v, reachX = 0.44) => { const l = loose.filter(b => !b.by && !b.gone && Math.abs(b.home.x - v.x) < reachX && !loose.some(o => o.by && o.by !== v && Math.abs(o.home.x - b.home.x) < 0.2 && Math.abs(o.home.z - b.home.z) < 0.2)); return l.length ? pick(l) : null; };
   const seat = v => { const near = s => !(hearing && Math.hypot(player.pos.x - s.x, player.pos.z - s.z) < 0.75); let l = SLOTS.filter(s => !s.who && near(s)); if (v.mate?.slot && !v.mate.slot.back) { const n = l.filter(s => Math.abs(s.x - v.mate.slot.x) < 0.75); if (n.length) l = n; } if (!l.length || (l.length < 2 && chance(0.5))) l = BACK.filter(s => !s.who && near(s)); return l.length ? pick(l) : null; };
   const go = (v, vis, t) => { v.vis = vis; v.t = v.T = t; v.said = false; v.dinged = 0; }, drop = v => { if (v.bell) { v.bell.by = v.bell.hand = null; v.bell = null; tick_('cup', v, 0.13, 0.8); } v.held = null; }, tick_ = (name, p, vol, rate) => { if (hearing) audio.market?.small(name, p.x, p.z - 0.5, vol, rate); };
-  const leave = v => { if (v.slot) { v.slot.who = null; v.slot = null; } drop(v); go(v, 'away', 0); v.away = (v.bag ? 30 : 5) + rnd() * 14; v.stay = null; if (!v.lead) { v.state = 'go'; v.plan = [{ x: clamp(v.x + (chance(0.5) ? -1 : 1) * (5 + rnd() * 9), CORR[0].x0, CORR[0].x1), z: 0.8 + rnd() * 0.9, walk: true }]; next(v); } };
+  const leave = v => { if (v.slot) { v.slot.who = null; v.slot = null; } drop(v); go(v, 'away', 0); v.away = (v.bag ? 30 : 5) + rnd() * 14; v.stay = null; if (!v.lead) { v.state = 'go'; v.plan = [{ x: clamp(v.x + (chance(0.5) ? -1 : 1) * (8 + rnd() * 14), CORR[0].x0, CORR[0].x1), z: 0.8 + rnd() * 0.9, walk: true }]; next(v); } };
   const visit = (v, dt, here) => {
     v.t -= dt; const slot = v.slot, boss = v.lead || v; if (v.stay != null) v.stay -= dt;
     switch (v.vis) {
@@ -5729,6 +5762,13 @@ function buildCrowd(town, colliders, few) {
   // Nobody ever walks through somebody else, through a thing in the street, or through a dog: whatever the plans were, in the end the bodies keep their distance.
   const FIXED = { sit: 1, stand: 1, vendor: 1, seller: 1 }, order = [], heavy = p => FIXED[p.kind] || (p.kind === 'visit' && p.slot && !['come', 'away'].includes(p.vis)) ? 0 : p.kind === 'walk' && p.state !== 'go' ? 0.3 : 1;
   const nudge = (p, x, z, dt) => { const d = Math.hypot(x, z), k = d > 1e-5 ? Math.min(d, 1.5 * dt) / d : 0; p.x += x * k; p.z += z * k; if (p.vx !== undefined && d > 1e-5) { const w = (p.vx * x + p.vz * z) / d; if (w < 0) { p.vx -= x / d * w * 0.6; p.vz -= z / d * w * 0.6; } } };
+  // Whoever walks into somebody in the crowd feels them for a moment, and that person steps aside: nobody can ever shut you in.
+  const giveWay = dt => {
+    const P = player.pos, V = player.vel, pv = Math.hypot(V.x, V.z); if (pv < 0.15 || player.sit) return;
+    for (const p of people) { if (!p.box) continue; let dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz); if (d > 0.72) continue; if (d < 0.01) { dx = 0.01; dz = 0; d = 0.01; } if (dx * V.x + dz * V.z < 0) continue;
+      const side = V.x * dz - V.z * dx >= 0 ? 1 : -1, sx = -V.z / pv * side, sz = V.x / pv * side, near = 1 - d / 0.72, near2 = p.z > -1, lo = near2 ? -0.05 : -1e3, hi = near2 ? 2.35 : 1e3, step = (0.5 + 1.3 * near) * dt; let mx = sx * 0.85 + dx / d * 0.5, mz = sz * 0.85 + dz / d * 0.5; if ((p.z >= hi && mz > 0) || (p.z <= lo && mz < 0)) { mz = 0; mx = Math.sign(dx || 1); }
+      p.x += mx * step; p.z = clamp(p.z + mz * step, Math.min(lo, p.z), Math.max(hi, p.z)); if (d < 0.46) { const k = (0.46 - d) * Math.min(1, dt * 5); P.x -= dx / d * k; P.z -= dz / d * k; } }
+  };
   const apart = dt => {
     if (!order.length) order.push(...people, ...dogs); order.sort((a, b) => a.x - b.x); const n = order.length;
     for (let i = 0; i < n; i++) { const p = order[i], dp = !!p.owner, wp = dp ? 1 : heavy(p); for (let j = i + 1; j < n; j++) { const o = order[j], dx = o.x - p.x; if (dx > 0.5) break; const dz = o.z - p.z; if (Math.abs(dz) > 0.5) continue;
@@ -5854,7 +5894,7 @@ function buildCrowd(town, colliders, few) {
     hearing = here && Math.hypot(player.pos.x - STALL, player.pos.z + 0.5) < 11;
     if (tinMan) tinTick(tinMan, dt, here, tt); if (ICE) iceTick(dt, here);
     for (const p of walkers) stroll(p, dt, here); for (const p of people) if (p.kind === 'follow') tag(p, dt, here);
-    for (const v of visitors) visit(v, dt, here); deal(dt); seller(angela, dt, tt); seller(jos, dt, tt); for (const v of vendors) vendor(v, dt, tt); for (const d of dogs) dogTick(d, dt); apart(dt);
+    for (const v of visitors) visit(v, dt, here); deal(dt); seller(angela, dt, tt); seller(jos, dt, tt); for (const v of vendors) vendor(v, dt, tt); for (const d of dogs) dogTick(d, dt); apart(dt); if (here) giveWay(dt);
     for (const p of people) if (p.box) { const r = p.box.r; p.box.x0 = p.x - r; p.box.x1 = p.x + r; p.box.z0 = p.z - r; p.box.z1 = p.z + r; }
     for (const b of bubbles) if (b.who) { b.t -= dt; const w = b.who; b.s.position.set(w.x, w.boat ? w.y + 1.60 : w.head + 0.26, w.z); b.s.material.opacity = clamp(Math.min(b.t * 3, (2.6 - b.t) * 6), 0, 1); if (b.t <= 0 || !hearing) { b.who = null; b.s.visible = false; } }
 
@@ -5900,20 +5940,20 @@ function buildCrowd(town, colliders, few) {
 
   // ---------- dogs on a lead: a labrador, a terrier, a doodle and a dachshund. One smooth body each; the graphics card moves the legs, the head and the tail.
   const packs = [], leads = dogs.length ? new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0035, 0.0035, 1, 5).translate(0, 0.5, 0), M.std('#8a2f3a', { roughness: 0.7 }), dogs.length * 8) : null; if (leads) { leads.frustumCulled = false; leads.userData.live = true; leads.count = 0; town.add(leads); noMirror.push(leads); }
-  const dogMaterial = h => { const m = new THREE.MeshStandardMaterial({ roughness: 0.78 }), v = a => `vec3(${a.map(x => x.toFixed(4)).join(',')})`, p4 = h.pivots.map(p => `vec4(${p.map(x => x.toFixed(4)).join(',')})`);
-    m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 coat; attribute vec4 part; attribute vec2 ends; attribute vec4 iMove; attribute vec4 iHead; attribute vec3 iCoat; varying vec3 vCoat;
+  const dogMaterial = h => { const m = new THREE.MeshStandardMaterial({ roughness: 0.78 }), own = { legs: { value: h.pivots.map(p => new THREE.Vector4(...p)) }, tailAt: { value: new THREE.Vector3(...h.tail) }, neckAt: { value: new THREE.Vector3(...h.neck) } };   // the measures of each breed are numbers from outside, so all dogs share one program
+    m.onBeforeCompile = s => { Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+attribute vec4 coat; attribute vec4 part; attribute vec2 ends; attribute vec4 iMove; attribute vec4 iHead; attribute vec3 iCoat; varying vec3 vCoat; uniform vec4 legs[4]; uniform vec3 tailAt; uniform vec3 neckAt;
 vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); } vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
-void dogMove(inout vec3 p, inout vec3 n) { float leg = floor(part.x * 255. / 60. + .5); vec4 pv = leg < .5 ? ${p4[0]} : leg < 1.5 ? ${p4[1]} : leg < 2.5 ? ${p4[2]} : ${p4[3]}; float back = step(1.5, leg), ph = iMove.x + (leg < .5 ? 0. : leg < 1.5 ? 3.1416 : leg < 2.5 ? 3.76 : .62), k = iMove.y;
+void dogMove(inout vec3 p, inout vec3 n) { float leg = floor(part.x * 255. / 60. + .5); vec4 pv = leg < .5 ? legs[0] : leg < 1.5 ? legs[1] : leg < 2.5 ? legs[2] : legs[3]; float back = step(1.5, leg), ph = iMove.x + (leg < .5 ? 0. : leg < 1.5 ? 3.1416 : leg < 2.5 ? 3.76 : .62), k = iMove.y;
   float bend = max(0., cos(ph)) * k * (back > .5 ? -.75 : .95) * part.z; vec3 q = vec3(0., pv.z, pv.w); p = rotX(p - q, bend) + q; n = rotX(n, bend); float sw = (sin(ph) * -.42 * k + (back > .5 ? .12 : -.06) * k) * part.y; q = vec3(0., pv.x, pv.y); p = rotX(p - q, sw) + q; n = rotX(n, sw);
-  q = ${v(h.tail)}; float t = iMove.z * ends.y; p = rotY(p - q, t) + q; n = rotY(n, t); q = ${v(h.neck)}; float y = iHead.x * ends.x, x = iHead.y * ends.x; p = rotX(p - q, x); n = rotX(n, x); p = rotY(p, y) + q; n = rotY(n, y); p.y += (abs(sin(iMove.x)) * .012 - .004) * k * (1. - part.y); }`)
+  q = tailAt; float t = iMove.z * ends.y; p = rotY(p - q, t) + q; n = rotY(n, t); q = neckAt; float y = iHead.x * ends.x, x = iHead.y * ends.x; p = rotX(p - q, x); n = rotX(n, x); p = rotY(p, y) + q; n = rotY(n, y); p.y += (abs(sin(iMove.x)) * .012 - .004) * k * (1. - part.y); }`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal; vec3 dp = position; dogMove(dp, objectNormal); vCoat = coat.rgb * mix(vec3(1.), iCoat, coat.a);').replace('#include <begin_vertex>', 'vec3 transformed = dp;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCoat;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vCoat * vCoat;'); }; m.customProgramCacheKey = () => 'dog-' + h.name; return m; };
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCoat;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vCoat * vCoat;'); }; m.customProgramCacheKey = () => 'dog'; return m; };
   const loadDogs = async () => { if (!dogs.length) return; try { const buf = await twice(() => peopleFile('dogs.bin')), len = new DataView(buf).getUint32(0, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len))), b0 = 4 + len;
       for (const h of list) { const mine = dogs.filter(d => d.kind === h.name); if (!mine.length) continue; let o = b0 + h.at; const n = h.n, take = (T, c, pad = 0) => { const a = new T(buf, o, c); o += c * T.BYTES_PER_ELEMENT + pad; return a; }, g = new THREE.InstancedBufferGeometry(), q = take(Uint16Array, n * 3, n % 2 ? 2 : 0), pos = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) pos[i] = h.lo[i % 3] + q[i] / 65535 * (h.hi[i % 3] - h.lo[i % 3]);
         g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(take(Int8Array, n * 4), 4, true)); g.setAttribute('coat', new THREE.BufferAttribute(take(Uint8Array, n * 4), 4, true)); g.setAttribute('part', new THREE.BufferAttribute(take(Uint8Array, n * 4), 4, true)); g.setAttribute('ends', new THREE.BufferAttribute(take(Uint8Array, n * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, h.t), 1));
         const im = new THREE.InstancedMesh(g, dogMaterial(h), mine.length), at = {}; for (const [a, c] of [['iMove', 4], ['iHead', 4], ['iCoat', 3]]) { at[a] = new THREE.InstancedBufferAttribute(new Float32Array(mine.length * c), c); g.setAttribute(a, at[a]); } mine.forEach((d, i) => { d.h = h; at.iCoat.setXYZ(i, ...d.c); });
-        im.frustumCulled = false; im.userData.live = im.userData.noShadow = true; im.receiveShadow = true; im.count = 0; town.add(im); let S = im; while (S.parent) S = S.parent; await Promise.race([renderer.compileAsync(im, camera, S).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); noMirror.push(im); packs.push({ im, at, mine }); town.userData.again?.(); } } catch (e) { if (location.protocol !== 'file:') console.warn('dogs', e.message || e); } };
+        im.frustumCulled = false; im.userData.live = im.userData.noShadow = true; im.receiveShadow = true; im.count = 0; im.visible = false; town.add(im); await built(im); im.visible = true; noMirror.push(im); packs.push({ im, at, mine }); town.userData.again?.(); } } catch (e) { if (location.protocol !== 'file:') console.warn('dogs', e.message || e); } };
   const D = new THREE.Matrix4(), m = new THREE.Matrix4(), la = new THREE.Vector3(), lb = new THREE.Vector3(), lc = new THREE.Vector3(), hv = new THREE.Vector3(), dv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const dogPose = (tt, dt) => { let nl = 0; for (const { im, at, mine } of packs) { let n = 0; for (const d of mine) { const dx = d.x - camAt.x, dz = d.z - camAt.z; if (dx * dx + dz * dz > 9 && dx * camTo.x + dz * camTo.z < -0.8) continue; const go_ = clamp((d.v || 0) / 0.7, 0, 1); d.k = (d.k || 0) + (go_ - (d.k || 0)) * (1 - Math.exp(-dt * 8)); const e = 1 - Math.exp(-dt * 4), idle = d.k < 0.2;
       // he sniffs at the stones, looks up at his owner, or just looks round
@@ -6015,7 +6055,7 @@ function getTown() {
   { // the canal: dark water that mirrors the sky, brick quay walls with a stone edge and a band of moss, the two bridges
     const len = BRIDGE1 - END_N, cx = (BRIDGE1 + END_N) / 2, ripples = (() => { const [cv, c] = makeCanvas(512, 512), r = mulberry32(12); c.fillStyle = '#34463d'; c.fillRect(0, 0, 512, 512); for (let i = 0; i < 900; i++) { const y = r() * 512, x = r() * 512, l = 20 + r() * 90, v = r(); c.fillStyle = v < 0.5 ? `rgba(120,150,150,${0.08 + r() * 0.12})` : v < 0.8 ? `rgba(20,30,26,${0.15 + r() * 0.2})` : `rgba(150,110,80,${0.06 + r() * 0.08})`; c.fillRect(x, y, l, 1.5 + r() * 2); c.fillRect(x - 512, y, l, 2); } const t = canvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(), water = add(K.plate(len, QUAY - FAR, M.std('#ffffff', { map: ripples, roughness: 0.42, metalness: 0.3 }), 6)); water.rotation.x = -Math.PI / 2; water.position.set(cx, WATER, (QUAY + FAR) / 2); town.userData.water = water;
     { const tw = GRADE.mobile ? (GRADE.strong ? 720 : 512) : 896, m = new Reflector(new THREE.PlaneGeometry(len, QUAY - FAR), { textureWidth: tw, textureHeight: Math.round(tw * innerHeight / Math.max(1, innerWidth)), clipBias: 0.003, color: '#ffffff', shader: WATER_SHADER });   // the mirror, only on the market itself; it is drawn just before the picture, see view() there
-      m.rotation.x = -Math.PI / 2; m.position.set(cx, WATER + 0.004, (QUAY + FAR) / 2); m.visible = false; m.userData.live = true; add(m); town.userData.mirror = m;
+      sameAsScreen(m.getRenderTarget()); m.rotation.x = -Math.PI / 2; m.position.set(cx, WATER + 0.004, (QUAY + FAR) / 2); m.visible = false; m.userData.live = true; add(m); town.userData.mirror = m;
       const draw = m.onBeforeRender; m.onBeforeRender = () => {}; m.userData.draw = (scene, cam) => { const w = tw, h = Math.max(2, Math.round(tw * cam.projectionMatrix.elements[0] / cam.projectionMatrix.elements[5])), rt = m.getRenderTarget(); if (rt.width !== w || Math.abs(rt.height - h) > 2) rt.setSize(w, h); const hide = (town.userData.noMirror || []).filter(o => o.visible); for (const o of hide) o.visible = false; draw.call(m, renderer, scene, cam); for (const o of hide) o.visible = true; }; }   /* the little things (eyes, flowers, pigeons) are too small to see in the water */
     const qb = K.brick('#6a4a3d'), moss = K.std('#38432e', { roughness: 1 }), edge = K.std('#9a948b', { roughness: 0.85 });
     for (const [z, turn, sz] of [[QUAY, Math.PI, -1], [FAR, 0, 1]]) { const wall = add(K.plate(len, -WATER + 0.4, qb, 1.2, 0.76)); wall.rotation.y = turn; wall.position.set(cx, (WATER - 0.4) / 2, z); const m = add(K.plate(len, 0.3, moss, 2)); m.rotation.y = turn; m.position.set(cx, WATER + 0.12, z + sz * 0.005); add(box(len, 0.1, 0.34, edge, cx, -0.025, z - sz * 0.16)); }
@@ -6247,7 +6287,7 @@ function getTown() {
   }
   { const heaps = fillStreet(town, K, solid, GRADE.light); town.userData.noMirror = [...(K.flowerMeshes(town) || []), ...heaps]; }
   for (const o of town.children) o.position.z = onPavement(o.position.z);
-  fuse(town, 20);
+  town.userData.spread = K.spread(town); K.panes(town); fuse(town, 20);
   { // a string of warm lamps under every roof: in the evening the tables lie in their own light
     const rows = [...MARKET_STALLS.map(q => [q.x, q.w, -1.2, 1, q.up || 0]), ...LAMP_ROWS], bulbs = [], pools = [], few = GRADE.light, step = few ? 0.62 : 0.42;
     for (const [x, w, z0, e, up = 0] of rows) { const n = Math.round((w - 0.2) / step); for (let i = 0; i <= n; i++) bulbs.push({ p: [x - w / 2 + 0.1 + i * (w - 0.2) / n, 2.36 + up - Math.sin(((i * 4 / n) % 1) * Math.PI) * 0.05, z0 + e * 0.84], s: 0.032 });
@@ -6388,7 +6428,7 @@ function buildMarketWorld() {
       const wood = K.std('#a87a4e', { roughness: 0.75 }); g.add(box(1.5, 0.05, 0.34, wood, 2.15, 0.45, 0.42, true), box(1.5, 0.34, 0.04, wood, 2.15, 0.72, 0.22)); for (const s of [-1, 1]) g.add(box(0.05, 0.44, 0.32, K.black, 2.15 + s * 0.62, 0.22, 0.40)); W.colliders.push({ x0: 4.98, x1: 6.52, z0: 2.42, z1: 2.95 });
     }
     { // Darras, on the corner of the Langestraat: brick with a white cornice, red tiles and a round corner with the door in it
-      const wall = '#8a5442', q = 1.3, X1 = 16.6, side = Z + q + 3.6; row(11.05, X1 - q, { wall, floors: 1, gh: 3.6, fh: 3.3, cols: 2, win: [1.25, 1.9], bars: [2, 2], roof: 'tile', rh: 3.4, cornice: '#f6f3ec', shop: { paint: '#f4f2ec', trim: '#e6e2d8', sign: 'DARRAS', signBg: '#f4f2ec', signColor: '#1d1d1f', font: '600 $px Arial, sans-serif', signW: 2.2, awning: ['#fbfaf6'], kind: 'deli', room: '#ead6b8', door: 5 } });
+      const wall = '#8a5442', q = 1.3, X1 = 16.6, side = Z + q + 3.6; row(11.05, X1 - q, { wall, floors: 1, gh: 3.6, fh: 3.3, cols: 2, win: [1.25, 1.9], bars: [2, 2], roof: 'tile', rh: 3.4, cornice: '#f6f3ec', shop: { paint: '#f4f2ec', trim: '#e6e2d8', sign: 'DARRAS', signBg: '#f4f2ec', signColor: '#1d1d1f', font: '600 $px Arial, sans-serif', signW: 2.2, awning: ['#fbfaf6'], kind: 'deli', room: '#ead6b8', door: null } });
       K.house(scene, X1, side, PI / 2, 7.2, { wall, floors: 1, gh: 3.6, fh: 3.3, cols: 3, win: [1.15, 1.9], roof: 'tile', rh: 3.4, cornice: '#f6f3ec', depth: 5.4, shop: { paint: '#f4f2ec', trim: '#e6e2d8', kind: 'deli', room: '#ead6b8', door: 0.3 } });
       const g = new THREE.Group(); g.position.set(X1 - q, 0, Z + q); add(g); const ring = (r0, y0, y1, m, t0 = PI / 2, t = PI / 2) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(r0, r0, y1 - y0, 14, 1, true, t0, t), m); s.position.y = (y0 + y1) / 2; g.add(s); return s; };   // a quarter of a drum from the front (-z) to the side (+x)
       const bm = K.brick(wall), geo = ring(q, 0, 6.9, bm).geometry; K.scaleUV(geo, q * PI / 2 / 1.2, 6.9 / 0.76); ring(q + 0.05, 0, 0.45, K.std('#5a5552', { roughness: 0.8 })); ring(q + 0.10, 3.18, 3.55, K.std('#f4f2ec', { roughness: 0.5 })); for (const [r0, y0, y1] of [[q + 0.12, 6.9, 7.1], [q + 0.26, 7.08, 7.26], [q + 0.34, 7.24, 7.34]]) { ring(r0, y0, y1, K.std('#f6f3ec', { roughness: 0.5 })); const cap = new THREE.Mesh(new THREE.CircleGeometry(r0, 14, 0, PI / 2), K.std('#f6f3ec', { roughness: 0.5 })); cap.rotation.x = -PI / 2; cap.position.y = y1; g.add(cap); }
@@ -6397,11 +6437,11 @@ function buildMarketWorld() {
       { const lamp = new THREE.Group(); lamp.position.set(X1 - q - 0.1, 3.9, Z); lamp.rotation.y = PI; add(lamp); lamp.add(box(0.03, 0.03, 0.5, K.iron, 0, 0.3, 0.25), cyl(0.12, 0.08, 0.3, K.lantern, 0, 0.05, 0.48, false, 6)); const top = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 6), K.iron); top.position.set(0, 0.26, 0.48); lamp.add(top); } const wood = K.std('#a87a4e', { roughness: 0.75 }); add(box(1.6, 0.05, 0.32, wood, 13.2, 0.45, Z - 0.35, true)); for (const s of [-1, 1]) add(box(0.05, 0.44, 0.3, K.black, 13.2 + s * 0.65, 0.22, Z - 0.35)); W.colliders.push({ x0: 12.4, x1: 14.0, z0: 2.55, z1: 3.0 });
     }
     { // the Langestraat, as far as you can look into it: shops on both sides and a row at the end
-      const at = (x, z, ry, w, s) => K.house(scene, x, z, ry, w, s), A = PI / 2; at(16.6, 18.1, A, 5.2, { kind: 'plaster', wall: '#efe9dc', floors: 2, cols: 2, shop: { paint: '#22262a', sign: 'Kaashuis', kind: 'deli', room: '#f0dfb8' } }); at(16.6, 23.4, A, 5.4, { wall: '#8b4d3c', top: 'step', floors: 2, cols: 2, shop: { paint: '#5a2a2a', kind: 'clothes' } });
+      const at = (x, z, ry, w, s) => K.house(scene, x, z, ry, w, s), A = PI / 2; at(16.6, 13.55, A, 3.9, { wall: '#93523f', top: 'neck', floors: 2, cols: 2, shop: { paint: '#2b3a4a', sign: 'Boekhandel', kind: 'shop', room: '#efe6d6' } }); at(16.6, 18.1, A, 5.2, { kind: 'plaster', wall: '#efe9dc', floors: 2, cols: 2, shop: { paint: '#22262a', sign: 'Kaashuis', kind: 'deli', room: '#f0dfb8' } }); at(16.6, 23.4, A, 5.4, { wall: '#8b4d3c', top: 'step', floors: 2, cols: 2, shop: { paint: '#5a2a2a', kind: 'clothes' } });
       at(22, 14.0, -A, 5.8, { wall: '#9a5a46', floors: 3, cols: 3, shop: { paint: '#1e1f21', sign: 'MODE', kind: 'clothes', room: '#f4efe8' } }); at(22, 19.7, -A, 5.6, { kind: 'plaster', wall: '#e8dfc8', top: 'bell', floors: 2, cols: 2, shop: { paint: '#2f5a48', kind: 'shop' } }); at(22, 24.6, -A, 4.2, { wall: '#7c4a3d', top: 'neck', floors: 2, cols: 2 });
       at(17.4, 26.6, PI, 5.2, { wall: '#8e5040', floors: 2, cols: 2, roof: 'tile' }); at(22.4, 26.6, PI, 4.8, { kind: 'plaster', wall: '#ece5d4', top: 'neck', floors: 2, cols: 2 });
       // the old corner house across from Darras, with ochre frames, and its neighbours
-      row(22, 27.5, { wall: '#8d5544', floors: 2, gh: 3.7, fh: 2.9, cols: 2, win: [1.35, 2.0], bars: [3, 2], frame: '#d8a640', trim: '#d8a640', cornice: '#d8a640', roof: 'tile', rh: 3.6, shop: { paint: '#d8a640', trim: '#c79432', kind: 'shop', room: '#ead9bb', door: 0.3 } }); K.house(scene, 22, 7.1, -A, 8.0, { wall: '#8d5544', floors: 2, gh: 3.7, fh: 2.9, cols: 3, win: [1.25, 2.0], bars: [3, 2], frame: '#d8a640', cornice: '#d8a640', roof: 'tile', rh: 3.6, depth: 5.4, shop: { paint: '#d8a640', trim: '#c79432', kind: 'shop', room: '#ead9bb' } });
+      row(22.03, 27.5, { wall: '#8d5544', floors: 2, gh: 3.7, fh: 2.9, cols: 2, win: [1.35, 2.0], bars: [3, 2], frame: '#d8a640', trim: '#d8a640', cornice: '#d8a640', roof: 'tile', rh: 3.6, shop: { paint: '#d8a640', trim: '#c79432', kind: 'shop', room: '#ead9bb', door: 0.3 } }); K.house(scene, 22, 7.115, -A, 7.97, { wall: '#8d5544', floors: 2, gh: 3.7, fh: 2.9, cols: 3, win: [1.25, 2.0], bars: [3, 2], frame: '#d8a640', cornice: '#d8a640', roof: 'tile', rh: 3.6, depth: 5.4, shop: { paint: '#d8a640', trim: '#c79432', kind: 'shop', room: '#ead9bb' } });
     }
     row(27.5, 32.5, { wall: '#7a4a3e', floors: 3, cols: 3, roof: 'tile', dormers: 2, shop: { paint: '#5a2a2a', kind: 'shop' } }); row(32.5, 38, { kind: 'plaster', wall: '#efe9dd', top: 'bell', floors: 2, cols: 2 });
     K.waag(scene, -72, 12);   // the Waag, with the cheese museum: its tower rises above the roofs at the end of the street
@@ -6427,6 +6467,7 @@ function buildMarketWorld() {
   { const og = town.userData.organ, name = T => `♪ ${T.name} (${T.by})`, it = { pos: new THREE.Vector3(og.x + 0.2, 1.35, og.z + 0.3), normal: null, range: 4.2, hull: { r: 1.15, y0: 0.1, y1: 2.7 }, get label() { return audio.market?.organOn ? 'Zet het draaiorgel stil' : 'Laat het draaiorgel spelen'; }, action() { const m = audio.market; if (!m) return; if (!audio.on) return toast('Het geluid staat uit. Zet het eerst aan, dan speelt het draaiorgel voor je.', 4000); if (m.organOn) { m.organ.stop(); return toast('Het draaiorgel zwijgt weer. Dank je wel!', 2600); } const T = m.organ.start(); toast(name(T), 4200); it.tune = T; } }; W.interactables.push(it);
     W.organTune = () => { const m = audio.market; if (m?.organOn && it.tune && m.organ.tune !== it.tune) { it.tune = m.organ.tune; if (Math.hypot(player.pos.x - og.x, player.pos.z - og.z) < 14) toast(name(it.tune), 4200); } }; }
   W.applyNight = k => { town.userData.mirror.material.uniforms.glow.value = lerp(1, 0.3, k); hemi.intensity = lerp(0.5, 0.35, k); sunL.intensity = lerp(4.6, 0.08, k); const power = lerp(0.28, 0.15, k); scene.environmentIntensity = power; dome.material.uniforms.night.value = k; W.insideMat.color.setScalar(lerp(1, 0.8, k)); for (const m of W.shopLit) { m.color.setScalar(lerp(1, 0.85, k)); if (m.emissiveMap) m.emissiveIntensity = k * 0.9; } town.userData.light(power, k); };
+  { const K = mientKit(); W.spread = K.spread(scene); K.panes(scene); }
   fuse(scene, 20); W.onEnter = () => { town.traverse(o => { o.layers.enable(0); if (o.isGroup) o.renderOrder = 0; }); scene.add(town); night.applied = null; worlds.gallery?.portalView?.(); castShadows(scene, SHADOWS); };   // the square comes along
   // Two pictures come on top of the street itself: its reflection in the canal and the view into the gallery through the glass front. How often they are drawn depends on what the device can carry:
   // 3 = every picture, 2 = in turn, each every second picture, 1 = only the reflection, now and then, 0 = plain water and a painted view. A phone or headset starts at 2; whoever cannot keep up goes a step down, and stays there for a week.
@@ -6434,15 +6475,12 @@ function buildMarketWorld() {
   const keepUp = (dt, now) => { if (dt > 1000) since = now; if (dt <= 0 || dt > 250 || document.hidden) { sum = count = 0; return; } sum += dt; if (++count < (vr.on ? 60 : 90)) return; const mean = sum / count, most = vr.on ? 1180 / (renderer.xr.getSession()?.frameRate || 72) : 32; sum = count = 0; if (mean < most || now - since < 6000) { slow = 0; return; } if (++slow < (vr.on ? 1 : 2) || !level) return; slow = 0; level--; if (GRADE.mobile) store.set('marktBeeld', { level, at: Date.now() }); };
   // Through the glass front you see the real bell room: the gallery is drawn from where you stand, as if the street went on into it.
   const portal = (() => {
-    const SHARP = GRADE.mobile ? (GRADE.strong ? 0.9 : 0.7) : 0.6, rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: GRADE.light ? 0 : 4 }), pcam = new THREE.PerspectiveCamera(), size = new THREE.Vector2(), m4 = new THREE.Matrix4(), cut = new THREE.Plane(), fr = new THREE.Frustum();
+    const SHARP = GRADE.mobile ? (GRADE.strong ? 0.9 : 0.7) : 0.6, rt = sameAsScreen(new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: GRADE.light ? 0 : 4 })), pcam = new THREE.PerspectiveCamera(), size = new THREE.Vector2(), m4 = new THREE.Matrix4(), cut = new THREE.Plane(), clip = new THREE.Vector4(), corner = new THREE.Vector4(), fr = new THREE.Frustum();
     const front = new THREE.Box3(new THREE.Vector3(MIENT.GALLERY - FRONT.w / 2, 0, MIENT.FRONT - 0.17), new THREE.Vector3(MIENT.GALLERY + FRONT.w / 2, FRONT.y1, MIENT.FRONT + 0.23)), mid = new THREE.Vector3(MIENT.GALLERY, 1.6, MIENT.FRONT), painted = W.insideMat; pcam.matrixAutoUpdate = false; pcam.matrixWorldAutoUpdate = false;
     const mat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: rt.texture }, seen: { value: new THREE.Matrix4() } },
       vertexShader: `uniform mat4 seen; varying vec4 vAt; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vAt = seen * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `uniform sampler2D tMap; varying vec4 vAt;
-        void main() { gl_FragColor = vec4(texture2D(tMap, vAt.xy / vAt.w * 0.5 + 0.5).rgb, 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-        }` });
+        void main() { gl_FragColor = vec4(texture2D(tMap, vAt.xy / vAt.w * 0.5 + 0.5).rgb, 1.0); }` });   // (already finished colours)
     return (on, draw = true) => {
       const G = worlds.gallery; camera.updateMatrixWorld();
       if (on) { fr.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); on = !!(G && G.townFrame) && fr.intersectsBox(front) && camera.position.distanceTo(mid) < (GRADE.mobile ? 24 : 45) && !renderer.shadowMap.needsUpdate; }
@@ -6450,8 +6488,9 @@ function buildMarketWorld() {
       const e = camera.projectionMatrix.elements; if (vr.on) size.set(1600, 1600 * e[0] / e[5]); else renderer.getDrawingBufferSize(size); const w = Math.max(2, Math.round(size.x * SHARP)), h = Math.max(2, Math.round(size.y * SHARP)); mat.uniforms.seen.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
       G.townFrame.updateMatrixWorld(true); pcam.projectionMatrix.copy(camera.projectionMatrix); pcam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
       pcam.matrixWorld.multiplyMatrices(G.townFrame.matrixWorld, camera.matrixWorld); pcam.matrixWorldInverse.copy(pcam.matrixWorld).invert();
-      cut.set(new THREE.Vector3(0, 0, 1), -(MIENT.FRONT + 0.25)).applyMatrix4(G.townFrame.matrixWorld);   // only what lies behind the glass
-      const before = renderer.getRenderTarget(), planes = renderer.clippingPlanes, xr = renderer.xr.enabled; renderer.xr.enabled = false; renderer.clippingPlanes = [cut]; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(G.scene, pcam); renderer.setRenderTarget(before); renderer.clippingPlanes = planes; renderer.xr.enabled = xr;
+      cut.set(new THREE.Vector3(0, 0, 1), -(MIENT.FRONT + 0.25)).applyMatrix4(G.townFrame.matrixWorld).applyMatrix4(pcam.matrixWorldInverse);
+      { const E_ = pcam.projectionMatrix.elements; clip.set(cut.normal.x, cut.normal.y, cut.normal.z, cut.constant); corner.set((Math.sign(clip.x) + E_[8]) / E_[0], (Math.sign(clip.y) + E_[9]) / E_[5], -1, (1 + E_[10]) / E_[14]); clip.multiplyScalar(2 / clip.dot(corner)); E_[2] = clip.x; E_[6] = clip.y; E_[10] = clip.z + 1; E_[14] = clip.w; pcam.projectionMatrixInverse.copy(pcam.projectionMatrix).invert(); }   // only what lies behind the glass: the picture begins there (a clipping plane would ask for another set of programs)
+      const before = renderer.getRenderTarget(), xr = renderer.xr.enabled; renderer.xr.enabled = false; renderer.setRenderTarget(rt); renderer.clear(); renderer.render(G.scene, pcam); renderer.setRenderTarget(before); renderer.xr.enabled = xr;
       W.inside.material = mat;
     };
   })();
@@ -6463,11 +6502,24 @@ function buildMarketWorld() {
 }
 
 /* ---- Moving between worlds ---- */
+// The graphics card builds a small program for every kind of material. Done at the first look, the picture stands still meanwhile; asked for beforehand, the card does it on the side.
+const linked = (most = 9000) => new Promise(done => { const t0 = performance.now(), look = () => renderer.info.programs.every(p => !p.isReady || p.isReady()) || performance.now() - t0 > most ? done() : setTimeout(look, 25); look(); });
+const built = async o => { let S = o; while (S.parent) S = S.parent; for (const s of new Set([S, worlds.markt?.scene].filter(s => s && theTown && (s === S || o.parent === theTown)))) renderer.compile(o, camera, s); await linked(4000); };   // something new in the street: for the scene it is in, and for the market
+const readyFor = async (id, calm) => {   // calm: in small steps, while the visitor walks about in the gallery
+  const W = getWorld(id), S = W.scene, parts = [...S.children]; if (id === 'markt' && theTown && theTown.parent !== S) parts.push(...theTown.children); let t = performance.now();
+  for (const c of parts) { const tone = renderer.toneMapping; renderer.toneMapping = id === 'gallery' || id === 'markt' ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping; renderer.compile(c, camera, S); renderer.toneMapping = tone; if (calm && performance.now() - t > 5) { await new Promise(r => setTimeout(r, 40)); t = performance.now(); } }
+  await linked(calm ? 20000 : 8000); return W;
+};
 let returnPoint = null, activeWork = null;
-function fade(midway) {
+function fade(midway, before) {   // before: what must be ready behind the curtain
   if (transitioning) return;
-  transitioning = true; $('#fade').style.opacity = 1; if (vr.on) vr.dark(true); closePanel();
-  setTimeout(() => { midway(); $('#fade').style.opacity = 0; if (vr.on) vr.dark(false); setTimeout(() => { transitioning = false; }, 460); }, 480);
+  transitioning = true; const F = $('#fade'); F.style.opacity = 1; if (vr.on) vr.dark(true); closePanel();
+  const lift = () => { F.style.opacity = 0; F.textContent = ''; if (vr.on) vr.dark(false); setTimeout(() => { transitioning = false; }, 460); };
+  setTimeout(async () => {
+    if (!before) { midway(); return lift(); }
+    const note = setTimeout(() => { F.textContent = 'Een ogenblik…'; }, 900); try { await before(); } catch (e) { console.warn('ready', e.message || e); } clearTimeout(note);
+    midway(); let n = 0; const wait = () => { if (++n < 3) requestAnimationFrame(wait); else lift(); }; if (vr.on || document.hidden) lift(); else requestAnimationFrame(wait);   // the first picture, with all its shapes, is drawn behind the curtain too
+  }, 480);
 }
 function placePlayer(x, z, yaw) {
   auto = turnTo = null; hideMarker();   // a jump to another place ends any walk that was still going
@@ -6498,7 +6550,7 @@ function enterWorld(id, work) {
   fade(() => {
     returnPoint = getWorld(id).comeBack || { x: player.pos.x, z: player.pos.z, yaw: player.yaw };
     activeWork = work; switchWorld(getWorld(id)); placePlayer(worlds[id].spawn.x, worlds[id].spawn.z, worlds[id].spawn.yaw);
-  });
+  }, () => readyFor(id));
 }
 function returnToGallery() {
   if (world.id === 'gallery') return;
@@ -7529,22 +7581,45 @@ loading.built = true; showLoad(0.85, 'Schilderijen ophangen…'); updateImgLoad(
 // Everything of the gallery is made ready in small steps, from the welcome screen on. Otherwise the picture stutters when a room comes into view for the first time. (The headset has its own way, see prepare().)
 {
   const S = worlds.gallery.scene, soon = f => setTimeout(() => (vr.on ? null : world !== worlds.gallery || document.hidden ? soon(f) : f()), 60);
+  // Last of all the market, so its door opens at once: built at a moment the visitor stands still, then its programs and pictures bit by bit.
+  const market = () => { if (worlds.markt) return; const v = player.vel, still = mode !== 'play' || (Math.hypot(v.x, v.z) < 0.05 && performance.now() - lookedAt > 900); if (!still || transitioning) return setTimeout(() => soon(market), 400); getWorld('markt'); night.applied = null;
+    soon(() => readyFor('markt', true).then(() => { const pics = new Set(); worlds.markt.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]?.image && m[k].version) pics.add(m[k]); }); const todo = [...pics], next = () => { const t = todo.pop(); if (!t) return; renderer.initTexture(t); soon(next); }; next(); })); };
   const pictures = () => {
     if (loading.tmLoaded < loading.tmTotal || loading.imgDone < loading.imgTotal) return soon(pictures);
     const pics = new Set(); S.traverse(o => { for (const m of [].concat(o.material || [])) for (const k of ['map', 'emissiveMap', 'alphaMap', 'bumpMap', 'normalMap']) if (m[k]?.image && m[k].version) pics.add(m[k]); });
-    const todo = [...pics], next = () => { const tex = todo.pop(); if (!tex) return; if (tex.image && tex.version) renderer.initTexture(tex); soon(next); }; next();
+    const todo = [...pics], next = () => { const tex = todo.pop(); if (!tex) return market(); if (tex.image && tex.version) renderer.initTexture(tex); soon(next); }; next();
   };
-  renderer.compileAsync(S, camera).catch(() => {}).then(() => { if (scheme !== 'touch') soon(pictures); });   // a phone has too little memory for all pictures at once
+  renderer.compile(S, camera); linked().then(() => { if (scheme !== 'touch') soon(pictures); });   // a phone has too little memory for all pictures at once
 }
 
 // Automatic quality: when the gallery keeps running slowly on this computer, first lower the sharpness
 // and then switch the spotlight shadows off. (Below ~26 frames per second for three seconds.)
-let slowTime = 0, qualityLevel = 0;
+let slowTime = 0, qualityLevel = 0, programs = 0, busyTill = 0;
+// And the other way round: a computer with power to spare draws more dots than the screen has, which takes the shimmer out of leaves, bicycles and window bars.
+// What that costs is measured once per world, at a moment the visitor stands still. When walking gets slower after all, it goes back for good.
+const BASE_DOTS = renderer.getPixelRatio(), extra = { on: false, never: GRADE.mobile || APPLE || store.get('plainDots', 0) > Date.now(), tried: {}, calm: 0, usual: 0, worse: 0 };
+const moreDots = () => Math.min(BASE_DOTS * 1.5, 2, Math.sqrt(6e6 / (innerWidth * innerHeight)));
+function drawTime(dots) {   // how long a picture with so many dots takes, graphics card included
+  const gl = renderer.getContext(), px = new Uint8Array(4); let best = 1e9; renderer.setPixelRatio(dots);
+  for (let i = 0; i < 6; i++) { const t0 = performance.now(); renderer.render(world.scene, camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) best = Math.min(best, performance.now() - t0); } return best;
+}
+function watchSharpness(dt) {
+  if (extra.never || vr.on || qualityLevel) return; const v = player.vel, dots = moreDots(); if (dots < BASE_DOTS * 1.15) return;
+  const usual = extra.tried[world.id];   // the time per picture in this world before there were more dots
+  if (extra.on && usual) { extra.worse = dt > usual * 1.35 + 0.002 ? extra.worse + dt : Math.max(0, extra.worse - dt); if (extra.worse > 1.5) { extra.on = false; extra.never = true; store.set('plainDots', Date.now() + 6048e5);   /* a week long not again */ renderer.setPixelRatio(BASE_DOTS); } }
+  if (usual) return; if (extra.at !== world.id) { extra.at = world.id; extra.usual = dt; extra.calm = 0; }
+  if (dt > 0.022) { extra.calm = Math.max(0, extra.calm - 1); return; } extra.usual += (dt - extra.usual) * 0.05; extra.calm += dt;
+  if (extra.calm < 4 || Math.hypot(v.x, v.z) > 0.05 || performance.now() - lookedAt < 700) return;
+  extra.tried[world.id] = extra.usual; if (drawTime(dots) < 14) {   // within the time of one picture, and the card works on while the next one is prepared
+    extra.on = true; extra.worse = 0; } else { extra.on = false; extra.never = true; renderer.setPixelRatio(BASE_DOTS); }
+}
 function watchQuality(dt) {
   if (mode !== 'play' || document.hidden || qualityLevel >= 2) return;
+  const n = renderer.info.programs.length; if (n !== programs) { programs = n; busyTill = performance.now() + 2500; } if (performance.now() < busyTill || transitioning) { slowTime = 0; return; }   // still getting things ready: that says nothing about how fast this computer is
+  watchSharpness(dt);
   slowTime = dt > 0.038 ? slowTime + dt : Math.max(0, slowTime - dt * 2);
   if (slowTime < 3) return;
-  slowTime = 0; qualityLevel++;
+  slowTime = 0; qualityLevel++; extra.on = false;
   if (qualityLevel === 1) renderer.setPixelRatio(GRADE.mobile && GRADE.strong ? 1.25 : 1); else worlds.gallery.lowQuality();
 }
 
@@ -7582,7 +7657,7 @@ function frame(now) {   // once per picture, for the screen as well as for the h
 renderer.setAnimationLoop(frame);
 
 // Handy for testing and for future extensions (try `gallery.teleport(12, 0)` in the browser console).
-window.gallery = { GRADE,
+window.gallery = { GRADE, extra,
   CONFIG, ROOMS, WORKS, HANGINGS, worlds, player, audio, renderer, camera,
   get world() { return world; }, get mode() { return mode; }, get target() { return target; },
   teleport(x, z, yaw = player.yaw) { placePlayer(x, z, yaw); },
